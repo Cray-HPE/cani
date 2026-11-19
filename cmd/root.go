@@ -134,7 +134,7 @@ func setupDomain(cmd *cli.Command, args []string) error {
 	if err := devicetypes.LoadAll(devicetypes.LoadOptions{
 		TypesDirs:  typesDirs,
 		TypesRepos: typesRepos,
-		ReposDir:   legacyTypesDir(),
+		ReposDir:   paths.TypesDir(),
 		Clone:      typesRepoClone,
 		Pull:       typesRepoPull,
 	}); err != nil {
