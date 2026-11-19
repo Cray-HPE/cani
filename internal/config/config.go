@@ -30,7 +30,6 @@ import (
 	"log"
 	"os"
 
-	"github.com/Cray-HPE/cani/internal/core"
 	"gopkg.in/yaml.v3"
 )
 
@@ -133,7 +132,6 @@ func HasTopLevelKey(name string) bool {
 func Load(path string) error {
 	Cfg = &Config{Providers: map[string]map[string]any{}}
 	Cfg.Path = path
-	Cfg.Datastore = core.DsPath
 
 	f, err := os.Open(path)
 	if err != nil {

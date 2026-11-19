@@ -217,11 +217,10 @@ func buildNewRoot(datastore, typesDir string, providers map[string]providerMigra
 	}
 	addKeyVal(docMap, "providers", providersNode)
 
-	// datastore:
-	if datastore == "" {
-		datastore = "/tmp/.cani/canidb.json"
+	// datastore: only when the old config named one; otherwise the default applies.
+	if datastore != "" {
+		addScalar(docMap, "datastore", datastore)
 	}
-	addScalar(docMap, "datastore", datastore)
 
 	// debug:
 	addKeyVal(docMap, "debug", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "false"})

@@ -35,7 +35,9 @@ It 'migrates a 0.5.x config to the current format'
 	The contents of file "$CANI_CONF" should include 'providers:'
 	The contents of file "$CANI_CONF" should include 'csm:'
 	The contents of file "$CANI_CONF" should include 'ngsm:'
-	The contents of file "$CANI_CONF" should include 'datastore:'
+	# The 0.5.x fixture names no datastore, so the migrated config names none
+	# and the default in the data directory applies.
+	The contents of file "$CANI_CONF" should not include 'datastore:'
 	The contents of file "$CANI_CONF" should not include 'session:'
 	The contents of file "$CANI_CONF" should not include 'domains:'
 End

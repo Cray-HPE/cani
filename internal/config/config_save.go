@@ -95,8 +95,10 @@ func ensureScalarKey(docContent *yaml.Node, key, tag, value string) {
 }
 
 // ensureTopLevelKeys adds the default top-level config keys if they are missing.
+// The datastore is not one of them: its default depends on the environment and
+// is settled at run time, so writing it would pin one machine's path into the
+// file.
 func ensureTopLevelKeys(docContent *yaml.Node) {
-	ensureScalarKey(docContent, "datastore", tagStr, Cfg.Datastore)
 	ensureScalarKey(docContent, "debug", tagBool, falseValue)
 
 	if node, _ := findNodeByKey(docContent, "types_dirs"); node == nil {

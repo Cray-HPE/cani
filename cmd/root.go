@@ -37,6 +37,7 @@ import (
 	"github.com/Cray-HPE/cani/internal/config"
 	"github.com/Cray-HPE/cani/internal/core"
 	"github.com/Cray-HPE/cani/internal/provider"
+	"github.com/Cray-HPE/cani/internal/xdg"
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
@@ -110,6 +111,11 @@ func resolveStringSlice(cmd *cli.Command, flagName, yamlKey string, configVal []
 }
 
 func setupDomain(cmd *cli.Command, args []string) error {
+	paths, err := xdg.Resolve(os.Getenv)
+	if err != nil {
+		return err
+	}
+
 	// 1) load or create the config first so file values are available for
 	// precedence resolution below.
 	if err := config.Load(cfgFile); err != nil {
@@ -143,11 +149,10 @@ func setupDomain(cmd *cli.Command, args []string) error {
 		return err
 	}
 
-	// Override the datastore path if the flag was explicitly set.
-	// Applied after Save so the override is not persisted to the config file.
-	if dsPath, _ := cmd.Flags().GetString("datastore-path"); dsPath != "" {
-		config.Cfg.Datastore = dsPath
-	}
+	// Settle the datastore after Save, so that neither the flag nor the
+	// default is written to the config file.
+	dsFlag, _ := cmd.Flags().GetString("datastore-path")
+	config.Cfg.Datastore = datastorePath(dsFlag, config.Cfg.Datastore, paths)
 
 	// 3) hand each plugin its own section of the map
 	for name, p := range provider.GetProviders() {

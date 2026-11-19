@@ -33,6 +33,8 @@ package config
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -300,6 +302,42 @@ func TestLoadCreatesDefaultConfig(t *testing.T) {
 	}
 	if Cfg.Providers == nil {
 		t.Fatal("expected Cfg.Providers to be non-nil")
+	}
+}
+
+// TestSaveLeavesTheDatastoreOutOfTheFile verifies neither creating a config
+// nor saving it again writes a datastore key.
+//
+// Why it matters: the default datastore depends on the home directory and the
+// environment. Writing it into the file made every generated config specific
+// to one user and machine.
+// Inputs: a missing config path, then the default a command settles in memory
+// after loading. Outputs: a file with no datastore key both times.
+// Data choice: the second Save mirrors setupDomain, which may save again after
+// it has settled the datastore.
+func TestSaveLeavesTheDatastoreOutOfTheFile(t *testing.T) {
+	orig := Cfg
+	defer func() { Cfg = orig }()
+	path := filepath.Join(t.TempDir(), "cani.yml")
+
+	if err := Load(path); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	loaded := Cfg.Datastore
+	Cfg.Datastore = "/home/ada/.local/share/cani/canidb.json"
+	if err := Save(path); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	if loaded != "" {
+		t.Errorf("Datastore = %q after loading a config that names none, want it empty", loaded)
+	}
+	written, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading config: %v", err)
+	}
+	if strings.Contains(string(written), "datastore") {
+		t.Errorf("config names a datastore although none was configured:\n%s", written)
 	}
 }
 
