@@ -29,8 +29,23 @@ package cmd
 import (
 	"path/filepath"
 
+	"github.com/Cray-HPE/cani/internal/core"
 	"github.com/Cray-HPE/cani/internal/xdg"
 )
+
+// defaultConfigHint is how --help names the default config file. The real path
+// depends on the environment and is resolved when a command runs, so neither
+// the help text nor the generated docs carry one machine's path.
+const defaultConfigHint = "$XDG_CONFIG_HOME/" + core.App + "/" + core.CfgFile
+
+// configFile returns the config file a run uses: the --config flag when given,
+// else the default in the config directory.
+func configFile(flagValue string, paths xdg.Paths) string {
+	if flagValue != "" {
+		return flagValue
+	}
+	return paths.ConfigFile()
+}
 
 // datastorePath returns the datastore a run uses: the --datastore-path flag
 // when given, else the path the config file names, else the default in the
