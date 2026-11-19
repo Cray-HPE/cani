@@ -34,6 +34,23 @@ import (
 	"github.com/Cray-HPE/cani/internal/xdg"
 )
 
+// TestConfigFilePrefersTheFlagOverTheDefault verifies the config file a run
+// uses is the --config flag when given, else cani.yml in the config directory.
+//
+// Why it matters: the default is resolved when a command runs rather than when
+// the flag is defined, so --help and the generated docs no longer carry the
+// home directory of whoever built them.
+func TestConfigFilePrefersTheFlagOverTheDefault(t *testing.T) {
+	paths := xdg.Paths{Config: "/home/ada/.config/cani", Data: "/home/ada/.local/share/cani"}
+
+	if got, want := configFile("/srv/site-a/cani.yml", paths), "/srv/site-a/cani.yml"; got != want {
+		t.Errorf("configFile with a flag = %q, want %q", got, want)
+	}
+	if got, want := configFile("", paths), "/home/ada/.config/cani/cani.yml"; got != want {
+		t.Errorf("configFile without a flag = %q, want %q", got, want)
+	}
+}
+
 // TestDatastorePathPrefersFlagThenConfigThenDefault verifies the datastore a
 // run uses is the --datastore-path flag, else the config file's value, else
 // the default in the data directory.

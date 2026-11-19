@@ -29,7 +29,6 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -53,9 +52,7 @@ func newRootCommand() *cli.Command {
 		Version:           version(),
 	}
 	// allow user to override config file path
-	home, _ := os.UserHomeDir()
-	defaultCfg := filepath.Join(home, "."+core.App, core.App+".yml")
-	cmd.PersistentFlags().StringVar(&cfgFile, "config", defaultCfg, "config file")
+	cmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default "+defaultConfigHint+")")
 	cmd.PersistentFlags().Bool("debug", false, "enable debug mode")
 	cmd.PersistentFlags().String("datastore", "json", "datastore type (json, postgres)")
 	cmd.PersistentFlags().String("datastore-path", "", "override path to the datastore file (for testing)")
@@ -115,10 +112,11 @@ func setupDomain(cmd *cli.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	cfgPath := configFile(cfgFile, paths)
 
 	// 1) load or create the config first so file values are available for
 	// precedence resolution below.
-	if err := config.Load(cfgFile); err != nil {
+	if err := config.Load(cfgPath); err != nil {
 		return err
 	}
 
@@ -145,7 +143,7 @@ func setupDomain(cmd *cli.Command, args []string) error {
 	}
 
 	// write defaults (in case we injected new maps)
-	if err := config.Save(cfgFile); err != nil {
+	if err := config.Save(cfgPath); err != nil {
 		return err
 	}
 
