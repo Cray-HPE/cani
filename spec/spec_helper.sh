@@ -44,6 +44,10 @@ spec_helper_precheck() {
   setenv CANI_CONF="${CANI_DIR:=/tmp/.cani}/cani.yml"
   setenv CANI_DS="${CANI_DIR:=/tmp/.cani}/canidb.json"
   setenv CANI_LOG="${CANI_DIR:=/tmp/.cani}/canidb.log"
+  # One directory for everything cani resolves on its own, so a spec that lets
+  # cani choose a path stays inside CANI_DIR and never reaches the files of
+  # whoever runs the suite.
+  setenv CANI_HOME="$CANI_DIR"
 
   # Nautobot integration test settings (must match cani_0.6.x.yml)
   setenv NAUTOBOT_URL="http://localhost:8081/api"

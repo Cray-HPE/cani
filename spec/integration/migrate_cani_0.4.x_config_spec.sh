@@ -34,7 +34,9 @@ It 'migrates a 0.4.x config to the current format'
 	The file "$CANI_CONF.canisave" should be exist
 	The contents of file "$CANI_CONF" should include 'providers:'
 	The contents of file "$CANI_CONF" should include 'csm:'
-	The contents of file "$CANI_CONF" should include 'datastore:'
+	# The 0.4.x fixture names no datastore, so the migrated config names none
+	# and the default in the data directory applies.
+	The contents of file "$CANI_CONF" should not include 'datastore:'
 	The contents of file "$CANI_CONF" should include 'use_simulation'
 	The contents of file "$CANI_CONF" should include 'provider_host'
 	The contents of file "$CANI_CONF" should include '_legacy:'

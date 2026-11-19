@@ -295,7 +295,9 @@ func TestLoadMigratesLegacyConfigBacksUpAndWritesParseableYAML(t *testing.T) {
 	assertContains(t, out, "providers:")
 	assertContains(t, out, "csm:")
 	assertContains(t, out, "_legacy:")
-	assertContains(t, out, "datastore:")
+	// The 0.4.x fixture names no datastore, so the migrated config names none
+	// and the default in the data directory applies.
+	assertMapMissing(t, decoded, "datastore")
 
 	if Cfg == nil {
 		t.Fatal("expected Cfg to be populated")
