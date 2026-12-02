@@ -383,17 +383,20 @@ references on an interface request (`interfaceOwnerRef.setOn()` in
 
 Source: `pkg/devicetypes/component_specs.go`
 Exported in Phase 7b by `enrichInterfaces()` in `load_interface_enrich.go`, which
-PATCHes an existing Nautobot interface after VLANs and VRFs exist. These are
+PATCHes an existing Nautobot interface after VLANs and VRFs exist. Device and
+module ports are enriched alike; a module port's references resolve against the
+module's parent device, which is the device Nautobot validates them against
+(`enrichModuleInterfaces()` in `load_module_enrich.go`). These are
 instance-level switchport fields set by `cani update interface`; they extend the
 template (name/type/mgmt-only) and are **not** device-type template fields.
 
 | Cani Field | Go Type | Nautobot Field | Status | Notes |
 |---|---|---|---|---|
-| `Lag` | `string` | `Interface.lag` (FK) | **Mapped** | Parent LAG interface name, resolved to the LAG interface FK |
+| `Lag` | `string` | `Interface.lag` (FK) | **Mapped** | Parent LAG interface name, resolved to the LAG interface FK; for a module port, the LAG on the module's parent device, where Nautobot requires it to be |
 | `Mode` | `string` | `Interface.mode` | **Mapped** | `access`, `tagged`, or `tagged-all` |
-| `UntaggedVLAN` | `int` | `Interface.untagged_vlan` (FK) | **Mapped** | Native VLAN ID, resolved within the device's location to the VLAN FK created in Phase 7 |
-| `TaggedVLANs` | `[]int` | `Interface.tagged_vlans` (FK) | **Mapped** | Trunk VLAN IDs, resolved within the device's location to VLAN FKs |
-| `VRF` | `string` | `Interface.vrf` (FK) | **Mapped** | VRF reference, `name` or `namespace/name`, resolved to the VRF FK created in Phase 6c; a bare name shared by several exported namespaces is reported and skipped, and a VRF whose own name contains `/` cannot be referenced from an interface |
+| `UntaggedVLAN` | `int` | `Interface.untagged_vlan` (FK) | **Mapped** | Native VLAN ID, resolved within the device's location (a module port's parent device) to the VLAN FK created in Phase 7 |
+| `TaggedVLANs` | `[]int` | `Interface.tagged_vlans` (FK) | **Mapped** | Trunk VLAN IDs, resolved within the device's location (a module port's parent device) to VLAN FKs |
+| `VRF` | `string` | `Interface.vrf` (FK) | **Mapped** | VRF reference, `name` or `namespace/name`, resolved to the VRF FK created in Phase 6c and first assigned to the port's device (a module port's parent device), as Nautobot requires; a bare name shared by several exported namespaces is reported and skipped, and a VRF whose own name contains `/` cannot be referenced from an interface |
 | `Description` | `string` | `Interface.description` | **Mapped** | Free-text interface description; sent unconditionally on `updateInterface`, so an emptied local value clears it in Nautobot (inventory is authoritative on reconcile) |
 | `Role` | `string` | `Interface.role` (FK) | **Mapped** | e.g. `management`, `hsn`; validated against registered roles. Nautobot 3.2 marks the FK `omitempty`, so `interfacePatch` injects explicit `role: null` when the local role is empty; enrichment otherwise re-sends the role to avoid clobbering it |
 | `Tags` | `[]string` | `Interface.tags` | **Mapped** | Import sets the device interface spec's tags (`LinkTags`); export sends them via the shared tag resolver and --merge compares them before a PATCH |
@@ -937,7 +940,7 @@ Implemented in `loadVLANs()` in `load_vlans.go`. Iterates `inventory.VLANs`. Fin
 
 ### Phase 7b: Interface enrichment
 
-Implemented in `enrichInterfaces()` in `load_interface_enrich.go`. PATCHes existing Nautobot interfaces with LAG, mode, untagged/tagged VLANs, and VRF (see §2a.1). Runs after VRFs and VLANs exist so the FK references resolve. Unresolved references are logged as warnings and skipped; an interface VRF name that exists in several exported namespaces must be qualified as `namespace/name`.
+Implemented in `enrichInterfaces()` in `load_interface_enrich.go` and, for module-owned ports, `enrichModuleInterfaces()` in `load_module_enrich.go`. PATCHes existing Nautobot interfaces with LAG, mode, untagged/tagged VLANs, and VRF (see §2a.1); a module port is looked up on its module, and its references resolve against the module's parent device (LAG on the device, VRF assigned to the device, VLANs in the device's location), which is how Nautobot validates them through `Interface.parent`. A module that a dry run only plans has its port enrichment reported rather than looked up. Runs after VRFs and VLANs exist so the FK references resolve. Unresolved references are logged as warnings and skipped; an interface VRF name that exists in several exported namespaces must be qualified as `namespace/name`.
 
 ### Phase 8: Prefixes
 
