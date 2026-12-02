@@ -33,14 +33,16 @@
 # Test flow:
 #   1. Purge DCIM objects from Nautobot and build an inventory with the CLI:
 #      dc > level > section, one rack, a DL380 (device port "HSN 0",
-#      400gbase-x-qsfpdd) with a CX7 module (module port "HSN 0") and a
-#      2-port NIC module (ports with MAC/label/description), and an XD670
-#      with one H100 GPU module (nvlink / pcie-gen5-x16 ports).
+#      400gbase-x-qsfpdd, and a bond0 LAG) with a CX7 module (module port
+#      "HSN 0", a member of bond0) and a 2-port NIC module (ports with
+#      MAC/label/description), and an XD670 with one H100 GPU module
+#      (nvlink / pcie-gen5-x16 ports).
 #   2. Export to Nautobot and keep the log.
 #   3. Read interfaces back from Nautobot: device and module port types and
 #      attributes (MAC, label, description) must match the datastore. Module
 #      ports are owned by their module, so a module port named like a device
-#      port is kept next to it rather than skipped.
+#      port is kept next to it rather than skipped, and the CX7 port is a
+#      member of the parent device's LAG while the device port is not.
 #   4. Module ports whose type Nautobot lacks (nvlink, pcie-gen5-x16) are
 #      skipped with a warning, counted in the summary, and never created.
 #   5. Every interface spec is either present in Nautobot or named in a skip
@@ -78,7 +80,8 @@ Describe 'INTEGRATION: Nautobot export fidelity'
 
   # Build the fixture inventory. One device port and one module port share
   # the name "HSN 0" on repro-dl380 by library definition (DL380 Gen11 and
-  # the CX7 QSFP-DD adapter), which is the duplicate-name case.
+  # the CX7 QSFP-DD adapter), which is the duplicate-name case; the module
+  # port is also a member of the device's bond0.
   build_inventory() {
     cani_cfg add location dc --name repro-dc &&
     cani_cfg add location level --name repro-level --parent repro-dc &&
@@ -86,9 +89,10 @@ Describe 'INTEGRATION: Nautobot export fidelity'
     cani_cfg add rack hpe-42u-800mmx1200mm-g2-enterprise-shock-rack \
       --location repro-section --name repro-rack &&
     cani_cfg add device hpe-dl380-gen-11 --rack repro-rack --position 10 --name repro-dl380 &&
+    cani_cfg add interface bond0 --device repro-dl380 --type lag &&
     cani_cfg add module nvidia-connectx-7-ndr-infiniband-qsfpdd-pcie5 \
       --device repro-dl380 --bay PCIe1 --name cx7-a &&
-    cani_cfg update interface --module cx7-a --name 'HSN 0' --mac aa:bb:cc:dd:ee:02 &&
+    cani_cfg update interface --module cx7-a --name 'HSN 0' --mac aa:bb:cc:dd:ee:02 --lag bond0 &&
     cani_cfg add module hpe-2p-25gbe-pcie-nic --device repro-dl380 --bay PCIe2 --name nic-a &&
     cani_cfg update interface --module nic-a --name 'Port 1' \
       --mac aa:bb:cc:dd:ee:01 --label 'Fabric A' --description 'module port' &&
@@ -384,6 +388,18 @@ PY
     It 'keeps a module port named like a device port'
       When call nb_interface_field repro-dl380 'HSN 0' mac_address module
       The output should equal 'AA:BB:CC:DD:EE:02'
+    End
+
+    # Nautobot holds a LAG member's LAG on the member's device, which for a
+    # module port is the device the module is installed in.
+    It 'puts the module port in its parent device LAG'
+      When call nb_interface_field repro-dl380 'HSN 0' lag module
+      The output should equal 'bond0'
+    End
+
+    It 'leaves the same-named device port out of the LAG'
+      When call nb_interface_field repro-dl380 'HSN 0' lag device
+      The output should equal ''
     End
   End
 
