@@ -222,7 +222,7 @@ func TestEnrichOneInterface_AccumulatesUnresolvedRefs(t *testing.T) {
 	spec := interfaceSpec{Name: "1/1/3", Lag: "missing-lag", TaggedVLANs: []int{30}}
 	result := &LoadResult{}
 
-	e.enrichOneInterface(context.Background(), deviceID, spec, map[int]uuid.UUID{}, result)
+	e.enrichOneInterface(context.Background(), portOwner{deviceID: deviceID}, spec, map[int]uuid.UUID{}, result)
 
 	if result.IfacesUnresolvedRefs != 2 {
 		t.Errorf("IfacesUnresolvedRefs = %d, want 2", result.IfacesUnresolvedRefs)

@@ -37,11 +37,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// enrichInterfaces performs a second pass over device interfaces to apply
-// settings that depend on other objects existing first: LAG membership (needs
-// the parent LAG interface) and switchport mode plus untagged/tagged VLAN
-// assignment (needs the VLANs created in the VLAN phase). Each interface that
-// carries any of these settings is PATCHed.
+// enrichInterfaces performs a second pass over device and module interfaces
+// to apply settings that depend on other objects existing first: LAG
+// membership (needs the parent LAG interface) and switchport mode plus
+// untagged/tagged VLAN assignment (needs the VLANs created in the VLAN phase).
+// Each interface that carries any of these settings is PATCHed.
 func (e *Exporter) enrichInterfaces(
 	ctx context.Context,
 	inventory *devicetypes.Inventory,
@@ -62,12 +62,9 @@ func (e *Exporter) enrichInterfaces(
 		if err := e.Cache.PrefetchInterfacesForDevice(deviceID); err != nil {
 			clog.Warn("failed to prefetch interfaces for %s: %v", deviceName, err)
 		}
-		for _, spec := range specs {
-			if interfaceNeedsEnrichment(spec) {
-				e.enrichOneInterface(ctx, deviceID, spec, vidToVLAN, result)
-			}
-		}
+		e.enrichPorts(ctx, portOwner{deviceID: deviceID}, specs, vidToVLAN, result)
 	}
+	e.enrichModuleInterfaces(ctx, inventory, createdDeviceIDs, createdVLANIDs, result)
 	if result.IfacesUnresolvedRefs > 0 {
 		clog.Warn("%d interface reference(s) could not be resolved and were skipped during enrichment", result.IfacesUnresolvedRefs)
 	}
@@ -133,16 +130,36 @@ func anyInterfaceNeedsEnrichment(specs []interfaceSpec) bool {
 	return false
 }
 
+// enrichPorts enriches every port of one owner whose spec carries a setting
+// the enrichment pass applies.
+func (e *Exporter) enrichPorts(
+	ctx context.Context,
+	owner portOwner,
+	specs []interfaceSpec,
+	vidToVLAN map[int]uuid.UUID,
+	result *LoadResult,
+) {
+	for _, spec := range specs {
+		if interfaceNeedsEnrichment(spec) {
+			e.enrichOneInterface(ctx, owner, spec, vidToVLAN, result)
+		}
+	}
+}
+
 // enrichOneInterface resolves the interface and PATCHes it with the LAG, mode,
-// and VLAN settings from its spec.
+// and VLAN settings from its spec. A module port is enriched the same way as
+// a device port, with its references resolved against the parent device, as
+// Nautobot resolves them (Interface.clean walks module → device for LAG, VRF
+// and VLAN checks).
 func (e *Exporter) enrichOneInterface(
 	ctx context.Context,
-	deviceID uuid.UUID,
+	owner portOwner,
 	spec interfaceSpec,
 	vidToVLAN map[int]uuid.UUID,
 	result *LoadResult,
 ) {
-	iface, err := e.Cache.GetInterfaceByDeviceAndName(deviceID, spec.Name)
+	deviceID := owner.deviceID
+	iface, err := owner.lookup(e.Cache, spec.Name)
 	if err != nil || iface == nil {
 		result.Errors = append(result.Errors, fmt.Sprintf("enrich %s: interface not found: %v", spec.Name, err))
 		return
