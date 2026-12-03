@@ -279,6 +279,32 @@ func TestApplyDeviceTypeFillsEmptyFields(t *testing.T) {
 	}
 }
 
+// TestApplyDeviceTypeFillsAnEmptyPlatformOnly verifies ApplyDeviceType copies
+// the template's platform onto a device that has none and keeps one the device
+// already records.
+//
+// Why it matters: classifying an imported switch gives it the platform its type
+// declares, which the export then sends, but must not replace a platform the
+// operator or the source system set.
+// Inputs: a registered "sw-x" template with platform "AOS-CX"; a device with no
+// platform and a device with "Custom OS". Outputs: "AOS-CX" and "Custom OS".
+// Data choice: "Custom OS" is no template's platform, so keeping it proves the
+// device's value won.
+func TestApplyDeviceTypeFillsAnEmptyPlatformOnly(t *testing.T) {
+	resetRegistries()
+	RegisterDeviceType(CaniDeviceType{Slug: "sw-x", Model: "SwitchX", Platform: "AOS-CX"})
+
+	for _, tc := range []struct{ have, want string }{{"", "AOS-CX"}, {"Custom OS", "Custom OS"}} {
+		dev := &CaniDeviceType{Name: "sw-1", Platform: tc.have}
+		if err := ApplyDeviceType(dev, "sw-x"); err != nil {
+			t.Fatalf("ApplyDeviceType() unexpected error: %v", err)
+		}
+		if dev.Platform != tc.want {
+			t.Errorf("Platform with %q = %q, want %q", tc.have, dev.Platform, tc.want)
+		}
+	}
+}
+
 // TestApplyDeviceTypeErrors verifies ApplyDeviceType rejects a nil device and
 // an unknown slug.
 //

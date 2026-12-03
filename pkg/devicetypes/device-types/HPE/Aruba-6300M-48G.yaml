@@ -27,6 +27,7 @@ model: HPE Aruba Networking CX 6300M 48G Power-to-Port Airflow 2 Fans 1 Power Su
 slug: hpe-aruba-6300m-48g
 part_number: R9F63A
 type: switch
+platform: AOS-CX
 u_height: 1
 is_full_depth: false
 console-ports:

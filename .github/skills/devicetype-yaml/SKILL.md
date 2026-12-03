@@ -109,6 +109,7 @@ slug: <manufacturer-model-variant>
 part_number: <part-number>
 description: "<one-line description>"
 type: <blade|node|chassis|switch|mgmt-switch|hsn-switch|cabinet-pdu|cdu|cec|cmm|...>
+platform: <operating system, e.g. AOS-CX>  # optional; NetBox's default_platform, for switches whose OS the model fixes
 u_height: <int>
 is_full_depth: <true|false>
 weight: <float>
