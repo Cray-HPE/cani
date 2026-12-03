@@ -173,7 +173,10 @@ An inherited flag either changes what a noun stores or is refused by name; no no
 | `--position` | int | 0 | Rack U position |
 | `--face` | string | `""` | Rack face (front, rear) |
 | `--role` | string | `""` | Role, stored in the device's `role` field |
+| `--platform` | string | `""` | Platform, the operating system the device runs (e.g. `AOS-CX`, `Cumulus Linux`), stored in the device's `platform` field in place of the one its device type declares |
 | `--location` | string | `""` | Location UUID or name. With a `%{FILL}`/`%{SPREAD}` rack strategy it filters the racks. Otherwise it is where the device is placed: any location for a device with no rack, and the rack's location or one that holds it for a racked device; a device installed in another device takes that device's and the flag is refused |
+
+A device type may declare a `platform` (the built-in Aruba CX types declare `AOS-CX`); a device added from it records that platform unless `--platform` names another. The platform is copied once, like the type's other fields, so a later change to the library does not reach devices already added.
 
 #### `add module <slug-or-part-number>`
 
@@ -186,7 +189,7 @@ An inherited flag either changes what a noun stores or is refused by name; no no
 | `--dry-run` | bool | false | Print the planned placements (or the spare's storage location) without saving; honored on every placement path |
 | `--role` | string | `""` | Role, stored in the module's `role` field |
 
-The bare `add <slug-or-part-number>` form also takes `--role` and stamps it on the rack, device or module the slug resolves to; a cable has no role, so the flag is refused for one.
+The bare `add <slug-or-part-number>` form also takes `--role` and stamps it on the rack, device or module the slug resolves to; a cable has no role, so the flag is refused for one. It takes `--platform` too, which only a device records; the flag is refused for a rack, module or cable.
 
 #### `add cable <slug-or-part-number>`
 
@@ -221,7 +224,7 @@ Each takes `<uuid-or-name>` as a positional arg; a module may also be named by i
 |------|-------------|--------------|
 | `location` | `--name`, `--status`, `--type`, `--description`, `--facility`, `--address` | name, status, location_type, description, facility, physical_address |
 | `rack` | `--name`, `--status`, `--role`, `--description`, `--u-height`, `--location` | name, status, role, description, u_height |
-| `device` | `--name`, `--status`, `--role`, `--description`, `--position`, `--face`, `--location` | name, status, role, description, rack_position, face, serial, asset_tag |
+| `device` | `--name`, `--status`, `--role`, `--platform`, `--description`, `--position`, `--face`, `--location` | name, status, role, platform, description, rack_position, face, serial, asset_tag |
 | `module` | `--name`, `--status`, `--role`, `--description`, `--bay` | name, status, role, description, module_bay_name, serial, asset_tag |
 | `cable` | `--label`, `--status`, `--color`, `--description` | label, status, color, description |
 
@@ -230,6 +233,8 @@ Each takes `<uuid-or-name>` as a positional arg; a module may also be named by i
 `--custom-field key=value` (repeatable) sets a custom field of a location, rack, device, module, cable, prefix or VRF, under the rules it follows on `add`. `--clear-custom-field key` (repeatable) clears one: a field the catalog defines for the item's kind is set to an explicit null, because a system that already holds the item keeps the value of a key a write leaves out; a key with no definition, such as one a migration carried over, is deleted. A required field, and a key that is neither defined nor held, cannot be cleared, and one key cannot be set and cleared at once. A refused edit fails the whole update, so nothing is saved. `update interface` and `update orphans` refuse both flags.
 
 `update device --location` records where a device is, under the rule `add device --location` follows. A racked device stops recording a location of its own when `update device --parent` moves it or `update rack --location` moves its rack (`Inventory.MoveRack`), so it is in the rack's location again.
+
+`update device --platform` (or `--set platform=`) replaces the platform a device records, whichever device type supplied it; an empty value clears it.
 
 ### `swap` Subcommands
 

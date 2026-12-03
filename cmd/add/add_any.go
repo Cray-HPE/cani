@@ -52,6 +52,9 @@ func addAny(cmd *cli.Command, args []string) error {
 	}
 
 	log.Printf("Resolved %q as %s", key, result.Category)
+	if err := refusePlatform(cmd, result.Category); err != nil {
+		return err
+	}
 
 	switch result.Category {
 	case devicetypes.CategoryRack:

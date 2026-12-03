@@ -38,4 +38,5 @@ const (
 	flagRemoveVRF    = "remove-vrf"
 	flagAddDevice    = "add-device"
 	flagRemoveDevice = "remove-device"
+	flagPlatform     = "platform"
 )

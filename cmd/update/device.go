@@ -58,6 +58,7 @@ func newDeviceCommand() *cli.Command {
 	cmd.Flags().String("name", "", "New name")
 	cmd.Flags().String("status", "", "New status")
 	cmd.Flags().String("role", "", "New role")
+	cmd.Flags().String(flagPlatform, "", "New platform, the operating system the device runs (e.g. AOS-CX); empty clears it")
 	cmd.Flags().String(flagDescription, "", "Description")
 	cmd.Flags().Int(flagPosition, 0, "Rack U position")
 	cmd.Flags().String("face", "", "Rack face (front, rear)")
