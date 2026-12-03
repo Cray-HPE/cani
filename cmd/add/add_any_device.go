@@ -82,6 +82,7 @@ func addAnyDevice(cmd *cli.Command, args []string, device *devicetypes.CaniDevic
 		statusArg: statusArg,
 		ident:     ident,
 		labels:    lbl,
+		platform:  platformFromFlags(cmd),
 	}
 
 	devicesToAdd := buildDevicesToAdd(device, names, attrs, qty)
@@ -125,6 +126,7 @@ type deviceAttrs struct {
 	statusArg string
 	ident     identity
 	labels    labels
+	platform  devicePlatform
 }
 
 // buildDevicesToAdd constructs the device(s) to add, expanding any child
@@ -154,7 +156,8 @@ func buildDevicesToAdd(
 }
 
 // buildOneDevice constructs a single device from the resolved type, applying
-// the supplied parent, name, status, serial, role, tags, and custom fields.
+// the supplied parent, name, status, serial, role, tags, custom fields and
+// platform.
 func buildOneDevice(
 	device *devicetypes.CaniDeviceType,
 	name string,
@@ -172,6 +175,7 @@ func buildOneDevice(
 	}
 	attrs.ident.apply(&d.Serial, &d.AssetTag)
 	attrs.labels.apply(&d.ObjectMeta)
+	attrs.platform.apply(&d)
 	return &d
 }
 

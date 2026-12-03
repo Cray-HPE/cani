@@ -213,4 +213,37 @@ PY
     End
   End
 
+  # ── --platform ──────────────────────────────────────────────────
+  # A device records the platform its device type declares unless
+  # --platform names another.
+
+  Describe '--platform flag'
+    Before 'setup_crud_env'
+
+    # Prints the platform the named device records, straight from the
+    # datastore.
+    device_platform() {
+      DEVICE_NAME="$1" DS="$CANI_DS" python3 - <<'PY'
+import json, os
+with open(os.environ["DS"]) as fh:
+    devices = json.load(fh)["devices"].values()
+for device in devices:
+    if device["name"] == os.environ["DEVICE_NAME"]:
+        print(device.get("platform", ""))
+PY
+    }
+
+    It 'records the platform the device type declares'
+      bin/cani alpha add device hpe-aruba-8325-32c --rack test-rack --name leaf-01 --config "$CANI_CONF" >/dev/null 2>&1
+      When call device_platform leaf-01
+      The output should equal 'AOS-CX'
+    End
+
+    It 'records the platform --platform names instead'
+      bin/cani alpha add device hpe-aruba-8325-32c --rack test-rack --name leaf-02 --platform 'Custom OS' --config "$CANI_CONF" >/dev/null 2>&1
+      When call device_platform leaf-02
+      The output should equal 'Custom OS'
+    End
+  End
+
 End

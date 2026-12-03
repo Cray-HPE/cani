@@ -153,4 +153,33 @@ PY
     End
   End
 
+  # ── --platform flag ─────────────────────────────────────────────
+
+  Describe '--platform'
+    # Prints the platform test-device records, straight from the datastore.
+    device_platform() {
+      DS="$CANI_DS" python3 - <<'PY'
+import json, os
+with open(os.environ["DS"]) as fh:
+    devices = json.load(fh)["devices"].values()
+for device in devices:
+    if device["name"] == "test-device":
+        print(device.get("platform", ""))
+PY
+    }
+
+    It 'sets the platform'
+      bin/cani alpha update device test-device --platform 'Cumulus Linux' --config "$CANI_CONF" >/dev/null 2>&1
+      When call device_platform
+      The output should equal 'Cumulus Linux'
+    End
+
+    It 'clears the platform when given an empty value'
+      bin/cani alpha update device test-device --platform 'Cumulus Linux' --config "$CANI_CONF" >/dev/null 2>&1
+      bin/cani alpha update device test-device --platform '' --config "$CANI_CONF" >/dev/null 2>&1
+      When call device_platform
+      The output should equal ''
+    End
+  End
+
 End

@@ -100,6 +100,7 @@ to a specific type; subcommands reject slugs that do not match their type.`,
 	cmd.Flags().String("location", "", "Parent location UUID or name")
 	cmd.Flags().String("name", "", "Name for the added item")
 	cmd.Flags().String(flagRole, "", roleFlagHelp)
+	cmd.Flags().String(flagPlatform, "", platformFlagHelp)
 
 	return cmd
 }

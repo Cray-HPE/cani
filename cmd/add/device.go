@@ -60,6 +60,7 @@ func newDeviceCommand() *cli.Command {
 	cmd.Flags().Bool("dry-run", false, "Show placement plan without committing changes")
 	cmd.Flags().String("bay", "", "Device bay in the --parent device (default: first free bay)")
 	cmd.Flags().String(flagRole, "", roleFlagHelp)
+	cmd.Flags().String(flagPlatform, "", platformFlagHelp)
 
 	return cmd
 }
@@ -93,6 +94,7 @@ func addDeviceStrategy(cmd *cli.Command, result *lookupResult, qty int, nameArg 
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	statusArg, _ := cmd.Flags().GetString("status")
 	ident := identityFromFlags(cmd)
+	platform := platformFromFlags(cmd)
 
 	if face == "" {
 		face = devicetypes.FaceFront
@@ -171,6 +173,7 @@ func addDeviceStrategy(cmd *cli.Command, result *lookupResult, qty int, nameArg 
 		}
 		ident.apply(&device.Serial, &device.AssetTag)
 		lbl.apply(&device.ObjectMeta)
+		platform.apply(device)
 		devicesToAdd[device.ID] = device
 
 		// Expand child devices from device-bay defaults.
@@ -210,6 +213,7 @@ func addDeviceLiteral(cmd *cli.Command, result *lookupResult, qty int, nameArg, 
 	face, _ := cmd.Flags().GetString("face")
 	statusArg, _ := cmd.Flags().GetString("status")
 	ident := identityFromFlags(cmd)
+	platform := platformFromFlags(cmd)
 	prefix, _ := cmd.Flags().GetString("prefix")
 	start, _ := cmd.Flags().GetInt("start")
 	padWidth, _ := cmd.Flags().GetInt("pad-width")
@@ -288,6 +292,7 @@ func addDeviceLiteral(cmd *cli.Command, result *lookupResult, qty int, nameArg, 
 		}
 		ident.apply(&device.Serial, &device.AssetTag)
 		lbl.apply(&device.ObjectMeta)
+		platform.apply(device)
 		if err := placeDevice(inventory, device, placeIn); err != nil {
 			return err
 		}

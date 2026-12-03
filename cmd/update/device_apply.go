@@ -49,6 +49,9 @@ func applyScalarFields(cmd *cli.Command, device *devicetypes.CaniDeviceType) {
 	if cmd.Flags().Changed(flagDescription) {
 		device.Description, _ = cmd.Flags().GetString(flagDescription)
 	}
+	if cmd.Flags().Changed(flagPlatform) {
+		device.Platform, _ = cmd.Flags().GetString(flagPlatform)
+	}
 }
 
 // applyPositionUpdate handles --position/--face changes, including swap logic.
@@ -153,6 +156,8 @@ func applySetToDevice(cmd *cli.Command, device *devicetypes.CaniDeviceType) erro
 			device.Status = v
 		case "role":
 			device.Role = v
+		case flagPlatform:
+			device.Platform = v
 		case flagDescription:
 			device.Description = v
 		case "rack_position":

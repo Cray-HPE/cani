@@ -154,3 +154,37 @@ func TestUpdateIsProviderAgnostic(t *testing.T) {
 		t.Errorf("Name = %q, want %q", got, "cn-99")
 	}
 }
+
+// TestUpdateDeviceSetsAndClearsPlatform verifies --platform and
+// --set platform= set a device's platform, and an empty --platform clears it.
+//
+// Why it matters: the platform is what the Nautobot export sends a switch's
+// driver selection by; an operator must be able to correct it, or remove one
+// a device type supplied, without re-adding the device.
+// Inputs: a device with no platform, then --platform "Cumulus Linux",
+// --set platform=AOS-CX and --platform "" in turn.
+// Outputs: "Cumulus Linux", then "AOS-CX", then no platform.
+// Data choice: three runs over one device show each form replaces the value
+// the run before it left.
+func TestUpdateDeviceSetsAndClearsPlatform(t *testing.T) {
+	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
+	deviceID := cmdtest.AddDevice(inventory, rackID, "sw-01", 10)
+
+	for _, step := range []struct {
+		flags map[string][]string
+		want  string
+	}{
+		{map[string][]string{flagPlatform: {"Cumulus Linux"}}, "Cumulus Linux"},
+		{map[string][]string{"set": {"platform=AOS-CX"}}, "AOS-CX"},
+		{map[string][]string{flagPlatform: {""}}, ""},
+	} {
+		harness := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
+		if err := harness.Run(t, step.flags, "sw-01"); err != nil {
+			t.Fatalf("update device %v: unexpected error: %v", step.flags, err)
+		}
+		inventory = harness.Inventory()
+		if got := inventory.Devices[deviceID].Platform; got != step.want {
+			t.Errorf("platform after %v = %q, want %q", step.flags, got, step.want)
+		}
+	}
+}
