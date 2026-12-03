@@ -45,6 +45,7 @@ def main():
         "dcim/locations/",
         "dcim/module-types/",
         "dcim/device-types/",
+        "dcim/platforms/",
         "dcim/location-types/",
     ]:
         delete_all(endpoint)

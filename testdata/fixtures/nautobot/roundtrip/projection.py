@@ -31,8 +31,8 @@ what cani promises to carry, not about everything Nautobot stores:
 
   location   §2.1   key name            parent, status, description, tags
   rack       §2.2   key name            location, status, u_height, comments, tags
-  device     §2.3   key name            device_type, status, role, location, rack,
-                                        position, face, serial, comments, tags,
+  device     §2.3   key name            device_type, status, role, platform, location,
+                                        rack, position, face, serial, comments, tags,
                                         primary_ip4, primary_ip6
   interface  §2a.1  key device|name     type, mac, label, description, status, tags
   cable      §2.5   key endpoints       label, status, color
@@ -112,7 +112,8 @@ def project_nautobot(raw):
         } for rack in raw["racks"]},
         "device": {dev["name"]: {
             "device_type": ref(dev.get("device_type"), "model"), "status": ref(dev.get("status")),
-            "role": ref(dev.get("role")), "location": ref(dev.get("location")),
+            "role": ref(dev.get("role")), "platform": ref(dev.get("platform")),
+            "location": ref(dev.get("location")),
             "rack": ref(dev.get("rack")), "position": dev.get("position") or 0,
             "face": choice(dev.get("face")), "serial": text(dev.get("serial")),
             "comments": text(dev.get("comments")), "tags": tags(dev),
@@ -228,7 +229,7 @@ def project_cani(inv):
         } for rack in inv["racks"].values()},
         "device": {dev["name"]: {
             "device_type": text(dev.get("model")), "status": text(dev.get("status")),
-            "role": text(dev.get("role")),
+            "role": text(dev.get("role")), "platform": text(dev.get("platform")),
             "location": loc_name(rack_of(dev).get("location") or dev.get("location")),
             "rack": text(rack_of(dev).get("name")), "position": dev.get("rackPosition") or 0,
             "face": text(dev.get("face")), "serial": text(dev.get("serial")),

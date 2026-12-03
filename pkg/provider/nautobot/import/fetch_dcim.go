@@ -118,6 +118,24 @@ func FetchDeviceTypes(ctx context.Context, client *nautobotapi.ClientWithRespons
 	})
 }
 
+// FetchPlatforms retrieves all platforms, which the transform uses to turn a
+// device's platform reference into a name.
+func FetchPlatforms(ctx context.Context, client *nautobotapi.ClientWithResponses) ([]nautobotapi.Platform, error) {
+	return paginate(ctx, "platforms", func(ctx context.Context, offset int) (pageResult[nautobotapi.Platform], error) {
+		resp, err := client.DcimPlatformsListWithResponse(ctx, &nautobotapi.DcimPlatformsListParams{
+			Limit:  intPtr(pageSize),
+			Offset: &offset,
+		})
+		if err != nil {
+			return pageResult[nautobotapi.Platform]{}, err
+		}
+		return stdPage(resp.StatusCode(), resp.JSON200, "platforms",
+			func(b *nautobotapi.PaginatedPlatformList) ([]nautobotapi.Platform, *string) {
+				return b.Results, b.Next
+			})
+	})
+}
+
 // FetchInterfaces retrieves all interfaces from the Nautobot API.
 func FetchInterfaces(ctx context.Context, client *nautobotapi.ClientWithResponses) ([]nautobotapi.Interface, error) {
 	return paginate(ctx, "interfaces", func(ctx context.Context, offset int) (pageResult[nautobotapi.Interface], error) {

@@ -24,9 +24,9 @@
 
 """Seed the deterministic fixture the import-first round-trip specs start from.
 
-DCIM: location test-dc, rack rack-01, compute-001 (tagged cani-rt-tag) and
-compute-002 (one eth0 each) joined by one cable; location test-edge holding
-edge-001 with no rack. IPAM: namespaces tenant-a and tenant-b that each hold
+DCIM: location test-dc, rack rack-01, compute-001 (tagged cani-rt-tag, on
+platform cani-rt-platform) and compute-002 (one eth0 each) joined by one
+cable; location test-edge holding edge-001 with no rack. IPAM: namespaces tenant-a and tenant-b that each hold
 10.0.0.0/24 and host 10.0.0.5/24; VRF "blue" in both tenants, assigned to
 tenant-a's prefix and to compute-001; tenant-a's host is assigned to
 compute-001 eth0 and to edge-001 eth0 (one address on two ports) and is
@@ -52,6 +52,7 @@ EDGE_LOCATION = "test-edge"
 RACK = "rack-01"
 DEVICE_TYPE = "ProLiant DL325 Gen11 8SFF"
 TAG = "cani-rt-tag"
+PLATFORM = "cani-rt-platform"
 TENANTS = ("tenant-a", "tenant-b")
 SHARED_PREFIX = "10.0.0.0/24"
 SHARED_HOST = "10.0.0.5/24"
@@ -86,6 +87,7 @@ def seed_dcim(status_id):
         "model": DEVICE_TYPE, "u_height": 1, "is_full_depth": True,
     })
     tag = find_or_create("extras/tags/", "name", TAG, {"name": TAG, "content_types": ["dcim.device"]})
+    platform = find_or_create("dcim/platforms/", "name", PLATFORM, {"name": PLATFORM})
     rack = api("POST", "dcim/racks/", {
         "name": RACK, "status": ref(status_id), "location": ref(location["id"]),
         "u_height": 42, "comments": "primary test rack",
@@ -101,6 +103,7 @@ def seed_dcim(status_id):
             "position": position, "face": "front", "serial": f"SN-{position:03d}",
             "comments": "primary compute node" if position == 1 else "compute node 2",
             "tags": [ref(tag["id"])] if position == 1 else [],
+            "platform": ref(platform["id"]) if position == 1 else None,
         }))
     # A device placed directly in a location, as Nautobot allows.
     devices["edge-001"] = api("POST", "dcim/devices/", dict(common, **{

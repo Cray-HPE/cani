@@ -84,7 +84,10 @@ it, and refuses a device whose type another manufacturer makes. A platform
 that cannot be found or created, or that Nautobot limits to another
 manufacturer's device types, is left off with a warning, the device is still
 exported, and the summary counts it among the objects not exported as
-authored.
+authored. Under `--merge` such a platform never updates a device on its own,
+and every run warns about it and counts it again. Import records the
+platform Nautobot holds on each device, including a default an export sent;
+later exports then send it, and `--merge` enforces it, as the device's own.
 
 ### Custom fields
 

@@ -105,6 +105,7 @@ func fetchAll(ctx context.Context, client *nautobotapi.ClientWithResponses) (Raw
 		{"racks", into(ctx, client, &d.Racks, FetchRacks)},
 		{"devices", into(ctx, client, &d.Devices, FetchDevices)},
 		{"device types", into(ctx, client, &d.DeviceTypes, FetchDeviceTypes)},
+		{"platforms", into(ctx, client, &d.Platforms, FetchPlatforms)},
 		{"interfaces", into(ctx, client, &d.Interfaces, FetchInterfaces)},
 		{"modules", into(ctx, client, &d.Modules, FetchModules)},
 		{"module bays", into(ctx, client, &d.ModuleBays, FetchModuleBays)},

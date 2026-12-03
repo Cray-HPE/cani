@@ -41,6 +41,7 @@ type RawData struct {
 	Racks                     []nautobotapi.Rack
 	Devices                   []nautobotapi.Device
 	DeviceTypes               []nautobotapi.DeviceType
+	Platforms                 []nautobotapi.Platform
 	Interfaces                []nautobotapi.Interface
 	Modules                   []nautobotapi.Module
 	ModuleBays                []nautobotapi.ModuleBay
@@ -97,6 +98,7 @@ func transformRaw(raw *RawData) (*devicetypes.TransformResult, error) {
 	// 4. Devices.
 	devices, deviceMap := MapDevices(raw.Devices, rackMap, locationMap, deviceTypeMap, ifacesByDevice, statusNameMap, roleNameMap)
 	clog.Detail("  Transformed %d devices (%d in device bays)", len(devices), ApplyDeviceBays(raw.DeviceBays, devices, deviceMap))
+	clog.Detail("  Recorded %d device platforms", ApplyDevicePlatforms(devices, deviceMap, raw.Devices, raw.Platforms))
 	// The bays Nautobot declares become the device's own, so the merge keeps
 	// a bay name the library spells differently instead of clearing it.
 	clog.Detail("  Recorded %d module bays on devices", ApplyModuleBays(raw.ModuleBays, devices, deviceMap))
