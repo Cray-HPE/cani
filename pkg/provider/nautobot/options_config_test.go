@@ -26,6 +26,9 @@
 package nautobot
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Cray-HPE/cani/internal/config"
@@ -240,5 +243,90 @@ func TestLoadDefaultsFromConfig_LeavesOptionsUnchangedWhenAbsent(t *testing.T) {
 
 	if p.Options.DefaultLocation != "preset" {
 		t.Errorf("DefaultLocation = %q, want it unchanged when config is empty", p.Options.DefaultLocation)
+	}
+}
+
+// TestPlatformDefaults_ConfigMapReplacesTheBuiltInOne verifies the export's
+// manufacturer platform map is the built-in one until the config file sets
+// default_platforms, whose map then replaces it whole: {} turns the fallback
+// off, and a platform that is not text is refused by key.
+//
+// Why it matters: an operator who lists their own vendors must not keep the
+// built-in guesses for the rest, and a typo must stop the export before it
+// writes anything.
+// Inputs: a config without the key; {Arista: EOS}; {}; {NVIDIA: 7}.
+// Outputs: the six built-in entries with NVIDIA on Cumulus Linux; Arista
+// alone; no entries; an error naming default_platforms.NVIDIA.
+// Data choice: NVIDIA is a built-in key, so its absence proves replacement.
+func TestPlatformDefaults_ConfigMapReplacesTheBuiltInOne(t *testing.T) {
+	setProviderConfig(t, map[string]any{})
+	builtin, err := New().platformDefaults()
+	if err != nil || len(builtin) != 6 || builtin["nvidia"] != "Cumulus Linux" {
+		t.Errorf("built-in defaults = %v, %v; want six entries with nvidia on Cumulus Linux", builtin, err)
+	}
+
+	setProviderConfig(t, map[string]any{keyDefaultPlatforms: map[string]any{"Arista": "EOS"}})
+	replaced, err := New().platformDefaults()
+	if err != nil || len(replaced) != 1 || replaced["arista"] != "EOS" {
+		t.Errorf("configured defaults = %v, %v; want arista on EOS alone", replaced, err)
+	}
+
+	setProviderConfig(t, map[string]any{keyDefaultPlatforms: map[string]any{}})
+	if off, err := New().platformDefaults(); err != nil || len(off) != 0 {
+		t.Errorf("defaults for {} = %v, %v; want none", off, err)
+	}
+
+	setProviderConfig(t, map[string]any{keyDefaultPlatforms: map[string]any{"NVIDIA": 7}})
+	if _, err := New().platformDefaults(); err == nil || !strings.Contains(err.Error(), "default_platforms.NVIDIA") {
+		t.Errorf("defaults for a numeric platform: error = %v, want one naming default_platforms.NVIDIA", err)
+	}
+}
+
+// TestPlatformDefaults_ConfigSaveKeepsTheFilesMap verifies that saving the
+// config file, as every cani command does at startup, keeps the
+// default_platforms map the file holds and writes the built-in map only into
+// a file without one.
+//
+// Why it matters: the file's map replaces the built-in one, so a save that
+// merged the built-in entries back in would undo an operator's deletion and
+// turn {} back on.
+// Inputs: config files holding default_platforms: {}, holding only NVIDIA,
+// and without the key, each loaded, saved and loaded again.
+// Outputs: no entries, NVIDIA alone, and the six built-in entries.
+// Data choice: NVIDIA is a built-in key, so a trimmed map that keeps only it
+// shows the other built-in keys were not merged back.
+func TestPlatformDefaults_ConfigSaveKeepsTheFilesMap(t *testing.T) {
+	cases := []struct {
+		name string
+		file string
+		want int
+	}{
+		{"off", "providers:\n  nautobot:\n    default_platforms: {}\n", 0},
+		{"trimmed", "providers:\n  nautobot:\n    default_platforms:\n      NVIDIA: Cumulus Linux\n", 1},
+		{"absent", "providers:\n  nautobot: {}\n", 6},
+	}
+	prev := config.Cfg
+	t.Cleanup(func() { config.Cfg = prev })
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Arrange.
+			path := filepath.Join(t.TempDir(), "cani.yml")
+			if err := os.WriteFile(path, []byte(tc.file), 0o600); err != nil {
+				t.Fatalf("write config: %v", err)
+			}
+
+			// Act.
+			for _, step := range []func(string) error{config.Load, config.Save, config.Load} {
+				if err := step(path); err != nil {
+					t.Fatalf("load or save %s: %v", path, err)
+				}
+			}
+			got, err := New().platformDefaults()
+
+			// Assert.
+			if err != nil || len(got) != tc.want {
+				t.Errorf("defaults after a save = %v, %v; want %d entries", got, err, tc.want)
+			}
+		})
 	}
 }

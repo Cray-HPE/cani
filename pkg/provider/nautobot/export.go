@@ -66,6 +66,10 @@ func (p *Nautobot) setupExportFromConfig(cmd *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("nautobot export: %w", err)
 	}
+	platforms, err := p.platformDefaults()
+	if err != nil {
+		return fmt.Errorf("nautobot export: %w", err)
+	}
 
 	if p.Options.URL == "" {
 		return fmt.Errorf("nautobot URL not configured; set nautobot.url in the config file")
@@ -109,6 +113,7 @@ func (p *Nautobot) setupExportFromConfig(cmd *cli.Command) error {
 		CreateRoles:         p.Options.Export.CreateRoles,
 
 		ProviderMetadataFields: providerFields,
+		DefaultPlatforms:       platforms,
 	})
 
 	return nil
@@ -142,6 +147,7 @@ func (p *Nautobot) applyFlagOverrides(cmd *cli.Command) {
 		{"create-locations", &p.Options.Export.CreateLocations},
 		{"create-statuses", &p.Options.Export.CreateStatuses},
 		{"create-roles", &p.Options.Export.CreateRoles},
+		{"create-platforms", &p.Options.Export.CreatePlatforms},
 	} {
 		if cmd.Flags().Changed(flag.name) {
 			*flag.dst, _ = cmd.Flags().GetBool(flag.name)
@@ -159,6 +165,7 @@ func (p *Nautobot) applyCacheFlags(cache *export.LookupCache) {
 	cache.SetCreateLocations(opts.CreateLocations)
 	cache.SetCreateStatuses(opts.CreateStatuses)
 	cache.SetCreateRoles(opts.CreateRoles)
+	cache.SetCreatePlatforms(opts.CreatePlatforms)
 }
 
 // promptForDefaults prompts the user interactively for any missing defaults

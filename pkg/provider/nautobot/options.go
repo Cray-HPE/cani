@@ -48,6 +48,11 @@ type NautobotOpts struct {
 	// DefaultStatus is the default status to use for devices without a status specified
 	DefaultStatus string `yaml:"default_status" json:"default_status" line_comment:"Default status for devices"`
 
+	// DefaultPlatforms maps a manufacturer to the platform an export sends
+	// for a switch or unclassified device of that manufacturer that records
+	// none. The config file's map replaces the built-in one; {} turns it off.
+	DefaultPlatforms map[string]string `yaml:"default_platforms" json:"default_platforms" line_comment:"Platform per manufacturer for switches that record none; {} turns this off"`
+
 	// Import holds import-specific options
 	Import *NautobotImportOpts `yaml:"import" json:"import" line_comment:"Import command options"`
 
@@ -68,6 +73,7 @@ type NautobotExportOpts struct {
 	CreateLocations     bool `yaml:"create_locations" json:"create_locations" line_comment:"Create missing locations in Nautobot"`
 	CreateStatuses      bool `yaml:"create_statuses" json:"create_statuses" line_comment:"Create missing statuses in Nautobot"`
 	CreateRoles         bool `yaml:"create_roles" json:"create_roles" line_comment:"Create missing roles in Nautobot"`
+	CreatePlatforms     bool `yaml:"create_platforms" json:"create_platforms" line_comment:"Create missing platforms in Nautobot"`
 	Merge               bool `yaml:"merge" json:"merge" line_comment:"Merge with existing devices instead of skipping conflicts"`
 	DryRun              bool `yaml:"dry_run" json:"dry_run" line_comment:"Log planned actions without making API calls"`
 	// ProviderMetadataFields lists the provider-metadata keys to send as
@@ -124,6 +130,7 @@ func (p *Nautobot) GetExportDefaults() map[string]any {
 		CreateLocations:     true,
 		CreateStatuses:      true,
 		CreateRoles:         true,
+		CreatePlatforms:     true,
 		Merge:               false,
 		DryRun:              false,
 		// An empty list rather than nil, so the config file shows the key.
@@ -185,6 +192,7 @@ func (p *Nautobot) loadExportOptsFromEnv() {
 	p.Options.Export.CreateLocations = config.LookupBool(providerSlug, "export", "create_locations")
 	p.Options.Export.CreateStatuses = config.LookupBool(providerSlug, "export", "create_statuses")
 	p.Options.Export.CreateRoles = config.LookupBool(providerSlug, "export", "create_roles")
+	p.Options.Export.CreatePlatforms = config.LookupBool(providerSlug, "export", "create_platforms")
 	p.Options.Export.Merge = config.LookupBool(providerSlug, "export", "merge")
 	p.Options.Export.DryRun = config.LookupBool(providerSlug, "export", "dry_run")
 }
@@ -271,6 +279,9 @@ func (p *Nautobot) loadExportOptsFromConfig() {
 	}
 	if v, ok := p.exportBoolFromConfig("create_roles"); ok {
 		p.Options.Export.CreateRoles = v
+	}
+	if v, ok := p.exportBoolFromConfig("create_platforms"); ok {
+		p.Options.Export.CreatePlatforms = v
 	}
 	if v, ok := p.exportBoolFromConfig("create_location_types"); ok {
 		p.Options.Export.CreateLocationTypes = v

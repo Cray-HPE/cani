@@ -11,6 +11,7 @@ cani alpha export nautobot [flags]
 ```
       --create-device-types   Create missing device types in Nautobot (default true)
       --create-locations      Create missing locations in Nautobot (default true)
+      --create-platforms      Create missing platforms in Nautobot (default true)
       --create-roles          Create missing roles in Nautobot (default true)
       --create-statuses       Create missing statuses in Nautobot (default true)
       --dry-run               Log planned actions without making API calls

@@ -52,6 +52,7 @@ func NewExportCommand(base *cli.Command) (*cli.Command, error) {
 	cmd.Flags().Bool("create-locations", true, "Create missing locations in Nautobot")
 	cmd.Flags().Bool("create-statuses", true, "Create missing statuses in Nautobot")
 	cmd.Flags().Bool("create-roles", true, "Create missing roles in Nautobot")
+	cmd.Flags().Bool("create-platforms", true, "Create missing platforms in Nautobot")
 	cmd.Flags().Bool("merge", false, "Merge with existing devices instead of skipping conflicts")
 	cmd.Flags().Bool("dry-run", false, "Log planned actions without making API calls")
 	cmd.Flags().StringSlice("provider-metadata-field", nil,

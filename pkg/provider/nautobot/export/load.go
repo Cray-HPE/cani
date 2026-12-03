@@ -77,6 +77,8 @@ type LoadResult struct {
 	RacksCreated                []string       // Names of racks created
 	RacksSkipped                int            // Number of racks skipped (already exist)
 	RackRolesSkipped            int            // Number of rack roles left off a rack (Nautobot holds no role racks may use)
+	PlatformsSkipped            int            // Number of device platforms left off a device (could not be found or created)
+	PlatformsDefaulted          int            // Number of devices sent their manufacturer's default platform
 	IfacesCreated               int            // Number of interfaces created
 	IfacesSkipped               int            // Number of interfaces skipped (already exist)
 	IfacesUnsupported           int            // Number of interfaces skipped (type not in Nautobot's InterfaceTypeChoices enum)
@@ -202,6 +204,7 @@ func (e *Exporter) Load(inventory *devicetypes.Inventory) error {
 		DefaultStatus:          e.Options.DefaultStatus,
 		Strict:                 e.Options.Strict,
 		ProviderMetadataFields: e.Options.ProviderMetadataFields,
+		DefaultPlatforms:       e.Options.DefaultPlatforms,
 	})
 
 	// Set inventory reference so mapper can resolve parent devices for rack positions
@@ -350,14 +353,15 @@ func (e *Exporter) Load(inventory *devicetypes.Inventory) error {
 			if e.Options.Merge {
 				// Only update if there are actual field differences.
 				var diffs []FieldDiff
-				if fullDevice, err := e.fetchFullDeviceByID(ctx, nid); err == nil {
-					diffs = compareDeviceFields(device, fullDevice, mapper)
+				fullDevice, ferr := e.fetchFullDeviceByID(ctx, nid)
+				if ferr == nil {
+					diffs = e.compareForMerge(device, fullDevice, mapper, result)
 				}
 				if len(diffs) == 0 {
 					result.Skipped = append(result.Skipped, device.Name)
 					continue
 				}
-				if err := e.updateDevice(ctx, device, nid, mapper, result); err != nil {
+				if err := e.updateDevice(ctx, device, nid, fullDevice, mapper, result); err != nil {
 					if errors.Is(err, ErrDeviceUnclassified) {
 						clog.Skipped(msgSkippedUnclassified, device.Name)
 						result.Skipped = append(result.Skipped, device.Name)
@@ -402,14 +406,15 @@ func (e *Exporter) Load(inventory *devicetypes.Inventory) error {
 			if e.Options.Merge {
 				// Only update if there are actual field differences.
 				var diffs []FieldDiff
-				if fullDevice, err := e.fetchFullDeviceByID(ctx, existing.ID); err == nil {
-					diffs = compareDeviceFields(device, fullDevice, mapper)
+				fullDevice, ferr := e.fetchFullDeviceByID(ctx, existing.ID)
+				if ferr == nil {
+					diffs = e.compareForMerge(device, fullDevice, mapper, result)
 				}
 				if len(diffs) == 0 {
 					result.Skipped = append(result.Skipped, device.Name)
 					continue
 				}
-				if err := e.updateDevice(ctx, device, existing.ID, mapper, result); err != nil {
+				if err := e.updateDevice(ctx, device, existing.ID, fullDevice, mapper, result); err != nil {
 					if errors.Is(err, ErrDeviceUnclassified) {
 						clog.Skipped(msgSkippedUnclassified, device.Name)
 						result.Skipped = append(result.Skipped, device.Name)
@@ -540,6 +545,7 @@ func (e *Exporter) createDevice(ctx context.Context, device *devicetypes.CaniDev
 	if err := setRefSlice(&req.Tags, e.Cache.resolveTagRefs(device.Tags)); err != nil {
 		return fmt.Errorf("set device tag references: %w", err)
 	}
+	e.setDevicePlatform(&req.Platform, refID(req.DeviceType.Id), device, nil, result)
 
 	if e.Options.DryRun {
 		clog.DryRun("Would create device: %s", device.Name)
@@ -566,12 +572,14 @@ func (e *Exporter) createDevice(ctx context.Context, device *devicetypes.CaniDev
 	return nil
 }
 
-// updateDevice updates an existing device in Nautobot
-func (e *Exporter) updateDevice(ctx context.Context, device *devicetypes.CaniDeviceType, existingID uuid.UUID, mapper *DeviceMapper, result *LoadResult) error {
+// updateDevice updates an existing device in Nautobot. remote is the device
+// Nautobot holds, which decides whether a default platform may fill its own.
+func (e *Exporter) updateDevice(ctx context.Context, device *devicetypes.CaniDeviceType, existingID uuid.UUID, remote *nautobotapi.Device, mapper *DeviceMapper, result *LoadResult) error {
 	req, err := mapper.MapToPatchRequest(device, existingID)
 	if err != nil {
 		return err
 	}
+	e.setDevicePlatform(&req.Platform, mapper.patchedDeviceType(device, remote), device, remote, result)
 
 	if e.Options.DryRun {
 		clog.DryRun("Would update device: %s (ID: %s)", device.Name, existingID)
@@ -807,6 +815,7 @@ func (e *Exporter) createDeviceWithID(ctx context.Context, device *devicetypes.C
 	if err := setRefSlice(&req.Tags, e.Cache.resolveTagRefs(device.Tags)); err != nil {
 		return uuid.Nil, fmt.Errorf("set device tag references: %w", err)
 	}
+	e.setDevicePlatform(&req.Platform, refID(req.DeviceType.Id), device, nil, result)
 
 	if e.Options.DryRun {
 		clog.DryRun("Would create device: %s", device.Name)
@@ -996,6 +1005,7 @@ func (e *Exporter) printLoadSummary(result *LoadResult) {
 	if result.RackRolesSkipped > 0 {
 		clog.Warn("Rack roles not sent (no role in Nautobot that racks may use): %d", result.RackRolesSkipped)
 	}
+	printPlatformSummary(result)
 
 	// Devices
 	if len(result.Created) > 0 {

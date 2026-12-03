@@ -38,6 +38,7 @@ Each device type definition includes:
 | `slug` | URL-safe unique key (e.g. `hpe-proliant-dl380-gen10`). Required for built-in types; external libraries may omit it and `cani` derives it from `manufacturer` and `model` (see [Extending](extending.md#slugs-for-nautobot-format-libraries)) |
 | `hardware-type` | Classification (`Device`, `Rack`, `Module`, `Cable`) |
 | `u_height` | Rack units consumed (devices and racks) |
+| `platform` | Operating system the device runs (e.g. `AOS-CX`, `Cumulus Linux`); the counterpart of NetBox's `DeviceType.default_platform` (NetBox 3.5+), which Nautobot's device type lacks and the netbox devicetype-library schema does not carry yet. A device added or classified from the type records it unless `--platform` names another, and the Nautobot export sends it as the device's `Platform` |
 | `interfaces` | Network interface definitions |
 | `console-ports` | Serial/console port definitions |
 | `power-ports` | Power input definitions |

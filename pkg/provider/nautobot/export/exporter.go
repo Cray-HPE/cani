@@ -42,6 +42,9 @@ type ExporterOpts struct {
 	// ProviderMetadataFields are the provider-metadata keys an export sends
 	// as custom fields. Provider metadata is otherwise not exported.
 	ProviderMetadataFields []ProviderMetadataField
+	// DefaultPlatforms maps a manufacturer to the platform sent for a switch
+	// or unclassified device of that manufacturer that records none.
+	DefaultPlatforms PlatformDefaults
 }
 
 // Exporter orchestrates the Nautobot export pipeline.

@@ -177,7 +177,7 @@ The full field-by-field mapping lives in `NAUTOBOT_MAPPING.md`. Quick reference:
 |---|---|---|---|
 | `CaniLocationType` | `Location` + `LocationType` | ~79.2% | Topological sort; custom fields mapped; Tags/Tenant not mapped |
 | `CaniRackType` | `Rack` | ~79.2% | Physical fields, type, serial, asset tag, facility ID, comments, location, and create-time role and tags mapped |
-| `CaniDeviceType` | `Device` + `DeviceType` | ~79.2% | Role and location hierarchy mapped; create-time tags mapped; Platform/Tenant not mapped |
+| `CaniDeviceType` | `Device` + `DeviceType` | ~79.2% | Role, platform and location hierarchy mapped; create-time tags mapped; Tenant not mapped |
 | `CaniModuleType` | `Module` + `ModuleType` + `ModuleBay` | ~79.2% | ModuleType + ModuleBay auto-created; module interfaces created on parent device |
 | `CaniCableType` | `Cable` | ~79.2% | Color mapped; Type via multi-priority resolution; Tags not mapped |
 | `CaniFruType` | `InventoryItem` | ~79.2% | Topological nesting, Manufacturer FK, Tags, and CustomFields mapped |
