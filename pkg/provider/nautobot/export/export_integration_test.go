@@ -34,9 +34,13 @@ func ensureTypesLoaded(t *testing.T) {
 	})
 }
 
-// skipUnlessNautobot skips the test when Nautobot is unreachable.
+// skipUnlessNautobot skips the test unless CANI_LIVE_TEST is set and Nautobot
+// is reachable, so `go test ./...` never touches a shared instance.
 func skipUnlessNautobot(t *testing.T) {
 	t.Helper()
+	if os.Getenv("CANI_LIVE_TEST") == "" {
+		t.Skip("set CANI_LIVE_TEST=1 to run tests against a live Nautobot")
+	}
 	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, testNautobotURL+"/status/", nil)
 	req.Header.Set("Authorization", "Token "+testNautobotToken)
 	resp, err := http.DefaultClient.Do(req)
@@ -119,8 +123,9 @@ func newTestProvider(t *testing.T) *Exporter {
 // community device-type library against a (skippable) live Nautobot, catching
 // wiring regressions that fake-server unit tests miss; dry-run validates the
 // read/mapping path without mutating Nautobot.
-// Inputs: spine_leaf_inventory.json with DryRun=true. Outputs: populated
-// LoadResult counts; phases 3-6 need real device IDs so they are only logged.
+// Inputs: spine_leaf_inventory.json with DryRun=true; gated by CANI_LIVE_TEST=1
+// and a reachable Nautobot. Outputs: populated LoadResult counts; phases 3-6
+// need real device IDs so they are only logged.
 // Data choice: the spine-leaf fixture is a small but complete fabric whose exact
 // 12-device, 2-rack shape makes the count assertions meaningful.
 func TestExportSpineLeafDryRun(t *testing.T) {
@@ -134,6 +139,9 @@ func TestExportSpineLeafDryRun(t *testing.T) {
 	// Replicate the Load() pipeline, bypassing setupExportFromConfig.
 	ctx := context.Background()
 	e.Cache.SetContext(ctx)
+	// Load() sets this too; without it the cache creates the device and
+	// location types it looks up.
+	e.Cache.SetDryRun(true)
 
 	result := &LoadResult{
 		Created:          make([]string, 0),
@@ -288,9 +296,6 @@ func TestExportSpineLeafDryRun(t *testing.T) {
 // Data choice: reusing the same spine-leaf fixture as the dry-run keeps the
 // read-path and write-path tests comparable on identical data.
 func TestExportSpineLeafLive(t *testing.T) {
-	if os.Getenv("CANI_LIVE_TEST") == "" {
-		t.Skip("set CANI_LIVE_TEST=1 to run live export tests")
-	}
 	skipUnlessNautobot(t)
 	ensureTypesLoaded(t)
 	inv := loadSpineLeafInventory(t)
