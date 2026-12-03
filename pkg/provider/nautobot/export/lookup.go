@@ -104,6 +104,9 @@ type LookupCache struct {
 	exportedModules      map[uuid.UUID]uuid.UUID // modules this run created or found, inventory ID -> Nautobot ID
 	plannedModules       map[uuid.UUID]bool      // modules a dry run would create, by inventory ID
 	manufacturers        map[string]*CachedItem // keyed by name
+	platforms            map[string]*CachedItem // keyed by name
+	platformLimits       map[uuid.UUID]uuid.UUID // platform ID -> the manufacturer Nautobot limits it to
+	deviceTypeMakers     map[uuid.UUID]uuid.UUID // device type ID -> its manufacturer, read to check a limit
 	interfaces           map[string]*CachedItem // keyed by "deviceID:ifaceName"
 	interfacesPrefetched map[uuid.UUID]bool     // tracks devices whose interfaces have been prefetched
 	tags                 map[string]*CachedItem // keyed by name
@@ -126,6 +129,7 @@ type LookupCache struct {
 	devicesMu       sync.RWMutex
 	modulesMu       sync.RWMutex
 	manufacturersMu sync.RWMutex
+	platformsMu     sync.RWMutex
 	interfacesMu    sync.RWMutex
 	tagsMu          sync.RWMutex
 	namespacesMu    sync.RWMutex
@@ -151,6 +155,7 @@ type LookupCache struct {
 	createStatuses      bool
 	createRoles         bool
 	createLocations     bool
+	createPlatforms     bool
 
 	// dryRun plans every write the cache would make on its own instead of
 	// issuing it.
@@ -171,6 +176,9 @@ func NewLookupCache(client *NautobotClient) *LookupCache {
 		exportedModules:      make(map[uuid.UUID]uuid.UUID),
 		plannedModules:       make(map[uuid.UUID]bool),
 		manufacturers:        make(map[string]*CachedItem),
+		platforms:            make(map[string]*CachedItem),
+		platformLimits:       make(map[uuid.UUID]uuid.UUID),
+		deviceTypeMakers:     make(map[uuid.UUID]uuid.UUID),
 		interfaces:           make(map[string]*CachedItem),
 		interfacesPrefetched: make(map[uuid.UUID]bool),
 		tags:                 make(map[string]*CachedItem),

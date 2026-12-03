@@ -59,6 +59,17 @@ func compareDeviceFields(
 	remote *nautobotapi.Device,
 	mapper *DeviceMapper,
 ) []FieldDiff {
+	return compareDeviceFieldsWith(device, remote, mapper, mapper.platformPlan(device, remote))
+}
+
+// compareDeviceFieldsWith is compareDeviceFields with the device's platform
+// already planned, as a --merge plans it once to note what it cannot send.
+func compareDeviceFieldsWith(
+	device *devicetypes.CaniDeviceType,
+	remote *nautobotapi.Device,
+	mapper *DeviceMapper,
+	platform platformPlan,
+) []FieldDiff {
 	var diffs []FieldDiff
 
 	// Table-driven comparison for UUID-referenced fields.
@@ -86,6 +97,7 @@ func compareDeviceFields(
 		diffs = append(diffs, compareFace(device, remote)...)
 	}
 	diffs = append(diffs, compareScalarFields(device, remote)...)
+	diffs = append(diffs, platform.diffs(remote, mapper.cache)...)
 	diffs = append(diffs, compareCustomFields(mapper.customFields().noted(kindDevice, device.Name, &device.ObjectMeta).values, remote.CustomFields)...)
 
 	return diffs

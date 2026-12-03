@@ -43,6 +43,9 @@ type MapperOpts struct {
 	// ProviderMetadataFields are the provider-metadata keys sent as custom
 	// fields; see ExporterOpts.
 	ProviderMetadataFields []ProviderMetadataField
+	// DefaultPlatforms are the manufacturer platform defaults; see
+	// ExporterOpts.
+	DefaultPlatforms PlatformDefaults
 }
 
 // DeviceMapper converts CaniDeviceType to Nautobot API requests

@@ -81,6 +81,7 @@ func TestNewExportCommand(t *testing.T) {
 		{"create-locations", "true"},
 		{"create-statuses", "true"},
 		{"create-roles", "true"},
+		{"create-platforms", "true"},
 		{"merge", "false"},
 		{"dry-run", "false"},
 	}
@@ -101,7 +102,7 @@ func TestNewExportCommand_FlagTypes(t *testing.T) {
 
 	boolFlags := []string{
 		"create-device-types", "create-location-types", "create-module-types",
-		"create-locations", "create-statuses", "create-roles",
+		"create-locations", "create-statuses", "create-roles", "create-platforms",
 		"merge", "dry-run",
 	}
 	for _, name := range boolFlags {

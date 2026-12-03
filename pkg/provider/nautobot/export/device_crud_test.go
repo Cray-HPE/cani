@@ -239,7 +239,7 @@ func TestUpdateDevice_DryRunRecordsWithoutHTTP(t *testing.T) {
 	e.Options.DryRun = true
 
 	result := &LoadResult{}
-	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), newCrudMapper(e), result); err != nil {
+	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), nil, newCrudMapper(e), result); err != nil {
 		t.Fatalf("updateDevice() error = %v", err)
 	}
 	if !containsName(result.Updated, "compute-001"+suffixDryRun) {
@@ -266,7 +266,7 @@ func TestUpdateDevice_UpdatesOn200(t *testing.T) {
 	seedDeviceRefs(t, e)
 
 	result := &LoadResult{}
-	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), newCrudMapper(e), result); err != nil {
+	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), nil, newCrudMapper(e), result); err != nil {
 		t.Fatalf("updateDevice() error = %v", err)
 	}
 	if !containsName(result.Updated, "compute-001") {
@@ -294,7 +294,7 @@ func TestUpdateDevice_ReturnsErrorOnNon200(t *testing.T) {
 	seedDeviceRefs(t, e)
 
 	result := &LoadResult{}
-	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), newCrudMapper(e), result); err == nil {
+	if err := e.updateDevice(context.Background(), newMappableDevice("compute-001"), uuid.New(), nil, newCrudMapper(e), result); err == nil {
 		t.Fatal("expected an error when device update responds with 500")
 	}
 	if calls != 1 {
@@ -316,7 +316,7 @@ func TestUpdateDevice_ReturnsMapperErrorForNilDevice(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
 	defer cleanup()
 
-	if err := e.updateDevice(context.Background(), nil, uuid.New(), newCrudMapper(e), &LoadResult{}); err == nil {
+	if err := e.updateDevice(context.Background(), nil, uuid.New(), nil, newCrudMapper(e), &LoadResult{}); err == nil {
 		t.Fatal("expected an error when the device is nil")
 	}
 	if calls != 0 {

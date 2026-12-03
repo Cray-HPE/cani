@@ -49,6 +49,43 @@ write requests. If discovery or removal fails, export stops before device
 updates or installations; successful removals before a later failure are not
 rolled back. Re-export after correcting the failure to finish reconciliation.
 
+### Platforms
+
+Each device is sent the platform it records: the operating system it runs,
+which Nautobot apps such as Fabric Lifecycle select a driver by. A device type
+may declare one (the built-in HPE Aruba CX types declare `AOS-CX`), which a
+device added or classified from it records; `--platform` on `add device` and
+`update device` sets another.
+
+A device that records none is sent its manufacturer's default from
+`default_platforms` when its type is `switch` or unclassified, as every type
+from the netbox library is, and it holds no devices in bays. The built-in map
+covers the switch vendors whose name tells their operating system:
+
+| Manufacturer | Platform |
+|---|---|
+| `NVIDIA`, `Mellanox` | `Cumulus Linux` |
+| `Juniper` | `Junos OS` |
+| `Aruba`, `HPE Aruba`, `HPE Aruba Networking` | `AOS-CX` |
+
+The manufacturer is matched ignoring case and surrounding spaces, never by a
+part of its name. `HPE` is not a key, since HPE also makes servers. A
+`default_platforms` map in the config file replaces the built-in one, and
+`default_platforms: {}` turns the defaults off. A default is sent, not
+stored in the inventory, and under `--merge` it only fills a device whose
+platform Nautobot leaves empty, so a platform set there by hand is kept; a
+platform the device records always replaces Nautobot's. A device with neither
+never clears one.
+
+A platform is found by its exact name and reused. A missing one is created
+when `create_platforms` is on (the default), with no manufacturer: Nautobot
+reads a platform's manufacturer as a limit on the device types that may use
+it, and refuses a device whose type another manufacturer makes. A platform
+that cannot be found or created, or that Nautobot limits to another
+manufacturer's device types, is left off with a warning, the device is still
+exported, and the summary counts it among the objects not exported as
+authored.
+
 ### Custom fields
 
 Every object family that carries custom fields in the inventory (locations,
@@ -166,8 +203,16 @@ providers:
     default_location: ""        # Default location for devices
     default_role: ""            # Default role for devices
     default_status: ""          # Default status for devices
+    default_platforms:          # Platform per manufacturer for switches that record none; {} turns this off
+      Aruba: AOS-CX
+      HPE Aruba: AOS-CX
+      HPE Aruba Networking: AOS-CX
+      Juniper: Junos OS
+      Mellanox: Cumulus Linux
+      NVIDIA: Cumulus Linux
     import:
       # Import-specific options
     export:
       # Export-specific options
+      create_platforms: true    # Create missing platforms in Nautobot
 ```

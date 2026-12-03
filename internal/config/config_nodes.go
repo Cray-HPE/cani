@@ -125,7 +125,10 @@ func addMissingKeys(target *yaml.Node, defaults map[string]any, existingKeys map
 }
 
 // mergeNestedMaps recurses into nested map defaults whose key already exists as
-// a mapping node in target.
+// a mapping node in target. Only a map[string]any default is merged into,
+// which is what StructToMapAll makes of a nested option struct; any other map,
+// such as a map[string]string option, is one value the file owns whole, so
+// entries a user deleted stay deleted.
 func mergeNestedMaps(target *yaml.Node, defaults map[string]any) error {
 	for key, value := range defaults {
 		nestedDefaults, ok := value.(map[string]any)

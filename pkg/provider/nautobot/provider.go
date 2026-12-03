@@ -53,9 +53,12 @@ type Nautobot struct {
 func New() *Nautobot {
 	return &Nautobot{
 		Options: &NautobotOpts{
-			URL:    "http://localhost:8081/api",
-			Import: &NautobotImportOpts{},
-			Export: &NautobotExportOpts{},
+			URL:              "http://localhost:8081/api",
+			DefaultPlatforms: builtinDefaultPlatforms(),
+			Import:           &NautobotImportOpts{},
+			// Seeded so the first export after an upgrade, before the config
+			// file records the option, creates platforms as its default says.
+			Export: &NautobotExportOpts{CreatePlatforms: true},
 		},
 	}
 }
