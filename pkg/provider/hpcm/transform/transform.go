@@ -684,6 +684,9 @@ func applyDeviceDefaults(dev *devicetypes.CaniDeviceType, lib devicetypes.CaniDe
 	if dev.Type == "" {
 		dev.Type = lib.Type
 	}
+	if dev.Platform == "" {
+		dev.Platform = lib.Platform
+	}
 }
 
 // applyModuleDefaults copies non-empty library fields into the module.

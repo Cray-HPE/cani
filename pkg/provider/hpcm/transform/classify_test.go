@@ -431,3 +431,25 @@ func TestClassifyNode_CmConfigCompute(t *testing.T) {
 		t.Error("expected ctrl_model 'EX425' in lookup queries")
 	}
 }
+
+// TestApplyDeviceDefaultsFillsAnEmptyPlatformOnly verifies a matched library
+// type's platform is copied onto an HPCM device that has none and does not
+// replace one the device has.
+//
+// Why it matters: an HPCM-imported switch takes its platform from its library
+// type, as one added by hand does, so the Nautobot export can send it.
+// Inputs: a library type with platform "AOS-CX"; a device without a platform
+// and one with "Custom OS". Outputs: "AOS-CX" and "Custom OS".
+// Data choice: "Custom OS" is not the library's platform, so keeping it proves
+// the device's value won.
+func TestApplyDeviceDefaultsFillsAnEmptyPlatformOnly(t *testing.T) {
+	lib := devicetypes.CaniDeviceType{Slug: "sw-x", Platform: "AOS-CX"}
+
+	for _, tc := range []struct{ have, want string }{{"", "AOS-CX"}, {"Custom OS", "Custom OS"}} {
+		dev := &devicetypes.CaniDeviceType{Name: "sw-1", Platform: tc.have}
+		applyDeviceDefaults(dev, lib)
+		if dev.Platform != tc.want {
+			t.Errorf("Platform with %q = %q, want %q", tc.have, dev.Platform, tc.want)
+		}
+	}
+}

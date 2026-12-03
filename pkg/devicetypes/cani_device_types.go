@@ -159,7 +159,7 @@ func (c *CaniDeviceType) mergeStrings(other *CaniDeviceType) bool {
 	}{
 		{&c.Name, other.Name}, {&c.Slug, other.Slug}, {&c.Manufacturer, other.Manufacturer},
 		{&c.Model, other.Model}, {(*string)(&c.Type), string(other.Type)}, {&c.Serial, other.Serial}, {&c.Description, other.Description},
-		{&c.Comments, other.Comments}, {&c.AssetTag, other.AssetTag},
+		{&c.Comments, other.Comments}, {&c.AssetTag, other.AssetTag}, {&c.Platform, other.Platform},
 	} {
 		changed = mergeSet(f.dst, f.src) || changed
 	}

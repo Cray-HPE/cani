@@ -227,26 +227,9 @@ func ApplyDeviceType(device *CaniDeviceType, slug string) error {
 	}
 
 	device.Slug = tmpl.Slug
-	if device.Model == "" {
-		device.Model = tmpl.Model
-	}
-	if device.Manufacturer == "" {
-		device.Manufacturer = tmpl.Manufacturer
-	}
-	if device.PartNumber == "" {
-		device.PartNumber = tmpl.PartNumber
-	}
-	if device.Type == "" {
-		device.Type = tmpl.Type
-	}
-	if device.SubdeviceRole == "" {
-		device.SubdeviceRole = tmpl.SubdeviceRole
-	}
+	fillEmptyStrings(device, &tmpl)
 	if device.UHeight == 0 {
 		device.UHeight = tmpl.UHeight
-	}
-	if device.Description == "" {
-		device.Description = tmpl.Description
 	}
 	if len(device.Interfaces) == 0 {
 		device.Interfaces = tmpl.Interfaces
@@ -267,4 +250,21 @@ func ApplyDeviceType(device *CaniDeviceType, slug string) error {
 		device.Identifications = tmpl.Identifications
 	}
 	return nil
+}
+
+// fillEmptyStrings copies the template's text fields onto a device that
+// leaves them empty; Type joins the table through its underlying string.
+func fillEmptyStrings(device, tmpl *CaniDeviceType) {
+	for _, f := range []struct {
+		dst *string
+		src string
+	}{
+		{&device.Model, tmpl.Model}, {&device.Manufacturer, tmpl.Manufacturer}, {&device.PartNumber, tmpl.PartNumber},
+		{(*string)(&device.Type), string(tmpl.Type)}, {&device.SubdeviceRole, tmpl.SubdeviceRole},
+		{&device.Platform, tmpl.Platform}, {&device.Description, tmpl.Description},
+	} {
+		if *f.dst == "" {
+			*f.dst = f.src
+		}
+	}
 }

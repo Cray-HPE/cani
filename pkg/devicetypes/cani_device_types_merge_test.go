@@ -53,3 +53,25 @@ func TestMergePropertiesCarriesDeclaredModuleBays(t *testing.T) {
 		t.Fatalf("bays after empty merge = %+v, want %+v and no change", d.ModuleBays, declared)
 	}
 }
+
+// TestMergePropertiesCarriesPlatform verifies an incoming platform replaces the
+// existing one and reports a change, while an incoming record with no platform
+// leaves it set.
+//
+// Why it matters: a re-import from Nautobot carries the platform Nautobot
+// holds; without this the merge drops it and the next export cannot send it.
+// Inputs: a receiver with platform "Cumulus Linux", an incoming record with
+// "AOS-CX", then an incoming record with none. Outputs: true and "AOS-CX", then
+// false and "AOS-CX".
+// Data choice: two real platform names, so a kept value cannot be mistaken for
+// the incoming one.
+func TestMergePropertiesCarriesPlatform(t *testing.T) {
+	d := &CaniDeviceType{Name: "sw", Platform: "Cumulus Linux"}
+
+	if !d.MergeProperties(&CaniDeviceType{Name: "sw", Platform: "AOS-CX"}) || d.Platform != "AOS-CX" {
+		t.Fatalf("platform after merge = %q, want %q and a reported change", d.Platform, "AOS-CX")
+	}
+	if d.MergeProperties(&CaniDeviceType{Name: "sw"}) || d.Platform != "AOS-CX" {
+		t.Fatalf("platform after empty merge = %q, want %q and no change", d.Platform, "AOS-CX")
+	}
+}
