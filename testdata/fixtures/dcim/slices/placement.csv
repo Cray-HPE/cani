@@ -1,0 +1,4 @@
+Kind,Name,Parent,U,Face
+# Layout team: two devices in x3702 moved. The sheet has no Model column, so each row carries on from the stored device.
+device,GH-x3702u34,x3702,30,front
+device,MAN-x3702u48,x3702,47,rear

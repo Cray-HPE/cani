@@ -1,0 +1,3 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# A work order that puts a second cable on a port dcim.csv already cables.
+cable,WO-9,hpe-3m-cat6-stp,,,,,GH-x3702u34,HSN 0,MAN-x3701u48,1,,,,Planned,,color=blue

@@ -1,0 +1,32 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# Three racks across two levels. Both levels have a section called ROW1, so
+# anything placed in one must name it by path (DC01/L1/ROW1, DC01/L2/ROW1).
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+status,Planned,,,,,,,,,,,,,,,"color=9e9e9e; content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L2,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L1,,,,,,,,,,,,,
+location,ROW1,section,L2,,,,,,,,,,,,,
+# Racks: the 48U racks are live, the 42U rack on L2 is still planned
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L1/ROW1,,,A1,,,,,,,,Active,,
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L1/ROW1,,,A2,,,,,,,,Active,,
+rack,x2000,hpe-42u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L2/ROW1,,,A1,,,,,,,,Planned,,comments=arrives Q3
+# Each rack carries its own management switch
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,sw-x1001,hpe-aruba-2930f-48g-4sfp,x1001,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,sw-x2000,hpe-aruba-2930f-48g-4sfp,x2000,42,rear,,,,,,,,,Planned,ManagementSwitch,
+# Compute nodes, two per live rack; names derived from the rack and U when blank
+device,,hpe-xd670,x1000,34,front,,,,,,,,,Active,ComputeNode,
+device,,hpe-xd670,x1000,26,front,,,,,,,,,Active,ComputeNode,
+device,,hpe-xd670,x1001,34,front,,,,,,,,,Active,ComputeNode,
+device,,hpe-xd670,x1001,26,front,,,,,,,,,Active,ComputeNode,
+device,nid-x2000-1,hpe-xd670,x2000,30,front,,,,,,,,,Planned,ComputeNode,
+# Switch uplinks between racks
+cable,uplink-x1000-x1001,hpe-aruba-10g-sfpp-3m-dac,,,,,sw-x1000,49,sw-x1001,49,,,,Connected,,
+cable,uplink-x1001-x2000,hpe-aruba-10g-sfpp-3m-dac,,,,,sw-x1001,50,sw-x2000,49,,,,Planned,,
+# A VLAN per level, scoped by path
+vlan,hmn,,,,,,,,,,,,,Active,ComputeNode,vid=10; location=DC01/L1/ROW1
+vlan,hmn-l2,,,,,,,,,,,,,Planned,,vid=11; location=DC01/L2/ROW1

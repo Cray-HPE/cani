@@ -1,0 +1,30 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,HSNSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,LeafSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+status,Connected,,,,,,,,,,,,,,,content_types=dcim.cable
+status,Planned,,,,,,,,,,,,,,,"content_types=dcim.cable,dcim.device"
+tag,uplink,,,,,,,,,,,,,,,content_types=dcim.cable
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,DC01,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,,,,Active,,
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,leaf-x1000,hpe-aruba-6300m-48g,x1000,47,rear,,,,,,,,,Active,LeafSwitch,
+device,hsn-x1000,nvidia-infiniband-ndr-64-port-osfp-switch,x1000,46,rear,,,,,,,,,Active,HSNSwitch,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,ComputeNode,
+device,nid002,hpe-xd670,x1000,26,front,,,,,,,,,Active,ComputeNode,
+module,nid001-PCIe-9,hpe-2p-25gbe-pcie-nic,nid001,,,PCIe 9,,,,,,,,Active,,
+cable,mgmt-hsn,hpe-3m-cat6-stp,,,,,hsn-x1000,mgmt0,sw-x1000,46,,,,Connected,,color=0000ff; length=1; length_unit=m
+cable,uplink-leaf-mgmt,hpe-aruba-10g-sfpp-3m-dac,,,,,leaf-x1000,1/1/49,sw-x1000,49,,,,Connected,,length=3; length_unit=m; tags=uplink
+cable,uplink-leaf-mgmt-2,hpe-aruba-10g-sfpp-3m-dac,,,,,leaf-x1000,1/1/50,sw-x1000,50,,,,Planned,,length=3; length_unit=m; tags=uplink
+cable,mgmt-leaf,hpe-3m-cat6-stp,,,,,leaf-x1000,mgmt,sw-x1000,47,,,,Connected,,color=0000ff; length=1; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid001,HSN 0,hsn-x1000,1,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid001,HSN 1,hsn-x1000,2,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid001,PCIe 9/Port 1,leaf-x1000,1/1/1,,,,Connected,,a_adapter=SFP28 1000BASE-T transceiver; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid001,PCIe 9/Port 2,leaf-x1000,1/1/2,,,,Planned,,a_adapter=SFP28 1000BASE-T transceiver; length=3; length_unit=m
+cable,mgmt-nid001,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-x1000,1,,,,Connected,,color=0000ff; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-15m-aoc,,,,,nid002,HSN 0,hsn-x1000,63,,,,Planned,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=15; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-15m-aoc,,,,,nid002,HSN 1,hsn-x1000,64,,,,Planned,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=15; length_unit=m
+cable,mgmt-nid002,hpe-3m-cat6-stp,,,,,nid002,iLO,sw-x1000,2,,,,Connected,,color=0000ff; length=3; length_unit=m

@@ -1,0 +1,34 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# Two sites built to one network plan. Each has its own VLAN 10 called mgmt
+# and its own VLAN 20 called data, so a VLAN's name and its ID are each here
+# twice, and the location attribute says which VLAN a row is.
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,DC02,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Active,,
+rack,x2000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC02,,,,,,,,,,,Active,,
+# A row that refers to a VLAN means the one of its own site: a switch through
+# the rack it is in, a prefix through its location. The leaf at DC01 also
+# carries the mgmt VLAN of DC02, which it names with that site in front.
+device,leaf-dc01,hpe-aruba-8325-32c,x1000,48,rear,,,,,,,,,Active,,"assigned_vlans=mgmt,data,DC02/mgmt"
+device,leaf-dc02,hpe-aruba-8325-32c,x2000,48,rear,,,,,,,,,Active,,"assigned_vlans=10,20"
+# VLANs: mgmt and data at each site, and transit, which has no location
+vlan,mgmt,,,,,,,,,,,,,Active,,vid=10; location=DC01
+vlan,data,,,,,,,,,,,,,Active,,vid=20; location=DC01
+vlan,mgmt,,,,,,,,,,,,,Active,,vid=10; location=DC02
+vlan,data,,,,,,,,,,,,,Active,,vid=20; location=DC02
+vlan,transit,,,,,,,,,,,,,Active,,vid=900; description=Between the sites
+# Two VLANs held back at DC01 under one name. The name and the location are
+# the same, so the ID is what tells them apart.
+vlan,reserved,,,,,,,,,,,,,Reserved,,vid=100; location=DC01
+vlan,reserved,,,,,,,,,,,,,Reserved,,vid=101; location=DC01
+# Prefixes: one for each VLAN of each site, tied to the VLAN of their own site
+prefix,10.1.10.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=mgmt
+prefix,10.1.20.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=data
+prefix,10.2.10.0/24,,,,,,,,,,,,,Active,,location=DC02; vlan=mgmt
+prefix,10.2.20.0/24,,,,,,,,,,,,,Active,,location=DC02; vlan=data
+prefix,10.1.101.0/24,,,,,,,,,,,,,Reserved,,location=DC01; vlan=101
+# Prefixes with no location: transit is the only VLAN of its name, and a
+# VLAN of one site is named with the site in front.
+prefix,192.0.2.0/30,,,,,,,,,,,,,Active,,vlan=transit
+prefix,198.51.100.0/24,,,,,,,,,,,,,Active,,description=Public services at DC02; vlan=DC02/data

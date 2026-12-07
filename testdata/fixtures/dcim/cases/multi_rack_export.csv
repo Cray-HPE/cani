@@ -1,0 +1,25 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+status,Planned,,,,,,,,,,,,,,,"color=9e9e9e; content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L1,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+location,L2,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L2,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L1/ROW1,,,A1,,,,,,,,Active,,
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L1/ROW1,,,A2,,,,,,,,Active,,
+rack,x2000,hpe-42u-800mmx1200mm-g2-enterprise-shock-rack,DC01/L2/ROW1,,,A1,,,,,,,,Planned,,comments=arrives Q3
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,x1000-u34,hpe-xd670,x1000,34,front,,,,,,,,,Active,ComputeNode,
+device,x1000-u26,hpe-xd670,x1000,26,front,,,,,,,,,Active,ComputeNode,
+device,sw-x1001,hpe-aruba-2930f-48g-4sfp,x1001,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,x1001-u34,hpe-xd670,x1001,34,front,,,,,,,,,Active,ComputeNode,
+device,x1001-u26,hpe-xd670,x1001,26,front,,,,,,,,,Active,ComputeNode,
+device,sw-x2000,hpe-aruba-2930f-48g-4sfp,x2000,42,rear,,,,,,,,,Planned,ManagementSwitch,
+device,nid-x2000-1,hpe-xd670,x2000,30,front,,,,,,,,,Planned,ComputeNode,
+cable,uplink-x1000-x1001,hpe-aruba-10g-sfpp-3m-dac,,,,,sw-x1000,49,sw-x1001,49,,,,Connected,,length=3; length_unit=m
+cable,uplink-x1001-x2000,hpe-aruba-10g-sfpp-3m-dac,,,,,sw-x1001,50,sw-x2000,49,,,,Planned,,length=3; length_unit=m
+vlan,hmn,,,,,,,,,,,,,Active,ComputeNode,location=DC01/L1/ROW1; vid=10
+vlan,hmn-l2,,,,,,,,,,,,,Planned,,location=DC01/L2/ROW1; vid=11

@@ -1,0 +1,5 @@
+Kind,Name,Model,Parent,U,Face,Role
+location,MyDC,dc,,,,
+rack,rack1,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,MyDC,,,
+device,switch1,hpe-aruba-2930f-48g-4sfp,rack1,48,rear,ManagementSwitch
+device,node1,hpe-xd670,rack1,34,front,ComputeNode

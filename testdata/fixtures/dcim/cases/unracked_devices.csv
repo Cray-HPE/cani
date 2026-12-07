@@ -1,0 +1,24 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# A section with two racks, a floor-standing CDU, and a wall-mounted switch that
+# serves both racks. Unracked devices name the location as their Parent.
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L1,,,,,,,,,,,,,
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,,,,Active,,
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A2,,,,,,,,Active,,
+# Floor-standing and wall-mounted hardware
+device,cdu-row1,motivair-mcdu-4u,ROW1,,,,,,,,MV1234,,,Active,,comments=floor position A0; tags=cooling
+device,sw-row1,hpe-aruba-2930f-48g-4sfp,DC01/L1/ROW1,,,,,,,,SG5678,,,Active,ManagementSwitch,asset_tag=WALL-01
+# Rack-mounted hardware, including a zero-U PDU in each rack
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,ComputeNode,
+device,nid002,hpe-xd670,x1001,34,front,,,,,,,,,Active,ComputeNode,
+device,pdu-x1000,raritan-px3-1215,x1000,,,,,,,,,,,Active,,
+device,pdu-x1001,raritan-px3-1215,x1001,,,,,,,,,,,Active,,
+# Everything in the row cables back to the wall switch
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-row1,1,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,nid002,iLO,sw-row1,2,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,pdu-x1000,mgmt0,sw-row1,47,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,pdu-x1001,mgmt0,sw-row1,48,,,,Connected,,

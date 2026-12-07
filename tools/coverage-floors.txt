@@ -27,3 +27,11 @@ github.com/Cray-HPE/cani/pkg/datastores            80.0
 
 # Nautobot export: the namespace-scoped IPAM loaders and their dry-run contract.
 github.com/Cray-HPE/cani/pkg/provider/nautobot/export 80.0
+
+# DCIM sheet: the single-file datacenter format shared with non-engineers.
+# Pure text parsing with no inventory dependency, so it should stay near-total.
+github.com/Cray-HPE/cani/pkg/provider/dcim/sheet   95.0
+# What a sheet has a row for, which the export and the complete import both ask.
+github.com/Cray-HPE/cani/pkg/provider/dcim/statable  95.0
+# Which VLAN an ID or a name means from a row, which the import and the export both ask.
+github.com/Cray-HPE/cani/pkg/provider/dcim/vlanref   95.0

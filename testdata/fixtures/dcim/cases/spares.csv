@@ -1,0 +1,25 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# What a bill of materials leaves before the system is laid out: one node
+# racked and cabled, one node in no rack yet, spare modules on a storeroom
+# shelf or not yet put away, and a spare cable. A row leaves blank the
+# placement it does not have.
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,STORE,section,L1,,,,,,,,,,,,,content_types=dcim.module
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,L1,,,,,,,,,,,Active,,
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,,
+# Ordered and not yet placed: no Parent, U or Face
+device,nid002,hpe-xd670,,,,,,,,,SN370199,,,Planned,,
+# Installed: Parent is the device and Slot the bay
+module,,hpe-2p-25gbe-pcie-nic,nid001,,,PCIe 9,,,,,,,,Active,,
+# Spare, on the storeroom shelf: Parent is a location and Slot is blank.
+# The second has no Name, so its Serial is what a re-import finds it by.
+module,gpu-spare-01,nvidia-h100-sxm-gpu,STORE,,,,,,,,GPU0001,,,Inventory,,
+module,,nvidia-h100-sxm-gpu,STORE,,,,,,,,GPU0002,,,Inventory,,
+# Spare, not yet put away: Parent and Slot are both blank
+module,nic-spare-01,hpe-2p-25gbe-pcie-nic,,,,,,,,,,,,Inventory,,asset_tag=A-0042
+# Connected: both ends named
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-x1000,1,,,,Connected,,
+# Spare: no ends, and the Name is the label a re-import finds it by
+cable,spare-cat6-01,hpe-3m-cat6-stp,,,,,,,,,,,,,,color=blue

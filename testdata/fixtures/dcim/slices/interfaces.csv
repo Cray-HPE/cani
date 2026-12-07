@@ -1,0 +1,7 @@
+Kind,Name,Parent,MAC,Role,Attributes
+# Bring-up team: MAC addresses read from the hardware, and a LAG configured on the management switch. No device or module rows.
+interface,iLO,GH-x3702u34,aa:bb:cc:dd:ee:03,ManagementInterface,
+interface,PCIe 9/Port 1,GH-x3701u34,aa:bb:cc:dd:ee:04,,
+interface,lag1,MAN-x3701u48,,,type=lag
+interface,47,MAN-x3701u48,,,lag=lag1
+interface,48,MAN-x3701u48,,,lag=lag1

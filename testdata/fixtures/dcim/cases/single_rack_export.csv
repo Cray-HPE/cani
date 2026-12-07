@@ -1,0 +1,31 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,HSNSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"color=4caf50; content_types=dcim.device,dcim.rack"
+tag,prod,,,,,,,,,,,,,,,"color=2196f3; content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L1,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,CZ1000RACK,,,Active,,tags=prod
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,SG1000SW,,,Active,ManagementSwitch,tags=prod
+device,hsn-x1000,nvidia-infiniband-ndr-64-port-osfp-switch,x1000,47,rear,,,,,,MT1000HSN,,,Active,HSNSwitch,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,5UF001,,,Active,ComputeNode,asset_tag=HPE-001; tags=prod
+device,nid002,hpe-xd670,x1000,26,front,,,,,,5UF002,,,Active,ComputeNode,asset_tag=HPE-002; tags=prod
+device,pdu-x1000,raritan-px3-1215,x1000,,rear,,,,,,,,,Active,,"comments=zero-U, rear left"
+interface,iLO,,nid001,,,,,,,,,aa:bb:cc:00:01:01,,,,
+interface,iLO,,nid002,,,,,,,,,aa:bb:cc:00:02:01,,,,
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid001,HSN 0,hsn-x1000,1,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid001,HSN 1,hsn-x1000,2,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-x1000,1,,,,Connected,,color=0000ff; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid002,HSN 0,hsn-x1000,3,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,nid002,HSN 1,hsn-x1000,4,,,,Connected,,b_adapter=OSFP-to-QSFP28 adapter; color=00ff00; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid002,iLO,sw-x1000,2,,,,Connected,,color=0000ff; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,pdu-x1000,mgmt0,sw-x1000,48,,,,Connected,,length=3; length_unit=m
+vrf,mgmt,,,,,,,,,,,,,Active,,"description=Hardware management; devices=hsn-x1000,sw-x1000; rd=65000:10"
+vlan,hmn,,,,,,,,,,,,,Active,,description=Hardware management network; location=ROW1; vid=10
+prefix,10.254.0.0/16,,,,,,,,,,,,,Active,,location=DC01; type=container; vrf=mgmt
+prefix,10.254.1.0/24,,10.254.0.0/16,,,,,,,,,,,Active,,location=ROW1; type=network; vlan=hmn; vrf=mgmt
+ip,10.254.1.11/24,,nid001,,,iLO,,,,,,,,Active,,dns_name=nid001-bmc.example.com; primary=yes
+ip,10.254.1.12/24,,nid002,,,iLO,,,,,,,,Active,,dns_name=nid002-bmc.example.com; primary=yes
+ip,10.254.1.254/24,,sw-x1000,,,1,,,,,,,,Active,,description=gateway; role=anycast

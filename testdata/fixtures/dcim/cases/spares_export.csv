@@ -1,0 +1,14 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,STORE,section,L1,,,,,,,,,,,,,content_types=dcim.module
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,L1,,,,,,,,,,,Active,,
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,,
+device,nid002,hpe-xd670,,,,,,,,,SN370199,,,Planned,,
+module,nid001-PCIe-9,hpe-2p-25gbe-pcie-nic,nid001,,,PCIe 9,,,,,,,,Active,,
+module,nic-spare-01,hpe-2p-25gbe-pcie-nic,,,,,,,,,,,,Inventory,,asset_tag=A-0042
+module,,nvidia-h100-sxm-gpu,STORE,,,,,,,,GPU0002,,,Inventory,,
+module,gpu-spare-01,nvidia-h100-sxm-gpu,STORE,,,,,,,,GPU0001,,,Inventory,,
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-x1000,1,,,,Connected,,length=3; length_unit=m
+cable,spare-cat6-01,hpe-3m-cat6-stp,,,,,,,,,,,,Inventory,,color=blue; length=3; length_unit=m

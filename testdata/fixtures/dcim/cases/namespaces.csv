@@ -1,0 +1,42 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# Two tenants on one cluster, each given the same address plan. A VRF name,
+# a prefix and a host address may each be there once in every namespace, so
+# the Namespace column says which one a row is. A blank Namespace is the
+# default namespace, Global, which holds the site's own management network.
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Active,,
+device,leaf-x1000,hpe-aruba-8325-32c,x1000,48,rear,,,,,,,,,Active,,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,,
+device,nid002,hpe-xd670,x1000,26,front,,,,,,,,,Active,,
+# One gateway SVI for each tenant. Both VRFs are called data, so each
+# interface names its VRF with the namespace in front.
+interface,mgmt,,leaf-x1000,,,,,,,,,,,,,vrf=mgmt
+interface,vlan100,,leaf-x1000,,,,,,,,,,,Active,,description=tenant-a gateway; type=virtual; vrf=tenant-a/data
+interface,vlan200,,leaf-x1000,,,,,,,,,,,Active,,description=tenant-b gateway; type=virtual; vrf=tenant-b/data
+# VRFs: mgmt in the default namespace, and data once for each tenant. The
+# tenant attribute is who the object is for, which the namespace does not
+# say: a namespace is only where a name or an address is looked for.
+vrf,mgmt,,,,,,,,,,,,,Active,,rd=65000:1; devices=leaf-x1000
+vrf,data,,,,,,,,,,,,tenant-a,Active,,rd=65000:100; devices=leaf-x1000; tenant=Acme
+vrf,data,,,,,,,,,,,,tenant-b,Active,,rd=65000:200; devices=leaf-x1000; tenant=Globex
+# Prefixes: the same two in each tenant's namespace. Parent and vrf name
+# what is in the namespace of their own row.
+prefix,10.254.0.0/24,,,,,,,,,,,,,Active,,description=Out-of-band management; vrf=mgmt
+prefix,203.0.113.0/24,,,,,,,,,,,,,Active,,description=Public addresses
+prefix,10.0.0.0/16,,,,,,,,,,,,tenant-a,Active,,type=container; tenant=Acme
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,tenant-a,Active,,vrf=data; tenant=Acme
+prefix,10.0.0.0/16,,,,,,,,,,,,tenant-b,Active,,type=container; tenant=Globex
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,tenant-b,Active,,vrf=data; tenant=Globex
+# Addresses: the same hosts for each tenant, on different ports
+ip,10.254.0.2/24,,leaf-x1000,,,mgmt,,,,,,,,Active,,primary=yes
+ip,10.0.1.1/24,,leaf-x1000,,,vlan100,,,,,,,tenant-a,Active,,description=gateway
+ip,10.0.1.11/24,,nid001,,,HSN 0,,,,,,,tenant-a,Active,,tenant=Acme
+ip,10.0.1.1/24,,leaf-x1000,,,vlan200,,,,,,,tenant-b,Active,,description=gateway
+ip,10.0.1.11/24,,nid002,,,HSN 0,,,,,,,tenant-b,Active,,tenant=Globex
+# A public address in front of each tenant's node. It is on no port, so
+# primary names the node whose primary address it is. The address it stands
+# for is in another namespace than its own row, so nat_inside names it with
+# that namespace in front.
+ip,203.0.113.11/32,,,,,,,,,,,,,Active,,nat_inside=tenant-a/10.0.1.11/24; primary=nid001
+ip,203.0.113.12/32,,,,,,,,,,,,,Active,,nat_inside=tenant-b/10.0.1.11/24; primary=nid002

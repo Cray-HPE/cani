@@ -1,0 +1,6 @@
+Kind,Name,Parent,Slot,Serial,Attributes
+# Receiving team: serial numbers and asset tags read off the hardware. A device is named; a module is found by its device and bay.
+device,GH-x3701u26,,,SN370199,asset_tag=A-1001
+device,MAN-x3701u48,,,,asset_tag=A-1002
+module,,GH-x3701u34,GPU0,GPU-SN-0001,
+module,,GH-x3701u34,PCIe 9,NIC-SN-0001,

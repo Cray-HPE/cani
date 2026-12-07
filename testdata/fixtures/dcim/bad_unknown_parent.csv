@@ -1,0 +1,3 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+location,DC01,dc,,,,,,,,,,,,,,
+device,GH-x3701u34,hpe-xd670,x3799,34,front,,,,,,,,,Active,,

@@ -1,0 +1,6 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+location,DC01,dc,,,,,,,,,,,,,,
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,,,
+widget,thing,,x3701,,,,,,,,,,,,,
+device,GH-x3701u34,hpe-xd670,x3701,thirty-four,front,,,,,,,,,,,
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u34,iLO,MAN-x3701u48,1,,,,,,color blue
