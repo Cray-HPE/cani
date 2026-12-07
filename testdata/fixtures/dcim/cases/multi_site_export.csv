@@ -1,0 +1,22 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,DC02,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Active,,
+rack,x2000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC02,,,,,,,,,,,Active,,
+device,leaf-dc01,hpe-aruba-8325-32c,x1000,48,rear,,,,,,,,,Active,,"assigned_vlans=10,DC02/10,20"
+device,leaf-dc02,hpe-aruba-8325-32c,x2000,48,rear,,,,,,,,,Active,,"assigned_vlans=10,20"
+vlan,mgmt,,,,,,,,,,,,,Active,,location=DC01; vid=10
+vlan,mgmt,,,,,,,,,,,,,Active,,location=DC02; vid=10
+vlan,data,,,,,,,,,,,,,Active,,location=DC01; vid=20
+vlan,data,,,,,,,,,,,,,Active,,location=DC02; vid=20
+vlan,reserved,,,,,,,,,,,,,Reserved,,location=DC01; vid=100
+vlan,reserved,,,,,,,,,,,,,Reserved,,location=DC01; vid=101
+vlan,transit,,,,,,,,,,,,,Active,,description=Between the sites; vid=900
+prefix,10.1.10.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=mgmt
+prefix,10.1.20.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=data
+prefix,10.1.101.0/24,,,,,,,,,,,,,Reserved,,location=DC01; vlan=101
+prefix,10.2.10.0/24,,,,,,,,,,,,,Active,,location=DC02; vlan=mgmt
+prefix,10.2.20.0/24,,,,,,,,,,,,,Active,,location=DC02; vlan=data
+prefix,192.0.2.0/30,,,,,,,,,,,,,Active,,vlan=transit
+prefix,198.51.100.0/24,,,,,,,,,,,,,Active,,description=Public services at DC02; vlan=DC02/data

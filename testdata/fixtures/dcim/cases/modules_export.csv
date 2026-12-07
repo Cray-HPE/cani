@@ -1,0 +1,29 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,Accelerator,,,,,,,,,,,,,,,content_types=dcim.module
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,Network,,,,,,,,,,,,,,,content_types=dcim.module
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,DC01,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,,,,Active,,
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,ManagementSwitch,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,5UF001,,,Active,ComputeNode,
+device,nid002,hpe-xd670,x1000,26,front,,,,,,5UF002,,,Active,ComputeNode,
+module,nid001-GPU-0,nvidia-h100-sxm-gpu,nid001,,,GPU 0,,,,,GPU001A,,,Active,Accelerator,
+module,nid001-GPU-1,nvidia-h100-sxm-gpu,nid001,,,GPU 1,,,,,GPU001B,,,Active,Accelerator,
+module,nid001-nic,hpe-2p-25gbe-pcie-nic,nid001,,,PCIe 9,,,,,NIC001,,,Active,Network,asset_tag=NIC-001; tags=25g
+module,nid002-GPU-0,nvidia-h100-sxm-gpu,nid002,,,GPU 0,,,,,GPU002A,,,Active,Accelerator,
+module,nid002-PCIe-9,hpe-2p-25gbe-pcie-nic,nid002,,,PCIe 9,,,,,NIC002,,,Active,Network,
+interface,PCIe 9/Port 1,,nid001,,,,,,,,,aa:bb:cc:00:01:11,,,,description=data uplink; mode=access; untagged_vlan=20
+interface,PCIe 9/Port 2,,nid001,,,,,,,,,aa:bb:cc:00:01:12,,,,lag=bond0; tags=spare
+interface,iLO,,nid001,,,,,,,,,aa:bb:cc:00:01:01,,,,description=BMC
+interface,PCIe 9/Port 1,,nid002,,,,,,,,,aa:bb:cc:00:02:11,,,,"mode=tagged; tagged_vlans=10,20; untagged_vlan=1"
+interface,iLO,,nid002,,,,,,,,,aa:bb:cc:00:02:01,,,,
+interface,1,,sw-x1000,,,,,,,,,,,,,description=nid001 iLO; mode=access; untagged_vlan=10
+interface,3,,sw-x1000,,,,,,,,,,,,,"description=nid001 data; mode=tagged; tagged_vlans=10,20; untagged_vlan=1"
+cable,,hpe-3m-cat6-stp,,,,,nid001,PCIe 9/Port 1,sw-x1000,3,,,,Connected,,a_adapter=SFP28 1000BASE-T transceiver; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-x1000,1,,,,Connected,,length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid002,iLO,sw-x1000,2,,,,Connected,,length=3; length_unit=m
+vlan,hmn,,,,,,,,,,,,,Active,,vid=10
+vlan,nmn,,,,,,,,,,,,,Active,,vid=20

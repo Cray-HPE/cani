@@ -1,0 +1,6 @@
+Kind,Name,Status,Attributes
+# Network team: a prefix deprecated, a DNS name recorded, and a VLAN and a VRF described again. Imported over dcim.csv and ipam.csv. No VLAN ID, VRF membership, parent prefix or interface is restated.
+prefix,10.0.1.0/24,Deprecated,
+ip,10.0.1.5/24,,dns_name=gh-x3701u34-ilo.example.com
+vlan,mgmt,,description=Out-of-band management
+vrf,operations,,description=Operations

@@ -1,0 +1,6 @@
+Kind,Name,Parent,Slot,Status,Attributes
+# Network team: the management network and the BMC addresses on it. No device rows; primary=yes reaches the stored device.
+vlan,mgmt,,,Active,vid=10
+prefix,10.1.0.0/24,,,Active,vlan=mgmt
+ip,10.1.0.34/24,GH-x3701u34,iLO,Active,primary=yes
+ip,10.1.0.26/24,GH-x3701u26,iLO,Active,primary=yes

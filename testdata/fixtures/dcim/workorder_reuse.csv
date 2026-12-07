@@ -1,0 +1,4 @@
+Kind,Name,Model,A Device,A Port,B Device,B Port,Status
+# After workorder.csv: WO-2 is re-routed to join the two management switches, and a new cable WO-3 takes the two ports it leaves.
+cable,WO-2,,MAN-x3701u48,5,MAN-x3702u48,5,Planned
+cable,WO-3,hpe-3m-cat6-stp,GH-x3701u26,iLO,MAN-x3701u48,2,Planned

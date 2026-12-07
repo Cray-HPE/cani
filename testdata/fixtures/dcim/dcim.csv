@@ -1,0 +1,46 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# Catalog
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,HSNSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementInterface,,,,,,,,,,,,,,,content_types=dcim.interface
+status,Active,,,,,,,,,,,,,,,"color=4caf50; content_types=dcim.device,dcim.rack"
+status,Available,,,,,,,,,,,,,,,color=2196f3; content_types=dcim.rack
+customfield,bmc_hostname,,,,,,,,,,,,,,,content_types=dcim.device; label=BMC Hostname
+# Locations
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L3,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,BAY1,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,BAY2,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,BAY3,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+# Racks
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,BAY1,,,A1,,,,,,,,Available,,
+rack,x3702,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,BAY1,,,A2,,,,,,,,Available,,
+# Devices in x3701 (the GPU nodes carry a custom-field value)
+device,MAN-x3701u48,hpe-aruba-2930f-48g-4sfp,x3701,48,rear,,,,,,SN370148,,,Active,ManagementSwitch,
+device,HSNS-x3701u43,nvidia-infiniband-ndr-64-port-osfp-switch,x3701,43,rear,,,,,,SN370143,,,Active,HSNSwitch,
+device,GH-x3701u34,hpe-xd670,x3701,34,front,,,,,,SN370134,,,Active,ComputeNode,cf.bmc_hostname=ILOSN370134
+device,GH-x3701u26,hpe-xd670,x3701,26,front,,,,,,SN370126,,,Active,ComputeNode,cf.bmc_hostname=ILOSN370126
+# Devices in x3702
+device,MAN-x3702u48,hpe-aruba-2930f-48g-4sfp,x3702,48,rear,,,,,,SN370248,,,Active,ManagementSwitch,
+device,GH-x3702u34,hpe-xd670,x3702,34,front,,,,,,SN370234,,,Active,ComputeNode,
+# Modules (GPUs and a NIC)
+module,,nvidia-h100-sxm-gpu,GH-x3701u34,,,GPU0,,,,,,,,,,
+module,,nvidia-h100-sxm-gpu,GH-x3701u34,,,GPU1,,,,,,,,,,
+module,,nvidia-h100-sxm-gpu,GH-x3701u26,,,GPU0,,,,,,,,,,
+module,,hpe-2p-25gbe-pcie-nic,GH-x3701u34,,,PCIe 9,,,,,,,,,,
+# Interface MACs and roles
+interface,iLO,,GH-x3701u34,,,,,,,,,aa:bb:cc:dd:ee:01,,,ManagementInterface,
+interface,iLO,,GH-x3701u26,,,,,,,,,aa:bb:cc:dd:ee:02,,,ManagementInterface,
+# Cables (one row per cable; a module port is "bay/port")
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u34,iLO,MAN-x3701u48,1,,,,,,color=blue; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u26,iLO,MAN-x3701u48,2,,,,,,color=blue; length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u34,PCIe 9/Port 1,MAN-x3701u48,3,,,,,,a_adapter=SFP28 1000BASE-T transceiver; color=blue; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,GH-x3701u34,HSN 0,HSNS-x3701u43,1,,,,,,b_adapter=OSFP-to-QSFP28 adapter; color=green; length=3; length_unit=m
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,GH-x3701u34,HSN 1,HSNS-x3701u43,2,,,,,,b_adapter=OSFP-to-QSFP28 adapter; color=green; length=3; length_unit=m
+# IPAM: the hardware management VLAN with its prefix and addresses (a blank Namespace is Global)
+vlan,hmn,,,,,,,,,,,,,Active,,location=DC01; vid=4
+prefix,10.254.0.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=hmn
+ip,10.254.0.43/24,,HSNS-x3701u43,,,mgmt0,,,,,,,,Active,,primary=yes
+ip,10.254.0.34/24,,GH-x3701u34,,,iLO,,,,,,,,Active,,
+ip,10.254.0.26/24,,GH-x3701u26,,,iLO,,,,,,,,Active,,

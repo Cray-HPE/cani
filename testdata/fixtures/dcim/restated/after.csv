@@ -1,0 +1,50 @@
+# before.csv restated: the same names, and another value in every cell and
+# attribute a row of each kind can state. A location is new, and in each
+# namespace one prefix is new and one is gone. The address of tenant-a has
+# another mask, which is a value of the address and not another address.
+# fd00::5 moves to a port of g2 and is the primary address of g1 and of g2,
+# which yes cannot say.
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes,Ticket
+role,r1,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.interface,dcim.module,dcim.rack,ipam.prefix,ipam.vlan",
+role,r2,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.interface,dcim.module,dcim.rack,ipam.prefix,ipam.vlan",
+tag,t1,,,,,,,,,,,,,,,,
+tag,t2,,,,,,,,,,,,,,,,
+customfield,owner,,,,,,,,,,,,,,,"content_types=dcim.cable,dcim.device,dcim.interface,dcim.location,dcim.module,dcim.rack,ipam.ipaddress,ipam.prefix,ipam.vlan,ipam.vrf; label=Owner",
+location,DC01,dc,,,,,,,,,,,,Planned,,cf.owner=b; description=Hall A; tags=t2,T-2
+location,ROW1,level,DC01,,,,,,,,,,,Planned,,"content_types=dcim.device,dcim.rack; description=Level one",
+location,ROW2,section,ROW1,,,,,,,,,,,,,,
+location,STORE,section,DC01,,,,,,,,,,,,,content_types=dcim.module,
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW2,,,B7,,,,,RK-SN-2,,,Planned,r2,asset_tag=RK-2; cf.owner=b; comments=second; tags=t2,T-2
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A2,,,,,,,,Active,,,
+rack,x1002,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A3,,,,,,,,Active,,,
+device,sw-a,hpe-aruba-8325-32c,x1000,48,rear,,,,,,,,,Active,,,
+device,sw-b,hpe-aruba-2930f-48g-4sfp,x1001,48,rear,,,,,,,,,Active,,,
+device,leaf,hpe-aruba-8325-32c,x1001,46,rear,,,,,,,,,Active,,assigned_vlans=20,
+device,ch,cray-xd2000-chassis,x1000,20,front,,,,,,,,,Active,,,
+device,n1,cray-xd220v,x1001,10,front,,,,,,S-2,,,Planned,r2,asset_tag=A-2; cf.owner=b; comments=two; tags=t2,T-2
+device,g1,hpe-xd670,ch,,,Node Bay 2,,,,,,,,Active,,,
+device,g2,hpe-xd670,x1001,36,front,,,,,,,,,Active,,,
+module,nic-1,hpe-2p-25gbe-pcie-nic,g2,,,PCIe 9,,,,,N-9,,,Active,r2,asset_tag=M-9; cf.owner=b; tags=t2,T-2
+module,nic-2,nvidia-connectx-7-ndr-infiniband-osfp-pcie5,,,,,,,,,N-8,,,Inventory,,,
+interface,iLO,,g2,,,,,,,,,aa:bb:cc:00:00:02,,Planned,r2,cf.owner=b; description=new; tags=t2,
+interface,lag1,,leaf,,,,,,,,,,,Planned,,mode=tagged-all; tagged_vlans=20; type=lag; untagged_vlan=20,
+interface,flex,,leaf,,,,,,,,,,,Active,,type=lag,
+interface,svi,,leaf,,,,,,,,,,,Active,,type=virtual,
+interface,1/1/1,,leaf,,,,,,,,,,,,,vrf=ops,
+interface,1/1/2,,leaf,,,,,,,,,,,,,lag=lag1,
+cable,C-1,hpe-cat5-rj45-4-3m-cable,,,,,sw-b,2,g2,iLO,,,,Planned,,a_adapter=AD-9; b_adapter=AD-2; cf.owner=b; color=red; length=10; length_unit=ft; tags=t2,T-2
+cable,C-2,hpe-3m-cat6-stp,,,,,leaf,1/1/6,g1,HSN 1,,,,Planned,,a_adapter=AD-7; b_adapter=AD-8; cf.owner=b; color=white; length=7; length_unit=ft; tags=t2,T-2
+vrf,ops,,,,,,,,,,,,,Planned,,cf.owner=b; description=new; devices=sw-a; rd=65000:2; tags=t2; tenant=globex,T-2
+vrf,dmz,,,,,,,,,,,,,,,,
+vrf,dmz,,,,,,,,,,,,tenant-a,Planned,,cf.owner=d; description=tenant new; rd=65001:2; tags=t2,T-4
+vlan,mgmt,,,,,,,,,,,,,Reserved,r2,cf.owner=b; description=new; location=ROW1; tags=t2; tenant=globex; vid=11,T-2
+vlan,data,,,,,,,,,,,,,Active,,vid=20,
+prefix,10.0.0.0/8,,,,,,,,,,,,,Active,,,
+prefix,10.0.1.0/24,,10.0.0.0/8,,,,,,,,,,,Reserved,r2,cf.owner=b; description=new; location=ROW1; tags=t2; tenant=globex; type=pool; vlan=data; vrf=dmz,T-2
+prefix,10.0.0.0/8,,,,,,,,,,,,tenant-a,Active,,,
+prefix,10.0.1.0/24,,10.0.0.0/8,,,,,,,,,,tenant-a,Reserved,r2,cf.owner=d; description=tenant new; tags=t2; type=pool; vrf=dmz,T-4
+ip,10.0.1.5/24,,g2,,,iLO,,,,,,,,Reserved,,cf.owner=b; description=new; dns_name=b.example; nat_inside=10.0.1.9/32; role=vip; tags=t2; tenant=globex; type=dhcp,T-2
+ip,10.0.1.6/24,,g2,,,HSN 1,,,,,,,,Active,,primary=yes,
+ip,fd00::5/64,,g2,,,iLO,,,,,,,,Active,,"primary=g1,g2",
+ip,10.0.1.9/32,,,,,,,,,,,,,Active,,"interfaces=leaf:flex,leaf:svi; role=anycast",
+ip,10.0.1.5/25,,g2,,,HSN 0,,,,,,,tenant-a,Reserved,,cf.owner=d; description=tenant new; dns_name=d.example; tags=t2,T-4

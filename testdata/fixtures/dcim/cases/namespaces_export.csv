@@ -1,0 +1,26 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Active,,
+device,leaf-x1000,hpe-aruba-8325-32c,x1000,48,rear,,,,,,,,,Active,,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,,
+device,nid002,hpe-xd670,x1000,26,front,,,,,,,,,Active,,
+interface,mgmt,,leaf-x1000,,,,,,,,,,,,,vrf=mgmt
+interface,vlan100,,leaf-x1000,,,,,,,,,,,Active,,description=tenant-a gateway; type=virtual; vrf=tenant-a/data
+interface,vlan200,,leaf-x1000,,,,,,,,,,,Active,,description=tenant-b gateway; type=virtual; vrf=tenant-b/data
+vrf,mgmt,,,,,,,,,,,,,Active,,devices=leaf-x1000; rd=65000:1
+vrf,data,,,,,,,,,,,,tenant-a,Active,,devices=leaf-x1000; rd=65000:100; tenant=Acme
+vrf,data,,,,,,,,,,,,tenant-b,Active,,devices=leaf-x1000; rd=65000:200; tenant=Globex
+prefix,10.254.0.0/24,,,,,,,,,,,,,Active,,description=Out-of-band management; vrf=mgmt
+prefix,203.0.113.0/24,,,,,,,,,,,,,Active,,description=Public addresses
+prefix,10.0.0.0/16,,,,,,,,,,,,tenant-a,Active,,tenant=Acme; type=container
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,tenant-a,Active,,tenant=Acme; vrf=data
+prefix,10.0.0.0/16,,,,,,,,,,,,tenant-b,Active,,tenant=Globex; type=container
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,tenant-b,Active,,tenant=Globex; vrf=data
+ip,10.254.0.2/24,,leaf-x1000,,,mgmt,,,,,,,,Active,,primary=yes
+ip,203.0.113.11/32,,,,,,,,,,,,,Active,,nat_inside=tenant-a/10.0.1.11/24; primary=nid001
+ip,203.0.113.12/32,,,,,,,,,,,,,Active,,nat_inside=tenant-b/10.0.1.11/24; primary=nid002
+ip,10.0.1.1/24,,leaf-x1000,,,vlan100,,,,,,,tenant-a,Active,,description=gateway
+ip,10.0.1.11/24,,nid001,,,HSN 0,,,,,,,tenant-a,Active,,tenant=Acme
+ip,10.0.1.1/24,,leaf-x1000,,,vlan200,,,,,,,tenant-b,Active,,description=gateway
+ip,10.0.1.11/24,,nid002,,,HSN 0,,,,,,,tenant-b,Active,,tenant=Globex

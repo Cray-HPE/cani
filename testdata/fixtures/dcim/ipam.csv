@@ -1,0 +1,12 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+location,DC01,dc,,,,,,,,,,,,,,
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Available,,
+device,GH-x3701u34,hpe-xd670,x3701,34,front,,,,,,SN370134,,,Active,,
+interface,iLO,,GH-x3701u34,,,,,,,,,,,,,vrf=operations
+interface,loopback0,,GH-x3701u34,,,,,,,,,,,Active,,description=Router ID; type=virtual
+vrf,operations,,,,,,,,,,,,,,,description=Out-of-band management; rd=65000:100
+vlan,mgmt,,,,,,,,,,,,,,,description=Management VLAN; vid=10
+prefix,10.0.0.0/16,,,,,,,,,,,,,Active,,vrf=operations
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,,Active,,vlan=mgmt; vrf=operations
+ip,10.0.1.5/24,,GH-x3701u34,,,iLO,,,,,,,,Active,,primary=yes
+ip,10.0.255.1/32,,GH-x3701u34,,,loopback0,,,,,,,,Active,,role=loopback

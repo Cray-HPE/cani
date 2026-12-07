@@ -1,0 +1,37 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,GH-x3701u34,HSN 1,HSNS-x3701u43,2,,,,,,b_adapter=OSFP-to-QSFP28 adapter; color=green; length=3; length_unit=m
+module,,nvidia-h100-sxm-gpu,GH-x3701u26,,,GPU0,,,,,,,,,,
+ip,10.254.0.26/24,,GH-x3701u26,,,iLO,,,,,,,,Active,,
+device,GH-x3702u34,hpe-xd670,x3702,34,front,,,,,,SN370234,,,Active,ComputeNode,
+interface,iLO,,GH-x3701u26,,,,,,,,,aa:bb:cc:dd:ee:02,,,ManagementInterface,
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u26,iLO,MAN-x3701u48,2,,,,,,color=blue; length=3; length_unit=m
+location,BAY3,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u34,PCIe 9/Port 1,MAN-x3701u48,3,,,,,,a_adapter=SFP28 1000BASE-T transceiver; color=blue; length=3; length_unit=m
+device,GH-x3701u26,hpe-xd670,x3701,26,front,,,,,,SN370126,,,Active,ComputeNode,cf.bmc_hostname=ILOSN370126
+customfield,bmc_hostname,,,,,,,,,,,,,,,content_types=dcim.device; label=BMC Hostname
+rack,x3702,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,BAY1,,,A2,,,,,,,,Available,,
+module,,nvidia-h100-sxm-gpu,GH-x3701u34,,,GPU1,,,,,,,,,,
+prefix,10.254.0.0/24,,,,,,,,,,,,,Active,,location=DC01; vlan=hmn
+cable,,hpe-aruba-100g-qsfp28-3m-dac,,,,,GH-x3701u34,HSN 0,HSNS-x3701u43,1,,,,,,b_adapter=OSFP-to-QSFP28 adapter; color=green; length=3; length_unit=m
+device,MAN-x3702u48,hpe-aruba-2930f-48g-4sfp,x3702,48,rear,,,,,,SN370248,,,Active,ManagementSwitch,
+location,BAY1,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+module,,hpe-2p-25gbe-pcie-nic,GH-x3701u34,,,PCIe 9,,,,,,,,,,
+ip,10.254.0.43/24,,HSNS-x3701u43,,,mgmt0,,,,,,,,Active,,primary=yes
+device,HSNS-x3701u43,nvidia-infiniband-ndr-64-port-osfp-switch,x3701,43,rear,,,,,,SN370143,,,Active,HSNSwitch,
+status,Available,,,,,,,,,,,,,,,color=2196f3; content_types=dcim.rack
+module,,nvidia-h100-sxm-gpu,GH-x3701u34,,,GPU0,,,,,,,,,,
+location,L3,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+role,ManagementInterface,,,,,,,,,,,,,,,content_types=dcim.interface
+cable,,hpe-3m-cat6-stp,,,,,GH-x3701u34,iLO,MAN-x3701u48,1,,,,,,color=blue; length=3; length_unit=m
+vlan,hmn,,,,,,,,,,,,,Active,,location=DC01; vid=4
+device,GH-x3701u34,hpe-xd670,x3701,34,front,,,,,,SN370134,,,Active,ComputeNode,cf.bmc_hostname=ILOSN370134
+role,HSNSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+interface,iLO,,GH-x3701u34,,,,,,,,,aa:bb:cc:dd:ee:01,,,ManagementInterface,
+location,BAY2,section,L3,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,BAY1,,,A1,,,,,,,,Available,,
+device,MAN-x3701u48,hpe-aruba-2930f-48g-4sfp,x3701,48,rear,,,,,,SN370148,,,Active,ManagementSwitch,
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+ip,10.254.0.34/24,,GH-x3701u34,,,iLO,,,,,,,,Active,,
+status,Active,,,,,,,,,,,,,,,"color=4caf50; content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device

@@ -1,0 +1,4 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes,Technician,Completed
+# Work order against dcim.csv: a new link and a re-cable of the GH-x3701u26 iLO link, which becomes WO-2.
+cable,WO-1,hpe-3m-cat6-stp,,,,,GH-x3702u34,iLO,MAN-x3702u48,1,,,,Planned,,color=blue,,
+cable,WO-2,hpe-3m-cat6-stp,,,,,GH-x3701u26,iLO,MAN-x3701u48,2,,,,Connected,,color=blue,,

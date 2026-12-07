@@ -1,0 +1,19 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,L1,level,DC01,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,L1,,,,,,,,,,,,,"content_types=dcim.rack,dcim.device,dcim.module"
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,,,,Active,,
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A2,,,,,,,,Active,,
+device,nid001,hpe-xd670,x1000,34,front,,,,,,,,,Active,ComputeNode,
+device,pdu-x1000,raritan-px3-1215,x1000,,,,,,,,,,,Active,,
+device,nid002,hpe-xd670,x1001,34,front,,,,,,,,,Active,ComputeNode,
+device,pdu-x1001,raritan-px3-1215,x1001,,,,,,,,,,,Active,,
+device,cdu-row1,motivair-mcdu-4u,ROW1,,,,,,,,MV1234,,,Active,,comments=floor position A0; tags=cooling
+device,sw-row1,hpe-aruba-2930f-48g-4sfp,ROW1,,,,,,,,SG5678,,,Active,ManagementSwitch,asset_tag=WALL-01
+cable,,hpe-3m-cat6-stp,,,,,nid001,iLO,sw-row1,1,,,,Connected,,length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,nid002,iLO,sw-row1,2,,,,Connected,,length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,pdu-x1000,mgmt0,sw-row1,47,,,,Connected,,length=3; length_unit=m
+cable,,hpe-3m-cat6-stp,,,,,pdu-x1001,mgmt0,sw-row1,48,,,,Connected,,length=3; length_unit=m

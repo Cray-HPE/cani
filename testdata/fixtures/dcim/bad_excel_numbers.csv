@@ -1,0 +1,6 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+location,DC01,dc,,,,,,,,,,,,,,
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,,,
+device,NAS-x3701u26,netapp-aff-a800,x3701,26,front,,,,,,9.52143E+11,,,Active,,
+device,NAS-x3701u20,netapp-fas8300,x3701,20,front,,,,,,952143000000,,,Active,,
+module,"4,224E+10",nvidia-h100-sxm-gpu,NAS-x3701u20,,,GPU0,,,,,,,,,,

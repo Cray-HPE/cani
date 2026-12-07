@@ -1,0 +1,60 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+role,LeafSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementInterface,,,,,,,,,,,,,,,content_types=dcim.interface
+role,RouterIdLoopbackPrefix,,,,,,,,,,,,,,,content_types=ipam.prefix
+role,SpineSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+role,UplinkInterface,,,,,,,,,,,,,,,content_types=dcim.interface
+tag,multi-chassis,,,,,,,,,,,,,,,content_types=dcim.interface
+customfield,gateway_ip,,,,,,,,,,,,,,,content_types=ipam.vlan; label=Gateway IP Address
+customfield,ntp_server,,,,,,,,,,,,,,,content_types=dcim.location; label=NTP Server
+customfield,vsx_keepalive_peer,,,,,,,,,,,,,,,content_types=dcim.device; label=VSX Keepalive Peer
+customfield,vsx_linkup_delay,,,,,,,,,,,,,,,content_types=dcim.device; label=VSX Linkup Delay Timer; type=integer
+customfield,vsx_role,,,,,,,,,,,,,,,"choices=primary,secondary; content_types=dcim.device; label=VSX Role; type=select"
+location,DC01,dc,,,,,,,,,,,,,,"cf.ntp_server=172.16.0.1; content_types=dcim.device,dcim.module,dcim.rack"
+rack,x3701,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,DC01,,,,,,,,,,,Active,,
+device,LEAF-x3701u46,hpe-aruba-8325-32c,x3701,46,rear,,,,,,SN370146,,,Active,LeafSwitch,"assigned_vlans=1,3,1011,1012; cf.vsx_keepalive_peer=192.168.255.3; cf.vsx_linkup_delay=600; cf.vsx_role=secondary"
+device,LEAF-x3701u45,hpe-aruba-8325-32c,x3701,45,rear,,,,,,SN370145,,,Active,LeafSwitch,"assigned_vlans=1,3,1011,1012; cf.vsx_keepalive_peer=192.168.255.2; cf.vsx_linkup_delay=600; cf.vsx_role=primary"
+device,SPINE-x3701u44,hpe-aruba-9300-32d,x3701,44,rear,,,,,,SN370144,,,Active,SpineSwitch,"assigned_vlans=1,1011,1012"
+interface,1/1/1,,LEAF-x3701u45,,,,,,,,,,,,UplinkInterface,lag=lag11
+interface,1/1/30,,LEAF-x3701u45,,,,,,,,,,,,,description=VSX keepalive; vrf=keepalive
+interface,1/1/31,,LEAF-x3701u45,,,,,,,,,,,,,description=VSX ISL; lag=lag256
+interface,1/1/32,,LEAF-x3701u45,,,,,,,,,,,,,description=VSX ISL; lag=lag256
+interface,lag11,,LEAF-x3701u45,,,,,,,,,,,Active,,"mode=tagged; tagged_vlans=1,3,1011,1012; tags=multi-chassis; type=lag; untagged_vlan=1012"
+interface,lag256,,LEAF-x3701u45,,,,,,,,,,,Active,,mode=tagged-all; type=lag
+interface,loopback0,,LEAF-x3701u45,,,,,,,,,,,Active,,description=BGP router-ID; type=virtual
+interface,loopback1,,LEAF-x3701u45,,,,,,,,,,,Active,,description=VTEP source; type=virtual
+interface,mgmt,,LEAF-x3701u45,,,,,,,,,aa:bb:cc:37:45:01,,,ManagementInterface,
+interface,vlan3,,LEAF-x3701u45,,,,,,,,,,,Active,,description=Harvester SVI; type=virtual; vrf=INFRA
+interface,1/1/1,,LEAF-x3701u46,,,,,,,,,,,,UplinkInterface,lag=lag11
+interface,1/1/30,,LEAF-x3701u46,,,,,,,,,,,,,description=VSX keepalive; vrf=keepalive
+interface,1/1/31,,LEAF-x3701u46,,,,,,,,,,,,,description=VSX ISL; lag=lag256
+interface,1/1/32,,LEAF-x3701u46,,,,,,,,,,,,,description=VSX ISL; lag=lag256
+interface,lag11,,LEAF-x3701u46,,,,,,,,,,,Active,,"mode=tagged; tagged_vlans=1,3,1011,1012; tags=multi-chassis; type=lag; untagged_vlan=1012"
+interface,lag256,,LEAF-x3701u46,,,,,,,,,,,Active,,mode=tagged-all; type=lag
+interface,loopback0,,LEAF-x3701u46,,,,,,,,,,,Active,,description=BGP router-ID; type=virtual
+interface,loopback1,,LEAF-x3701u46,,,,,,,,,,,Active,,description=VTEP source; type=virtual
+interface,mgmt,,LEAF-x3701u46,,,,,,,,,aa:bb:cc:37:46:01,,,ManagementInterface,
+interface,vlan3,,LEAF-x3701u46,,,,,,,,,,,Active,,description=Harvester SVI; type=virtual; vrf=INFRA
+interface,mgmt,,SPINE-x3701u44,,,,,,,,,aa:bb:cc:37:44:01,,,ManagementInterface,
+interface,vlan1011,,SPINE-x3701u44,,,,,,,,,,,Active,,description=Public-facing services; type=virtual
+interface,vlan1012,,SPINE-x3701u44,,,,,,,,,,,Active,,description=Admin/management; type=virtual
+vrf,INFRA,,,,,,,,,,,,,,,"description=Harvester management network; devices=LEAF-x3701u45,LEAF-x3701u46"
+vrf,keepalive,,,,,,,,,,,,,,,"description=VSX keepalive; devices=LEAF-x3701u45,LEAF-x3701u46"
+vlan,Default,,,,,,,,,,,,,Active,,cf.gateway_ip=10.10.15.1; vid=1
+vlan,Harvester,,,,,,,,,,,,,Active,,cf.gateway_ip=10.10.0.1; vid=3
+vlan,Public Services,,,,,,,,,,,,,Active,,vid=1011
+vlan,Management,,,,,,,,,,,,,Active,,vid=1012
+prefix,10.10.0.0/24,,,,,,,,,,,,,Active,,description=Harvester VLAN prefix; vlan=Harvester; vrf=INFRA
+prefix,10.10.15.0/24,,,,,,,,,,,,,Active,,description=OOB management
+prefix,172.17.0.0/24,,,,,,,,,,,,,Active,,description=VTEP source range
+prefix,192.168.64.0/24,,,,,,,,,,,,,Active,RouterIdLoopbackPrefix,description=Loopbacks
+prefix,192.168.255.2/31,,,,,,,,,,,,,Reserved,,description=VSX keepalive on x3701 leaf pair; vrf=keepalive
+ip,10.10.0.2/24,,LEAF-x3701u46,,,vlan3,,,,,,,,Active,,description=Harvester SVI
+ip,10.10.0.3/24,,LEAF-x3701u45,,,vlan3,,,,,,,,Active,,description=Harvester SVI
+ip,10.10.15.8/24,,LEAF-x3701u45,,,mgmt,,,,,,,,Active,,description=Management interface; primary=yes
+ip,10.10.15.9/24,,LEAF-x3701u46,,,mgmt,,,,,,,,Active,,description=Management interface; primary=yes
+ip,172.17.0.0/32,,,,,,,,,,,,,Active,,"description=Shared VSX VTEP IP; interfaces=LEAF-x3701u45:loopback1,LEAF-x3701u46:loopback1; role=anycast"
+ip,192.168.64.2/32,,LEAF-x3701u46,,,loopback0,,,,,,,,Active,,description=BGP router-ID; role=loopback
+ip,192.168.64.3/32,,LEAF-x3701u45,,,loopback0,,,,,,,,Active,,description=BGP router-ID; role=loopback
+ip,192.168.255.2/31,,LEAF-x3701u46,,,1/1/30,,,,,,,,Active,,description=VSX keepalive
+ip,192.168.255.3/31,,LEAF-x3701u45,,,1/1/30,,,,,,,,Active,,description=VSX keepalive

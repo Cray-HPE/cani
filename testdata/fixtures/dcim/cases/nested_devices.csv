@@ -1,0 +1,23 @@
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes
+# A multi-node chassis: four XD220v nodes sit in the chassis's node bays and
+# take their names from the bay. Asset tags and comments ride along as attributes.
+role,ComputeNode,,,,,,,,,,,,,,,content_types=dcim.device
+role,ManagementSwitch,,,,,,,,,,,,,,,content_types=dcim.device
+status,Active,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.rack"
+tag,chassis,,,,,,,,,,,,,,,content_types=dcim.device
+location,DC01,dc,,,,,,,,,,,,,,"content_types=dcim.device,dcim.module,dcim.rack"
+location,ROW1,section,DC01,,,,,,,,,,,,,
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,,,,Active,,
+device,sw-x1000,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,ManagementSwitch,
+# The chassis is rack-mounted; its nodes are placed by bay, not by U
+device,ch-x1000u20,cray-xd2000-chassis,x1000,20,front,,,,,,CZ2000CH,,,Active,,asset_tag=CH-20; comments=4-node chassis; tags=chassis
+device,,cray-xd220v,ch-x1000u20,,,Node Bay 1,,,,,CZ2201,,,Active,ComputeNode,asset_tag=ND-01
+device,,cray-xd220v,ch-x1000u20,,,Node Bay 2,,,,,CZ2202,,,Active,ComputeNode,asset_tag=ND-02
+device,,cray-xd220v,ch-x1000u20,,,Node Bay 3,,,,,CZ2203,,,Active,ComputeNode,asset_tag=ND-03
+device,nid004,cray-xd220v,ch-x1000u20,,,Node Bay 4,,,,,CZ2204,,,Active,ComputeNode,asset_tag=ND-04; comments=named explicitly
+device,pdu-x1000,raritan-px3-1215,x1000,,,,,,,,,,,Active,,
+# Each node's management port goes to the rack switch
+cable,,hpe-3m-cat6-stp,,,,,ch-x1000u20-Node Bay 1,Management,sw-x1000,1,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,ch-x1000u20-Node Bay 2,Management,sw-x1000,2,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,ch-x1000u20-Node Bay 3,Management,sw-x1000,3,,,,Connected,,
+cable,,hpe-3m-cat6-stp,,,,,nid004,Management,sw-x1000,4,,,,Connected,,

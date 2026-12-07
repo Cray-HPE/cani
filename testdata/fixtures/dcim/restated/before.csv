@@ -1,0 +1,48 @@
+# One inventory, described twice. after.csv has a row for every object here,
+# under the same name, with another value in every cell and attribute a row
+# of its kind can state. The tests import one over the other. The VRF dmz,
+# the prefixes and the address 10.0.1.5 are here twice, in the default
+# namespace and in tenant-a, so a row has to reach the one of its own.
+Kind,Name,Model,Parent,U,Face,Slot,A Device,A Port,B Device,B Port,Serial,MAC,Namespace,Status,Role,Attributes,Ticket
+role,r1,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.interface,dcim.module,dcim.rack,ipam.prefix,ipam.vlan",
+role,r2,,,,,,,,,,,,,,,"content_types=dcim.device,dcim.interface,dcim.module,dcim.rack,ipam.prefix,ipam.vlan",
+tag,t1,,,,,,,,,,,,,,,,
+tag,t2,,,,,,,,,,,,,,,,
+customfield,owner,,,,,,,,,,,,,,,"content_types=dcim.cable,dcim.device,dcim.interface,dcim.location,dcim.module,dcim.rack,ipam.ipaddress,ipam.prefix,ipam.vlan,ipam.vrf; label=Owner",
+location,DC01,dc,,,,,,,,,,,,Active,,cf.owner=a; description=Hall one; tags=t1,T-1
+location,ROW1,section,DC01,,,,,,,,,,,Active,,content_types=dcim.rack; description=Row one,
+location,STORE,section,DC01,,,,,,,,,,,,,content_types=dcim.module,
+rack,x1000,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A1,,,,,RK-SN-1,,,Active,r1,asset_tag=RK-1; cf.owner=a; comments=first; tags=t1,T-1
+rack,x1001,hpe-48u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A2,,,,,,,,Active,,,
+rack,x1002,hpe-42u-800mmx1200mm-g2-enterprise-shock-rack,ROW1,,,A3,,,,,,,,Active,,,
+device,sw-a,hpe-aruba-2930f-48g-4sfp,x1000,48,rear,,,,,,,,,Active,,,
+device,sw-b,hpe-aruba-2930f-48g-4sfp,x1001,48,rear,,,,,,,,,Active,,,
+device,leaf,hpe-aruba-8325-32c,x1001,46,rear,,,,,,,,,Active,,assigned_vlans=10,
+device,ch,cray-xd2000-chassis,x1000,20,front,,,,,,,,,Active,,,
+device,n1,cray-xd220v,ch,,,Node Bay 1,,,,,S-1,,,Active,r1,asset_tag=A-1; cf.owner=a; comments=one; tags=t1,T-1
+device,g1,hpe-xd670,x1000,30,front,,,,,,,,,Active,,,
+device,g2,hpe-xd670,x1001,30,rear,,,,,,,,,Active,,,
+module,nic-1,hpe-2p-25gbe-pcie-nic,STORE,,,,,,,,N-1,,,Inventory,r1,asset_tag=M-1; cf.owner=a; tags=t1,T-1
+module,nic-2,hpe-2p-25gbe-pcie-nic,g1,,,PCIe 9,,,,,N-2,,,Active,,,
+interface,iLO,,g2,,,,,,,,,aa:bb:cc:00:00:01,,Active,r1,cf.owner=a; description=old; tags=t1,
+interface,lag1,,leaf,,,,,,,,,,,Active,,mode=tagged; tagged_vlans=10; type=lag; untagged_vlan=10,
+interface,flex,,leaf,,,,,,,,,,,Active,,type=virtual,
+interface,svi,,leaf,,,,,,,,,,,Active,,type=virtual,
+interface,1/1/1,,leaf,,,,,,,,,,,,,lag=lag1,
+interface,1/1/2,,leaf,,,,,,,,,,,,,vrf=ops,
+cable,C-1,hpe-3m-cat6-stp,,,,,g1,iLO,sw-a,1,,,,Connected,,a_adapter=AD-1; cf.owner=a; color=blue; length=3; length_unit=m; tags=t1,T-1
+cable,C-2,hpe-3m-cat6-stp,,,,,g2,HSN 0,leaf,1/1/5,,,,Connected,,a_adapter=AD-3; cf.owner=a; color=green; length=2; length_unit=m; tags=t1,T-1
+vrf,ops,,,,,,,,,,,,,Active,,cf.owner=a; description=old; devices=sw-b; rd=65000:1; tags=t1; tenant=acme,T-1
+vrf,dmz,,,,,,,,,,,,,,,,
+vrf,dmz,,,,,,,,,,,,tenant-a,Active,,cf.owner=c; description=tenant old; rd=65001:1; tags=t1,T-3
+vlan,mgmt,,,,,,,,,,,,,Active,r1,cf.owner=a; description=old; location=DC01; tags=t1; tenant=acme; vid=10,T-1
+vlan,data,,,,,,,,,,,,,Active,,vid=20,
+prefix,10.0.0.0/16,,,,,,,,,,,,,Active,,,
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,,Active,r1,cf.owner=a; description=old; location=DC01; tags=t1; tenant=acme; type=network; vlan=mgmt; vrf=ops,T-1
+prefix,10.0.0.0/16,,,,,,,,,,,,tenant-a,Active,,,
+prefix,10.0.1.0/24,,10.0.0.0/16,,,,,,,,,,tenant-a,Active,r1,cf.owner=c; description=tenant old; tags=t1; type=network; vrf=dmz,T-3
+ip,10.0.1.5/24,,g1,,,iLO,,,,,,,,Active,,cf.owner=a; description=old; dns_name=a.example; nat_inside=10.0.1.6/24; primary=yes; role=loopback; tags=t1; tenant=acme; type=host,T-1
+ip,10.0.1.6/24,,g1,,,HSN 0,,,,,,,,Active,,,
+ip,fd00::5/64,,g1,,,iLO,,,,,,,,Active,,primary=yes,
+ip,10.0.1.9/32,,,,,,,,,,,,,Active,,interfaces=leaf:svi; role=anycast,
+ip,10.0.1.5/24,,g1,,,HSN 1,,,,,,,tenant-a,Active,,cf.owner=c; description=tenant old; dns_name=c.example; tags=t1,T-3
