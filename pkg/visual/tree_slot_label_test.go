@@ -31,17 +31,13 @@ import (
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
-// TestRackSlotLabel verifies the tree label shows a rack U range, a single U,
-// or the device bay of a child, and nothing for an unplaced device.
-//
-// Why it matters: children in a chassis have no rack position, so the bay is
-// the only placement the tree view can show for them.
 func TestRackSlotLabel(t *testing.T) {
 	cases := []struct {
 		dev  devicetypes.CaniDeviceType
 		want string
 	}{
-		{devicetypes.CaniDeviceType{RackPosition: 10, UHeight: 2}, "U10-U9"},
+		{devicetypes.CaniDeviceType{RackPosition: 10, UHeight: 2}, "U10-U11"},
+		{devicetypes.CaniDeviceType{RackPosition: 1, UHeight: 5}, "U1-U5"},
 		{devicetypes.CaniDeviceType{RackPosition: 15, UHeight: 1}, "U15"},
 		{devicetypes.CaniDeviceType{ParentBay: "Bay 2"}, "[Bay 2]"},
 		{devicetypes.CaniDeviceType{}, ""},

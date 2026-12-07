@@ -212,7 +212,8 @@ Describe 'INTEGRATION: visual output parity'
     The stdout should include '│   └── ○ (interface) 1/1/1 1000base-t'
     The stdout should include '│       └── ═ (cable) node-a-to-leaf A:Node-A:eth0 → B:Leaf-1:1/1/1'
     The stdout should include '├── ● (device) U5 (empty)'
-    The stdout should include '└── ● (device) U1-U0 Node-A | HPE DL360 | role:compute'
+    The stdout should include '└── ● (device) U1-U2 Node-A | HPE DL360 | role:compute'
+    The stdout should not include 'U2 (empty)'
   End
 
   It 'renders routing labels for intra-rack cables'

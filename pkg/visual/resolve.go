@@ -167,6 +167,24 @@ func FindCableForInterface(iface devicetypes.InterfaceSpec, deviceID uuid.UUID, 
 	return nil
 }
 
+// cabledInterfaces returns the IDs of the interfaces a cable terminates on.
+// A cable's terminations say what is connected. An interface's own
+// ConnectedCable is written by some imports only, so a view that reads it
+// shows as free a port that a sheet or `add cable` connected.
+func cabledInterfaces(inv *devicetypes.Inventory) map[uuid.UUID]bool {
+	cabled := make(map[uuid.UUID]bool)
+	if inv == nil {
+		return cabled
+	}
+	for _, cable := range inv.Cables {
+		if cable != nil {
+			cabled[cable.TerminationA], cabled[cable.TerminationB] = true, true
+		}
+	}
+	delete(cabled, uuid.Nil)
+	return cabled
+}
+
 // CableMatchesAnyInterface returns true if cable c is connected to one of
 // dev's interfaces (meaning it is already shown inline on an interface line).
 func CableMatchesAnyInterface(c *devicetypes.CaniCableType, dev *devicetypes.CaniDeviceType, inv *devicetypes.Inventory) bool {

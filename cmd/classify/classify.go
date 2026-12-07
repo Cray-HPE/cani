@@ -48,8 +48,11 @@ func NewCommand() *cli.Command {
 	cmd := &cli.Command{
 		Use:   "classify",
 		Short: "Classify unclassified devices in the inventory",
-		Long: `Scan the local inventory for devices that have no device type slug or
-model and interactively assign a type from the hardware library.
+		Long: `Scan the local inventory for devices that have no type from the hardware
+library, which is every device with no device type slug, and interactively
+assign one. Such a device has no model, or keeps a model the library does
+not know: a free-text label from a sheet or a bill of materials. Its name,
+model, hardware type, manufacturer and role rank the suggested types.
 
 Examples:
   # Interactively classify all unclassified devices
@@ -81,7 +84,7 @@ func runClassify(cmd *cli.Command, args []string) error {
 		return fmt.Errorf("failed to load inventory: %w", err)
 	}
 
-	unclassified := devicetypes.FindUnclassifiedDevices(inv)
+	unclassified := devicetypes.FindUntypedDevices(inv)
 	if len(unclassified) == 0 {
 		log.Println("All devices are classified — nothing to do.")
 		return nil

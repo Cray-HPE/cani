@@ -121,7 +121,7 @@ func RackToTreeNode(rack *devicetypes.CaniRackType, inv *devicetypes.Inventory, 
 				if h < 1 {
 					h = 1
 				}
-				for u := dev.RackPosition; u > dev.RackPosition-h; u-- {
+				for u := dev.RackPosition; u < dev.RackPosition+h; u++ {
 					occupied[u] = dev
 				}
 			}

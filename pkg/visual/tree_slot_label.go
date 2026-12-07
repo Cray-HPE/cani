@@ -33,10 +33,11 @@ import (
 
 // rackSlotLabel describes where a device sits: its rack U range, or the
 // device bay it occupies in a parent device. Empty when neither is known.
+// RackPosition is the lowest unit a device fills, so a range runs upward.
 func rackSlotLabel(dev *devicetypes.CaniDeviceType) string {
 	switch {
 	case dev.RackPosition > 0 && dev.UHeight > 1:
-		return fmt.Sprintf("U%d-U%d", dev.RackPosition, dev.RackPosition-dev.UHeight+1)
+		return fmt.Sprintf("U%d-U%d", dev.RackPosition, dev.RackPosition+dev.UHeight-1)
 	case dev.RackPosition > 0:
 		return fmt.Sprintf("U%d", dev.RackPosition)
 	case dev.ParentBay != "":
