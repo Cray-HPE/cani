@@ -66,7 +66,7 @@ func TestAddModuleRejectsInvalidPlacementAndRollsBack(t *testing.T) {
 		`module bay "slot9" is not declared`:         {ParentDevice: chassis.ID, ModuleBayName: "slot9"},
 		`module bay "slot1" on "chassis" is already`: {ParentDevice: chassis.ID, ModuleBayName: "slot1"},
 		"which does not exist":                       {Location: uuid.New()},
-		`content type "module" is not permitted`:     {Location: noModules},
+		`does not hold modules: its content types`:   {Location: noModules},
 	}
 	for want, mod := range cases {
 		mod.ID, mod.Name, mod.Interfaces = uuid.New(), "rejected", []InterfaceSpec{{Name: "p1"}}

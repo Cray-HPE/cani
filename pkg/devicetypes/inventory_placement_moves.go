@@ -211,7 +211,7 @@ func (inv *Inventory) resolveStoreTarget(target ModulePlacement) (ModulePlacemen
 	if loc == nil {
 		return target, fmt.Errorf("location %s not found", target.Location)
 	}
-	if err := loc.ValidateContentType("module"); err != nil {
+	if err := loc.Accepts(HoldsModule); err != nil {
 		return target, err
 	}
 	return ModulePlacement{Location: loc.ID}, nil

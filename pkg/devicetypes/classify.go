@@ -187,12 +187,30 @@ func GetAllSlugs() []string {
 // no Model (i.e. they cannot be matched to a CaniType). Returns a list of
 // summaries suitable for interactive classification.
 func FindUnclassifiedDevices(inv *Inventory) []UnclassifiedDevice {
+	return summarizeDevices(inv, func(device *CaniDeviceType) bool {
+		return device.Slug == "" && device.Model == ""
+	})
+}
+
+// FindUntypedDevices scans the inventory for devices that have no type from
+// the library: every device with no Slug. Beside the unclassified devices,
+// that is a device which keeps a Model the library does not know, such as the
+// free-text label a sheet gave it or the description of a bill of materials
+// row. A model alone lets a device be exported, so FindUnclassifiedDevices
+// passes it over, but it gives the device no ports, bays or height. The
+// summaries carry the model, which ranks the suggested types.
+func FindUntypedDevices(inv *Inventory) []UnclassifiedDevice {
+	return summarizeDevices(inv, func(device *CaniDeviceType) bool {
+		return device.Slug == ""
+	})
+}
+
+// summarizeDevices returns a summary of each device that wanted keeps,
+// sorted by name for deterministic output.
+func summarizeDevices(inv *Inventory, wanted func(*CaniDeviceType) bool) []UnclassifiedDevice {
 	var result []UnclassifiedDevice
 	for _, device := range inv.Devices {
-		if device == nil {
-			continue
-		}
-		if device.Slug != "" || device.Model != "" {
+		if device == nil || !wanted(device) {
 			continue
 		}
 		result = append(result, UnclassifiedDevice{
@@ -207,7 +225,6 @@ func FindUnclassifiedDevices(inv *Inventory) []UnclassifiedDevice {
 			ProviderMetadata: device.ProviderMetadata,
 		})
 	}
-	// Sort by name for deterministic output.
 	sort.Slice(result, func(i, j int) bool {
 		return result[i].Name < result[j].Name
 	})
@@ -217,6 +234,9 @@ func FindUnclassifiedDevices(inv *Inventory) []UnclassifiedDevice {
 // ApplyDeviceType looks up the slug in the library and copies classification
 // fields from the library template onto the device. Only fields that are empty
 // on the device are overwritten. Returns an error if the slug is not found.
+// The interface specs are the device's own copies, as NewInstance makes them,
+// so an ID stamped on one device reaches neither the template nor another
+// device given the same type.
 func ApplyDeviceType(device *CaniDeviceType, slug string) error {
 	if device == nil {
 		return ErrNilDevice
@@ -232,7 +252,7 @@ func ApplyDeviceType(device *CaniDeviceType, slug string) error {
 		device.UHeight = tmpl.UHeight
 	}
 	if len(device.Interfaces) == 0 {
-		device.Interfaces = tmpl.Interfaces
+		device.Interfaces = newInstanceInterfaces(tmpl.Interfaces)
 	}
 	if len(device.ModuleBays) == 0 {
 		device.ModuleBays = tmpl.ModuleBays

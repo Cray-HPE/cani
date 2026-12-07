@@ -5,9 +5,47 @@ Systems change over time and adding hardware is often needed to expand the avail
 ## Add A Location
 
 ```shell
-# Add a location (data center, room, row, etc.)
-cani alpha add location my-datacenter
+# List the location types
+cani alpha add location --list-supported-types
+
+# Add a data center, a level in it, and a section on that level
+cani alpha add location dc --name my-datacenter
+cani alpha add location level --name level-1 --parent my-datacenter
+cani alpha add location section --name row-a --parent level-1
 ```
+
+### What A Location Holds
+
+A location holds racks, devices that stand outside a rack, and spare modules only when its content types list them. A new location starts with the content types of its type:
+
+| Location type | Holds |
+|---|---|
+| `dc` | racks, devices |
+| `level` | racks, devices |
+| `section` | racks, devices, modules |
+
+`--content-types` gives a location a list of its own, which then says everything the location holds:
+
+```shell
+# A store room that holds spare modules and nothing else
+cani alpha add location section --name store --parent level-1 --content-types module
+```
+
+Hardware placed at a location that does not hold it is refused:
+
+```text
+Error: failed to add module: location "level-1" (level) does not hold modules: its content types allow racks and devices
+```
+
+The rule is the same for `add`, `update`, every import and the Nautobot export:
+
+- A location that lists content types holds exactly those.
+- A location that lists none holds what its type holds.
+- A location of a type the library does not define, as an import from another system may bring, holds anything.
+
+A device mounted in a rack is held by the rack and a module installed in a device by the device, so neither is checked against the location. `rack` and `dcim.rack` are the same content type; the inventory stores the second form.
+
+Hardware that was already at a location that does not hold it stays where it is.
 
 ## Add A Rack
 

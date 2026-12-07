@@ -108,6 +108,49 @@ PY
     End
   End
 
+  # ── --status and --role ─────────────────────────────────────────
+  # update checks a status and a role as add does, whichever flag gives them.
+
+  Describe '--status and --role'
+    device_labels() {
+      jq -r '.devices[] | select(.name == "test-device") | "\(.status) \(.role // "")"' "$CANI_DS"
+    }
+
+    It 'stores a status under its canonical name'
+      bin/cani alpha update device test-device --status planned --config "$CANI_CONF" >/dev/null 2>&1
+      When call device_labels
+      The output should start with 'Planned'
+    End
+
+    It 'refuses a misspelt status and leaves the device as it was'
+      When call bin/cani alpha update device test-device --status Actve --config "$CANI_CONF"
+      The status should equal 1
+      The stderr should include 'invalid status "Actve"'
+      The result of function device_labels should not include 'Actve'
+    End
+
+    It 'refuses a misspelt status given by --set'
+      When call bin/cani alpha update device test-device --set status=Actve --config "$CANI_CONF"
+      The status should equal 1
+      The stderr should include 'invalid status "Actve"'
+    End
+
+    It 'refuses a role the catalog does not register for devices'
+      bin/cani alpha add metadata role ComputeNode --content-types dcim.device --config "$CANI_CONF" >/dev/null 2>&1
+      When call bin/cani alpha update device test-device --role ComptueNode --config "$CANI_CONF"
+      The status should equal 1
+      The stderr should include 'role "ComptueNode" is not registered for dcim.device (did you mean ComputeNode?)'
+      The result of function device_labels should not include 'ComptueNode'
+    End
+
+    It 'accepts a role where the catalog registers none, and says it is new'
+      When call bin/cani alpha update device test-device --role Storge --config "$CANI_CONF"
+      The status should equal 0
+      The stderr should include 'new role "Storge" for dcim.device'
+      The stderr should include 'Updated device'
+    End
+  End
+
   # ── --primary-ipv4 flag ─────────────────────────────────────────
 
   Describe '--primary-ipv4'

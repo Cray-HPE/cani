@@ -400,8 +400,9 @@ func TestAddRackLocationContentTypeRejected(t *testing.T) {
 // up parent/child relationships.
 // Inputs: an inventory with a location whose ContentTypes includes "rack" and a
 // matching rack. Outputs: no error and the rack present in the map. Data choice:
-// listing "rack" among the allowed types drives the early-return success branch
-// inside ValidateContentType that the rejection test cannot reach.
+// listing "rack" among the allowed types drives the success branch of the
+// location's rule (CaniLocationType.Accepts) that the rejection test cannot
+// reach.
 func TestAddRackLocationContentTypeAllowed(t *testing.T) {
 	inv := NewInventory()
 	locID := uuid.New()

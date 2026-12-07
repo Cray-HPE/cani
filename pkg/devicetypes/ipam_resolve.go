@@ -47,7 +47,7 @@ func (inv *Inventory) ResolvePrefixReference(namespace, ref string) (*CaniPrefix
 		return nil, fmt.Errorf("prefix with UUID %q not found", ref)
 	}
 	namespace, cidr := splitQualified(namespace, ref, isCIDR)
-	key := prefixKey{Namespace: NamespaceOrDefault(namespace), CIDR: canonicalCIDR(cidr)}
+	key := prefixKey{Namespace: NamespaceOrDefault(namespace), CIDR: CanonicalCIDR(cidr)}
 	return singleMatch(inv.Prefixes, key, prefixNaturalKey, "prefix "+key.CIDR, key.Namespace)
 }
 
@@ -63,7 +63,7 @@ func (inv *Inventory) ResolveIPAddressReference(namespace, ref string) (*CaniIPA
 		return nil, fmt.Errorf("IP address with UUID %q not found", ref)
 	}
 	namespace, host := splitQualified(namespace, ref, isAddress)
-	key := ipAddressKey{Namespace: NamespaceOrDefault(namespace), Host: canonicalHost(host)}
+	key := ipAddressKey{Namespace: NamespaceOrDefault(namespace), Host: CanonicalHost(host)}
 	keyOf := func(a *CaniIPAddress) ipAddressKey { return ipAddressNaturalKey(a, inv.IPAddressNamespace(a)) }
 	return singleMatch(inv.IPAddresses, key, keyOf, "IP address "+key.Host, key.Namespace)
 }
@@ -80,6 +80,38 @@ func splitQualified(namespace, ref string, isValue func(string) bool) (string, s
 		}
 	}
 	return namespace, ref
+}
+
+// QualifyReference writes a reference to a prefix, an address or a VRF of
+// namespace, as the resolvers read it when they are given the namespace
+// from: the bare value when the two are one, else "namespace/value". With the
+// default namespace as from it is the name to call an object by wherever one
+// CIDR, host or VRF name may be in several namespaces.
+func QualifyReference(from, namespace, value string) string {
+	if namespace = NamespaceOrDefault(namespace); namespace != NamespaceOrDefault(from) {
+		return namespace + "/" + value
+	}
+	return value
+}
+
+// SplitPrefixReference returns the namespace and the CIDR a prefix reference
+// names, by the grammar ResolvePrefixReference reads: an unqualified CIDR is
+// in the given namespace.
+func SplitPrefixReference(namespace, ref string) (string, string) {
+	return splitQualified(namespace, ref, isCIDR)
+}
+
+// SplitIPAddressReference returns the namespace and the address, with or
+// without a mask, an address reference names.
+func SplitIPAddressReference(namespace, ref string) (string, string) {
+	return splitQualified(namespace, ref, isAddress)
+}
+
+// SplitVRFReference returns the namespace and the name a VRF reference
+// names. The name is what follows the last slash, so a VRF whose own name
+// has one cannot be named this way.
+func SplitVRFReference(namespace, ref string) (string, string) {
+	return splitQualified(namespace, ref, isVRFName)
 }
 
 func isCIDR(ref string) bool {

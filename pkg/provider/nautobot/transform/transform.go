@@ -83,6 +83,7 @@ func transformRaw(raw *RawData) (*devicetypes.TransformResult, error) {
 	// 1. Locations – also produces Nautobot→CANI UUID map.
 	locationTypeKeys := BuildLocationTypeKeyMap(raw.LocationTypes)
 	locations, locationMap := MapLocations(raw.Locations, statusNameMap, locationTypeKeys)
+	recordLocationContents(locations, raw.Locations, locationMap, BuildLocationTypeContents(raw.LocationTypes))
 	clog.Detail("  Transformed %d locations", len(locations))
 
 	// 2. Racks.

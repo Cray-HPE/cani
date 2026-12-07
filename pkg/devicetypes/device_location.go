@@ -73,12 +73,16 @@ func (inv *Inventory) rackedDeviceLocation(recorded uuid.UUID, rack *CaniRackTyp
 
 // SetDeviceLocation records the location a device belongs to. The device
 // need not be in the inventory yet, so an add can place what it is building.
-// A location that does not exist, one that does not hold the device's rack,
-// and any location for a device installed in another device are refused.
+// A location that does not exist, one that does not hold devices or the
+// device's rack, and any location for a device installed in another device
+// are refused.
 func (inv *Inventory) SetDeviceLocation(device *CaniDeviceType, locationID uuid.UUID) error {
 	location := inv.Locations[locationID]
 	if location == nil {
 		return fmt.Errorf("location %s not found", locationID)
+	}
+	if err := location.Accepts(HoldsDevice); err != nil {
+		return err
 	}
 	if device.Parent == uuid.Nil {
 		device.Location = locationID
@@ -96,9 +100,9 @@ func (inv *Inventory) SetDeviceLocation(device *CaniDeviceType, locationID uuid.
 	return nil
 }
 
-// MoveRack places a rack in a location and takes the devices mounted in it
-// along: none keeps a location of its own, so each is in the rack's new
-// location after the next rebuild.
+// MoveRack places a rack in a location that holds racks and takes the
+// devices mounted in it along: none keeps a location of its own, so each is
+// in the rack's new location after the next rebuild.
 func (inv *Inventory) MoveRack(rackID, locationID uuid.UUID) error {
 	rack := inv.Racks[rackID]
 	if rack == nil {
@@ -106,6 +110,9 @@ func (inv *Inventory) MoveRack(rackID, locationID uuid.UUID) error {
 	}
 	if inv.Locations[locationID] == nil {
 		return fmt.Errorf("location %s not found", locationID)
+	}
+	if err := inv.LocationAccepts(locationID, HoldsRack); err != nil {
+		return err
 	}
 	rack.Location = locationID
 	inv.releaseRackedDevices(rackID)

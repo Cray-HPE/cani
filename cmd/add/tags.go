@@ -30,6 +30,7 @@ import (
 
 	"github.com/Cray-HPE/cani/internal/cli"
 	"github.com/Cray-HPE/cani/internal/util/customfields"
+	"github.com/Cray-HPE/cani/internal/util/validate"
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
@@ -52,11 +53,15 @@ func labelsFromFlags(cmd *cli.Command) labels {
 }
 
 // withCustomFields adds the --custom-field values, checked against the
-// inventory's definitions for objects of contentType.
+// inventory's definitions for objects of contentType, and checks the role
+// against the inventory's catalog for that content type.
 func (l labels) withCustomFields(cmd *cli.Command, inv *devicetypes.Inventory, contentType string) (labels, error) {
 	fields, err := customfields.FromFlags(cmd, inv, contentType)
 	l.fields = fields
-	return l, err
+	if err != nil {
+		return l, err
+	}
+	return l, validate.Role(inv, contentType, l.role)
 }
 
 // apply sets the role that was given, appends the tags and sets the custom

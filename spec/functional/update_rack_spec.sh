@@ -62,6 +62,13 @@ Describe 'cani alpha update rack'
       The status should equal 0
       The stderr should include 'Updated rack'
     End
+
+    It 'refuses a location that does not hold racks'
+      bin/cani alpha add location section --name store --content-types module --config "$CANI_CONF" >/dev/null 2>&1
+      When call bin/cani alpha update rack test-rack --location store --config "$CANI_CONF"
+      The status should equal 1
+      The stderr should include 'location "store" (section) does not hold racks: its content types allow modules only'
+    End
   End
 
 End

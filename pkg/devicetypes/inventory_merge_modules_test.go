@@ -7,6 +7,15 @@ import (
 	"github.com/google/uuid"
 )
 
+// mustMergeModules merges modules that a test expects the merge to take,
+// and stops the test when the merge refuses them.
+func mustMergeModules(t *testing.T, inv *Inventory, incoming map[uuid.UUID]*CaniModuleType) {
+	t.Helper()
+	if _, err := inv.MergeModules(incoming); err != nil {
+		t.Fatalf("MergeModules: %v", err)
+	}
+}
+
 // TestMergeModules verifies MergeModules resolves incoming modules by UUID
 // match, then name match, then insert, while skipping nil and invalid
 // modules; an unnamed module without identity is a module like any other and
@@ -28,7 +37,7 @@ func TestMergeModules(t *testing.T) {
 	idA := uuid.New()
 	inv.Modules[idA] = &CaniModuleType{ID: idA, Name: "nic-0", ParentDevice: devID, ObjectMeta: ObjectMeta{Status: "old"}}
 
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{
 		idA:        {ID: idA, Name: "nic-0", ObjectMeta: ObjectMeta{Status: "updated"}}, // UUID match
 		uuid.New(): {Name: "nic-0", Serial: "SN-name"},                                  // name match
 		uuid.New(): {Name: "nic-1"},                                                     // insert
@@ -77,26 +86,26 @@ func TestMergeModulesMatchesByIdentity(t *testing.T) {
 	spare := uuid.New()
 	inv.Modules[spare] = &CaniModuleType{ID: spare, Model: "nic", Serial: "SN-1", AssetTag: "AT-1", ObjectMeta: ObjectMeta{Status: "old"}}
 
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{
 		uuid.New(): {Model: "nic", Serial: "sn-1", ObjectMeta: ObjectMeta{Status: "by-serial"}},
 	})
 	if got := inv.Modules[spare].Status; got != "by-serial" || len(inv.Modules) != 1 {
 		t.Errorf("same type and serial: status %q, %d module(s); want folded in", got, len(inv.Modules))
 	}
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{
 		uuid.New(): {Model: "nic", AssetTag: "at-1", ObjectMeta: ObjectMeta{Status: "by-asset-tag"}},
 	})
 	if got := inv.Modules[spare].Status; got != "by-asset-tag" || len(inv.Modules) != 1 {
 		t.Errorf("same asset tag: status %q, %d module(s); want folded in", got, len(inv.Modules))
 	}
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{
 		uuid.New(): {Model: "hba", Serial: "SN-1"},
 		uuid.New(): {},
 	})
 	if len(inv.Modules) != 3 {
 		t.Errorf("serial on another type and an identity-less module: %d module(s), want 3 (both inserted)", len(inv.Modules))
 	}
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{uuid.New(): {}})
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{uuid.New(): {}})
 	if len(inv.Modules) != 4 {
 		t.Errorf("second identity-less module: %d module(s), want 4; blank names must not match", len(inv.Modules))
 	}

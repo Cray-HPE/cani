@@ -2,7 +2,6 @@ package devicetypes
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -74,21 +73,6 @@ func (l *CaniLocationType) GetStatus() string {
 		return ""
 	}
 	return l.Status
-}
-
-// ValidateContentType checks whether the given content type is allowed.
-// An empty ContentTypes list permits everything (backwards compatibility).
-func (l *CaniLocationType) ValidateContentType(ct string) error {
-	if l == nil || len(l.ContentTypes) == 0 {
-		return nil
-	}
-	for _, allowed := range l.ContentTypes {
-		if allowed == ct {
-			return nil
-		}
-	}
-	return fmt.Errorf("content type %q is not permitted at location %s (%s); allowed: %v",
-		ct, l.Name, l.LocationType, l.ContentTypes)
 }
 
 // AddRack adds a rack UUID to this location's rack list.

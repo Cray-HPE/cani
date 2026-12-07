@@ -239,6 +239,43 @@ func TestFindUnclassifiedDevices(t *testing.T) {
 	}
 }
 
+// TestFindUntypedDevicesIncludesADeviceThatKeepsAModel verifies
+// FindUntypedDevices returns every device with no Slug, with or without a
+// Model, sorted by name, and carries the model on its summary.
+//
+// Why it matters: a sheet that says "XD670 8x H200 SXM" leaves a device with
+// that label as its model and no type from the library, so no ports and no
+// bays. The classify command is how such a device gets a type, and the model
+// ranks its suggestions; a worklist of devices with no model never offered
+// it.
+// Inputs: an inventory with a device that has neither slug nor model, one
+// that keeps a label as its model, one with a slug, and a nil map entry.
+// Outputs: the two without a slug in name order, the label on its summary,
+// while FindUnclassifiedDevices still returns the first alone.
+// Data choice: both finders read one inventory, so the labelled device is
+// all that tells them apart, and the strict-mode warning and DEV005, which
+// use the narrower one, are shown to keep their meaning.
+func TestFindUntypedDevicesIncludesADeviceThatKeepsAModel(t *testing.T) {
+	inv := NewInventory()
+	bareID, labelledID := uuid.New(), uuid.New()
+	inv.Devices[bareID] = &CaniDeviceType{ID: bareID, Name: "bare"}
+	inv.Devices[labelledID] = &CaniDeviceType{ID: labelledID, Name: "labelled", Model: "XD670 8x H200 SXM"}
+	inv.Devices[uuid.New()] = &CaniDeviceType{Name: "typed", Slug: "hpe-xd670", Model: "XD670"}
+	inv.Devices[uuid.New()] = nil
+
+	got := FindUntypedDevices(inv)
+
+	if len(got) != 2 || got[0].ID != bareID || got[1].ID != labelledID {
+		t.Fatalf("untyped devices = %+v, want bare then labelled", got)
+	}
+	if got[1].Model != "XD670 8x H200 SXM" {
+		t.Errorf("labelled summary model = %q, want the label, which ranks the suggestions", got[1].Model)
+	}
+	if unclassified := FindUnclassifiedDevices(inv); len(unclassified) != 1 || unclassified[0].ID != bareID {
+		t.Errorf("unclassified devices = %+v, want bare alone", unclassified)
+	}
+}
+
 // ---------- ApplyDeviceType ----------
 
 // TestApplyDeviceTypeFillsEmptyFields verifies ApplyDeviceType copies template
@@ -301,6 +338,63 @@ func TestApplyDeviceTypeFillsAnEmptyPlatformOnly(t *testing.T) {
 		}
 		if dev.Platform != tc.want {
 			t.Errorf("Platform with %q = %q, want %q", tc.have, dev.Platform, tc.want)
+		}
+	}
+}
+
+// TestApplyDeviceTypeGivesEachDeviceItsOwnInterfaces verifies two devices
+// given the same type keep separate interface IDs once the inventory indexes
+// them, and that the library template keeps none.
+//
+// Why it matters: a sheet names many devices with one label, so one classify
+// run gives them all the same type. While they shared the template's
+// interface specs, each device in turn was re-identified in that shared
+// storage and all of them were saved under the last device's IDs, so a cable
+// or an address bound to one device's port could name another's.
+// Inputs: a registered "srv-x" template with two interfaces and two bare
+// devices classified as "srv-x". Outputs: four distinct interface IDs after
+// RebuildDerivedState, none of them on the template.
+// Data choice: RebuildDerivedState is what stamps the IDs when an inventory
+// is saved or loaded, so the test reaches the fault the way a classify run
+// does; two interfaces show the whole slice is separate, not its first entry.
+func TestApplyDeviceTypeGivesEachDeviceItsOwnInterfaces(t *testing.T) {
+	resetRegistries()
+	RegisterDeviceType(CaniDeviceType{
+		Slug:       "srv-x",
+		Model:      "ServerX",
+		Interfaces: []InterfaceSpec{{Name: "iLO"}, {Name: "HSN 0"}},
+	})
+	inv := NewInventory()
+	firstID, secondID := uuid.New(), uuid.New()
+	inv.Devices[firstID] = &CaniDeviceType{ID: firstID, Name: "gpu01"}
+	inv.Devices[secondID] = &CaniDeviceType{ID: secondID, Name: "gpu02"}
+
+	for _, device := range inv.Devices {
+		if err := ApplyDeviceType(device, "srv-x"); err != nil {
+			t.Fatalf("ApplyDeviceType(%s) unexpected error: %v", device.Name, err)
+		}
+	}
+	inv.RebuildDerivedState()
+
+	owners := make(map[uuid.UUID]string)
+	for _, device := range inv.Devices {
+		for _, spec := range device.Interfaces {
+			if spec.ID == uuid.Nil {
+				t.Errorf("%s %q has no ID after the rebuild", device.Name, spec.Name)
+			}
+			if other, shared := owners[spec.ID]; shared {
+				t.Errorf("%s %q shares ID %s with %s", device.Name, spec.Name, spec.ID, other)
+			}
+			owners[spec.ID] = device.Name + " " + spec.Name
+		}
+	}
+	if len(owners) != 4 {
+		t.Errorf("distinct interface IDs = %d, want 4", len(owners))
+	}
+	tmpl, _ := GetBySlug("srv-x")
+	for _, spec := range tmpl.Interfaces {
+		if spec.ID != uuid.Nil {
+			t.Errorf("template interface %q carries ID %s, want none", spec.Name, spec.ID)
 		}
 	}
 }

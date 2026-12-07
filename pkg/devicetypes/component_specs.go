@@ -233,3 +233,10 @@ var validInterfaceTypes = map[InterfacesElemType]bool{
 func IsValidInterfaceType(t string) bool {
 	return validInterfaceTypes[InterfacesElemType(t)]
 }
+
+// IsConfiguredInterfaceType reports whether t is an interface a source
+// configures on top of hardware — a LAG, or a virtual interface such as an
+// SVI or a loopback — rather than a port the hardware itself supplies.
+func IsConfiguredInterfaceType(t InterfacesElemType) bool {
+	return t == InterfacesElemTypeLag || t == InterfacesElemTypeVirtual
+}

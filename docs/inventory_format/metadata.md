@@ -69,13 +69,64 @@ The inventory carries a top-level `metadata` field: the catalog of roles, status
 }
 ```
 
-Add entries with the CLI:
+Add entries with the CLI. A status may be a builtin one, to give it a colour or a description, or a status of the site's own, such as `Burn-in`:
 
 ```shell
 cani alpha add metadata role ComputeNode --content-types dcim.device
 cani alpha add metadata status Active --color green
+cani alpha add metadata status Burn-in --content-types dcim.device,dcim.rack
 cani alpha add metadata tag gpu-node --description "Nodes with GPUs"
 cani alpha add metadata custom-field cost_center --label "Cost center" --type integer --content-types dcim.device,dcim.rack
+```
+
+### Roles And Statuses Are Checked Against The Catalog
+
+The catalog is optional. Where it registers names, a role or a status that is not among them is refused, so a misspelling does not reach the inventory, or Nautobot, where an export would create it. The same rule applies to an import from any provider and to `add` and `update`:
+
+- A **role** is refused when the catalog registers roles for that kind of item and this one is not among them. With no role registered for the kind, any role is accepted.
+- A **status** is refused when the catalog registers statuses for that kind of item and this one is neither among them nor one of the builtin statuses.
+- A **status that is one edit from a known one** (a character added, dropped or replaced, or two neighbours exchanged) is refused even without a catalog, because it is a typing mistake far more often than a new status. Names of fewer than five characters are not judged this way. To use such a status, register it.
+
+A known name is a builtin status, a well-known interface role, a name the catalog registers for the kind of item, or one that an item of that kind already carries.
+
+```text
+role "ComptueNode" is not registered for dcim.device (did you mean ComputeNode?)
+status "Actve" is not a builtin status or a registered dcim.device status (did you mean Active?)
+```
+
+An import that brings a role or a status the inventory has not seen, and that nothing rules out, accepts it and says so, because a misspelt name looks the same:
+
+```text
+=== Roles and statuses new to the inventory: 2 ===
+  new role "Storge" for dcim.rack
+  new status "Burn-in" for dcim.device
+```
+
+An import judges only the roles and statuses it adds or changes, so an inventory that already holds a name the catalog would refuse still imports; `cani alpha validate` reports those as `META001`. The `add` and `update` commands take a status that is builtin or registered and store it under its canonical name (`planned` becomes `Planned`).
+
+### Registering A Name For Another Kind Of Item
+
+A role, a status or a tag is registered for the content types its entry lists, and for every kind of item when it lists none. To give a role that is registered for devices to a rack, register it for racks as well. Registering a name the catalog already holds adds the content types to its entry and leaves the rest of the entry as it is:
+
+```shell
+cani alpha add metadata role ComputeNode --content-types dcim.rack
+```
+
+```text
+Role "ComputeNode" is now registered for dcim.device, dcim.rack
+```
+
+- Every way in follows this rule: the command, a `role` or `status` row of a [DCIM sheet](../getting_started/dcim_sheet.md#roles-and-statuses), and an import from Nautobot, which brings each of Nautobot's roles and statuses with the content types Nautobot lists for it.
+- A name is never registered for less. An import from a Nautobot whose role lists fewer content types than the inventory's leaves the entry as it is.
+- Registering a name the catalog holds without content types changes nothing. The command answers that the name already exists, and a `role` row that states the name alone leaves the entry as it is, so a sheet that lists its roles by name does not widen them.
+- The colour and the description of an entry are set when it is first added. The command refuses `--color` and `--description` for a name the catalog already holds, and an import does not change them.
+
+An import that refuses a role or a status ends with the command that registers each one:
+
+```text
+Error: transform phase: role or status refused: device "nid000001" and 3 more: role "Compute" is not registered for dcim.device
+Correct each name where it is written, or register it first to keep it as it is:
+  cani alpha add metadata role "Compute" --content-types dcim.device
 ```
 
 ## Custom Fields

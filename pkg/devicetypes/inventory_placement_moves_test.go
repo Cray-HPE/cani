@@ -141,7 +141,7 @@ func TestPlaceModuleRefusesAndRestores(t *testing.T) {
 		{"unknown device", ModulePlacement{ParentDevice: uuid.New(), Bay: "slot2"}, "not found"},
 		{"no bay on a parent with bays", ModulePlacement{ParentDevice: chassis.ID}, "declares module bays; name the bay"},
 		{"unknown location", ModulePlacement{Location: uuid.New()}, "not found"},
-		{"location excludes modules", ModulePlacement{Location: racksOnly}, `content type "module" is not permitted`},
+		{"location excludes modules", ModulePlacement{Location: racksOnly}, `does not hold modules: its content types allow racks only`},
 	}
 	for _, tc := range cases {
 		err := inv.PlaceModule(spare.ID, tc.target)
@@ -254,7 +254,7 @@ func TestSwapModulesRefusesInvalidPairs(t *testing.T) {
 		{"different hardware types", installed.ID, gpu.ID, uuid.Nil, "swap like for like"},
 		{"outgoing module without a bay", legacy.ID, spare.ID, uuid.Nil, "has no named bay"},
 		{"parent without a location", stranded.ID, spare.ID, uuid.Nil, "has no location to store"},
-		{"location excludes modules", installed.ID, spare.ID, racksOnly, `content type "module" is not permitted`},
+		{"location excludes modules", installed.ID, spare.ID, racksOnly, `does not hold modules: its content types allow racks only`},
 		{"unknown module", uuid.New(), spare.ID, uuid.Nil, "not found"},
 	}
 	for _, tc := range cases {

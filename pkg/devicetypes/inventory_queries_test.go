@@ -49,12 +49,12 @@
 // | findInterfaceInModules                | TestFindInterfaceInModulesFound                  | TestFindInterfaceInModulesNotFound               |
 // | GetInterfaceByID                      | TestGetInterfaceByIDFound                        | TestGetInterfaceByIDNotFound                     |
 // | GetInterfacesByDevice                 | TestGetInterfacesByDeviceFound                   | TestGetInterfacesByDeviceEmpty                   |
-// | validateDeviceRefs                    | TestValidateDeviceRefsValid                      | TestValidateDeviceRefsBroken                     |
-// | validateLocationRefs                  | TestValidateLocationRefsValid                    | TestValidateLocationRefsBroken                   |
-// | validateRackRefs                      | TestValidateRackRefsValid                        | TestValidateRackRefsBroken                       |
-// | validateModuleRefs                    | TestValidateModuleRefsValid                      | TestValidateModuleRefsBroken                     |
-// | validateCableRefs                     | TestValidateCableRefsValid                       | TestValidateCableRefsBroken                      |
-// | validateFruRefs                       | TestValidateFruRefsValid                         | TestValidateFruRefsBroken                        |
+// | brokenDeviceRefs                    | TestValidateDeviceRefsValid                      | TestValidateDeviceRefsBroken                     |
+// | brokenLocationRefs                  | TestValidateLocationRefsValid                    | TestValidateLocationRefsBroken                   |
+// | brokenRackRefs                      | TestValidateRackRefsValid                        | TestValidateRackRefsBroken                       |
+// | brokenModuleRefs                    | TestValidateModuleRefsValid                      | TestValidateModuleRefsBroken                     |
+// | brokenCableRefs                     | TestValidateCableRefsValid                       | TestValidateCableRefsBroken                      |
+// | brokenFruRefs                       | TestValidateFruRefsValid                         | TestValidateFruRefsBroken                        |
 // | Validate                              | TestValidateValid                                 | TestValidateNilInventory                          |
 // | parentExists                          | TestParentExistsTrue                              | TestParentExistsFalse                             |
 // +---------------------------------------+--------------------------------------------------+--------------------------------------------------+
@@ -509,7 +509,7 @@ func TestGetInterfacesByDeviceEmpty(t *testing.T) {
 	}
 }
 
-// --- validateDeviceRefs ---
+// --- brokenDeviceRefs ---
 
 func TestValidateDeviceRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -527,7 +527,7 @@ func TestValidateDeviceRefsValid(t *testing.T) {
 		Parent: parentID,
 	}
 
-	errs := inv.validateDeviceRefs()
+	errs := inv.brokenDeviceRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -542,13 +542,13 @@ func TestValidateDeviceRefsBroken(t *testing.T) {
 		Children: []uuid.UUID{missingChild},
 	}
 
-	errs := inv.validateDeviceRefs()
+	errs := inv.brokenDeviceRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing child")
 	}
 }
 
-// --- validateLocationRefs ---
+// --- brokenLocationRefs ---
 
 func TestValidateLocationRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -568,7 +568,7 @@ func TestValidateLocationRefsValid(t *testing.T) {
 	}
 	inv.Racks[rackID] = &CaniRackType{ID: rackID, Name: "rack-01"}
 
-	errs := inv.validateLocationRefs()
+	errs := inv.brokenLocationRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -583,13 +583,13 @@ func TestValidateLocationRefsBroken(t *testing.T) {
 		Racks: []uuid.UUID{missingRack},
 	}
 
-	errs := inv.validateLocationRefs()
+	errs := inv.brokenLocationRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing rack reference")
 	}
 }
 
-// --- validateRackRefs ---
+// --- brokenRackRefs ---
 
 func TestValidateRackRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -603,7 +603,7 @@ func TestValidateRackRefsValid(t *testing.T) {
 		Location: locID,
 	}
 
-	errs := inv.validateRackRefs()
+	errs := inv.brokenRackRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -618,13 +618,13 @@ func TestValidateRackRefsBroken(t *testing.T) {
 		Location: missingLoc,
 	}
 
-	errs := inv.validateRackRefs()
+	errs := inv.brokenRackRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing location reference")
 	}
 }
 
-// --- validateModuleRefs ---
+// --- brokenModuleRefs ---
 
 func TestValidateModuleRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -636,7 +636,7 @@ func TestValidateModuleRefsValid(t *testing.T) {
 		ParentDevice: devID,
 	}
 
-	errs := inv.validateModuleRefs()
+	errs := inv.brokenModuleRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -651,13 +651,13 @@ func TestValidateModuleRefsBroken(t *testing.T) {
 		ParentDevice: missingDev,
 	}
 
-	errs := inv.validateModuleRefs()
+	errs := inv.brokenModuleRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing parent device")
 	}
 }
 
-// --- validateCableRefs ---
+// --- brokenCableRefs ---
 
 func TestValidateCableRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -672,7 +672,7 @@ func TestValidateCableRefsValid(t *testing.T) {
 		TerminationBDevice: devB,
 	}
 
-	errs := inv.validateCableRefs()
+	errs := inv.brokenCableRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -687,13 +687,13 @@ func TestValidateCableRefsBroken(t *testing.T) {
 		TerminationADevice: missingDev,
 	}
 
-	errs := inv.validateCableRefs()
+	errs := inv.brokenCableRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing termination device")
 	}
 }
 
-// --- validateFruRefs ---
+// --- brokenFruRefs ---
 
 func TestValidateFruRefsValid(t *testing.T) {
 	inv := NewInventory()
@@ -705,7 +705,7 @@ func TestValidateFruRefsValid(t *testing.T) {
 		Device: devID,
 	}
 
-	errs := inv.validateFruRefs()
+	errs := inv.brokenFruRefs()
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got %v", errs)
 	}
@@ -720,7 +720,7 @@ func TestValidateFruRefsBroken(t *testing.T) {
 		Device: missingDev,
 	}
 
-	errs := inv.validateFruRefs()
+	errs := inv.brokenFruRefs()
 	if len(errs) == 0 {
 		t.Error("expected validation errors for missing FRU device")
 	}

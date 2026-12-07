@@ -42,9 +42,9 @@
 // | validateCableEnd                                | TestValidateCableEndHappyPath                  | TestValidateCableEndMissingDeviceAndInterface     |
 // | rebuildInterfaceRelationships                   | TestRebuildInterfaceRelationshipsHappyPath      | TestRebuildInterfaceRelationshipsEmptyInventory   |
 // | detectCircularLocationRefs                      | TestDetectCircularLocationRefsNoCycle           | TestDetectCircularLocationRefsCycleDetected       |
-// | hasLocationCycle                                | TestHasLocationCycleNoCycle                     | TestHasLocationCycleCycleExists                  |
+// | HasLocationCycle                                | TestHasLocationCycleNoCycle                     | TestHasLocationCycleCycleExists                  |
 // | detectCircularDeviceRefs                        | TestDetectCircularDeviceRefsNoCycle             | TestDetectCircularDeviceRefsCycleDetected         |
-// | hasDeviceCycle                                  | TestHasDeviceCycleNoCycle                       | TestHasDeviceCycleCycleExists                    |
+// | HasDeviceCycle                                  | TestHasDeviceCycleNoCycle                       | TestHasDeviceCycleCycleExists                    |
 // +-----------------------------------------------+------------------------------------------------+--------------------------------------------------+
 
 package devicetypes
@@ -903,7 +903,7 @@ func TestDetectCircularLocationRefsCycleDetected(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// hasLocationCycle
+// HasLocationCycle
 // ---------------------------------------------------------------------------
 
 func TestHasLocationCycleNoCycle(t *testing.T) {
@@ -914,7 +914,7 @@ func TestHasLocationCycleNoCycle(t *testing.T) {
 	inv.Locations[rootID] = &CaniLocationType{Name: "root"}
 	inv.Locations[childID] = &CaniLocationType{Name: "child", Parent: rootID}
 
-	if inv.hasLocationCycle(childID) {
+	if inv.HasLocationCycle(childID) {
 		t.Fatal("expected no cycle for linear chain")
 	}
 }
@@ -929,7 +929,7 @@ func TestHasLocationCycleCycleExists(t *testing.T) {
 	inv.Locations[bID] = &CaniLocationType{Name: "b", Parent: cID}
 	inv.Locations[cID] = &CaniLocationType{Name: "c", Parent: aID}
 
-	if !inv.hasLocationCycle(aID) {
+	if !inv.HasLocationCycle(aID) {
 		t.Fatal("expected cycle to be detected in 3-node loop")
 	}
 }
@@ -967,7 +967,7 @@ func TestDetectCircularDeviceRefsCycleDetected(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// hasDeviceCycle
+// HasDeviceCycle
 // ---------------------------------------------------------------------------
 
 func TestHasDeviceCycleNoCycle(t *testing.T) {
@@ -978,7 +978,7 @@ func TestHasDeviceCycleNoCycle(t *testing.T) {
 	inv.Racks[rackID] = &CaniRackType{Name: "rack"}
 	inv.Devices[deviceID] = &CaniDeviceType{Name: "dev", Parent: rackID}
 
-	if inv.hasDeviceCycle(deviceID) {
+	if inv.HasDeviceCycle(deviceID) {
 		t.Fatal("expected no cycle when parent is a rack")
 	}
 }
@@ -993,7 +993,7 @@ func TestHasDeviceCycleCycleExists(t *testing.T) {
 	inv.Devices[bID] = &CaniDeviceType{Name: "b", Parent: cID}
 	inv.Devices[cID] = &CaniDeviceType{Name: "c", Parent: aID}
 
-	if !inv.hasDeviceCycle(aID) {
+	if !inv.HasDeviceCycle(aID) {
 		t.Fatal("expected cycle to be detected in 3-node device loop")
 	}
 }

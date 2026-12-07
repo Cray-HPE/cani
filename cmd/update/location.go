@@ -91,7 +91,7 @@ func updateLocation(cmd *cli.Command, args []string) error {
 	if cmd.Flags().Changed(flagContentTypes) {
 		raw, _ := cmd.Flags().GetString(flagContentTypes)
 		if raw != "" {
-			loc.ContentTypes = strings.Split(raw, ",")
+			loc.ContentTypes = devicetypes.QualifyContentTypes(strings.Split(raw, ","))
 		}
 	}
 
@@ -125,7 +125,7 @@ func applySetToLocation(cmd *cli.Command, loc *devicetypes.CaniLocationType) err
 		case flagDescription:
 			loc.Description = v
 		case "content_types":
-			loc.ContentTypes = strings.Split(v, ",")
+			loc.ContentTypes = devicetypes.QualifyContentTypes(strings.Split(v, ","))
 		default:
 			return fmt.Errorf("unknown location field: %s", k)
 		}

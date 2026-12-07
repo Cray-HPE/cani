@@ -27,15 +27,21 @@ package devicetypes
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
 // TransformMergeSummary describes the canonical UUIDs retained while merging a
-// provider transform result into an inventory, and the placements the merge
-// could not reconcile and left for the operator.
+// provider transform result into an inventory, the placements the merge
+// could not reconcile and left for the operator, and what the merge changed
+// in the inventory: every object it added, changed or removed.
 type TransformMergeSummary struct {
 	Remaps     ReferenceRemaps
 	Unresolved []string
+	// Notices names each role and status the merge accepted that is new to
+	// the inventory: one no catalog entry registers and no object carried.
+	Notices []string
+	Changes InventoryChanges
 }
 
 // MergeTransformResult atomically merges a complete provider transform result.
@@ -45,7 +51,16 @@ type TransformMergeSummary struct {
 // (ReconcileModuleBays) before validation, so a provider's naming cannot
 // abort the import; what it could not reconcile is logged and returned, as
 // is an address assignment dropped because the record a device or module
-// merged onto has no port of that name.
+// merged onto has no port of that name. The summary's Changes compares the
+// inventory as it was with the inventory as merged, so it is what the merge
+// did, not what the result asked for. A result marked Complete replaces
+// what it restates and removes what it lists (see makeRoomFor), in the same
+// all-or-nothing step. A rack, an unracked device or a spare module that the
+// result puts at a location which does not hold it refuses the merge
+// (CaniLocationType.Accepts); hardware the inventory already had there is
+// left to the audit. So does a role or a status the result gives an object
+// that the catalog rules out (checkNewLabels); one that is merely new to the
+// inventory is accepted and named in the summary's Notices.
 func (inv *Inventory) MergeTransformResult(result *TransformResult) (*TransformMergeSummary, error) {
 	if inv == nil {
 		return nil, fmt.Errorf("inventory must not be nil")
@@ -53,18 +68,46 @@ func (inv *Inventory) MergeTransformResult(result *TransformResult) (*TransformM
 	if result == nil {
 		return nil, fmt.Errorf("transform result must not be nil")
 	}
+	working, incoming, err := cloneForMerge(inv, result)
+	if err != nil {
+		return nil, err
+	}
+	remaps, unresolved, err := working.mergeIncoming(incoming)
+	if err != nil {
+		return nil, err
+	}
+	notices, changes, err := working.settleMerge(inv)
+	if err != nil {
+		return nil, err
+	}
+	*inv = *working
+	(&RelationshipResult{Unresolved: unresolved}).LogUnresolved()
+	return &TransformMergeSummary{Remaps: remaps, Unresolved: unresolved, Notices: notices, Changes: changes}, nil
+}
+
+// cloneForMerge copies the inventory and the result, so that a merge which
+// fails part way has changed neither.
+func cloneForMerge(inv *Inventory, result *TransformResult) (*Inventory, *TransformResult, error) {
 	working, err := cloneInventory(inv)
 	if err != nil {
-		return nil, fmt.Errorf("clone inventory: %w", err)
+		return nil, nil, fmt.Errorf("clone inventory: %w", err)
 	}
 	incoming, err := cloneTransformResult(result)
 	if err != nil {
-		return nil, fmt.Errorf("clone transform result: %w", err)
+		return nil, nil, fmt.Errorf("clone transform result: %w", err)
 	}
+	return working, incoming, nil
+}
 
+// mergeIncoming merges every entity of the result into the working
+// inventory, in dependency order, remapping the result's references to the
+// records each step kept. It returns the remaps and the placements and
+// assignments it could not reconcile.
+func (working *Inventory) mergeIncoming(incoming *TransformResult) (ReferenceRemaps, []string, error) {
 	incoming.EnsureUniqueDeviceNames()
+	working.makeRoomFor(incoming)
 	if err := mergeTransformMetadata(working, incoming.Metadata); err != nil {
-		return nil, fmt.Errorf("merge metadata: %w", err)
+		return ReferenceRemaps{}, nil, fmt.Errorf("merge metadata: %w", err)
 	}
 	remaps := ReferenceRemaps{Locations: working.MergeLocations(incoming.Locations)}
 	incoming.RemapReferences(working, remaps)
@@ -72,8 +115,9 @@ func (inv *Inventory) MergeTransformResult(result *TransformResult) (*TransformM
 	incoming.RemapReferences(working, remaps)
 	remaps.Devices, _ = working.mergeDevices(incoming.Devices, false, incoming.IdentityKeys)
 	incoming.RemapReferences(working, remaps)
+	var err error
 	if remaps.Modules, err = working.MergeModules(incoming.Modules); err != nil {
-		return nil, fmt.Errorf("merge modules: %w", err)
+		return remaps, nil, fmt.Errorf("merge modules: %w", err)
 	}
 	// Devices and modules merged onto existing records kept those records'
 	// ports; the addresses and cables on the incoming ports follow them, and
@@ -90,16 +134,35 @@ func (inv *Inventory) MergeTransformResult(result *TransformResult) (*TransformM
 	remaps.VLANs = working.MergeVLANs(incoming.VLANs)
 	incoming.RemapReferences(working, remaps)
 	if err := mergeTransformIPAM(working, incoming, &remaps); err != nil {
-		return nil, err
+		return remaps, nil, err
 	}
+	return remaps, unresolved, incoming.leftOut(remaps)
+}
 
+// settleMerge rebuilds what the merged inventory derives and decides
+// whether the merge stands: its relationships must validate, the hardware
+// it placed must be where a location holds it, and the roles and statuses
+// it brought must not be ones the catalog rules out. It returns the notices
+// for roles and statuses that are new, and what the merge changed since
+// before.
+func (working *Inventory) settleMerge(before *Inventory) ([]string, InventoryChanges, error) {
+	var none InventoryChanges
 	if relationshipResult := working.RebuildDerivedState(); relationshipResult.Err() != nil {
-		return nil, fmt.Errorf("relationship validation failed after merge: %w", relationshipResult.Err())
+		return nil, none, fmt.Errorf("relationship validation failed after merge: %w", relationshipResult.Err())
+	}
+	if err := working.refusedNewPlacements(before); err != nil {
+		return nil, none, fmt.Errorf("placement refused: %w", err)
+	}
+	notices, err := working.checkNewLabels(before)
+	if err != nil {
+		return nil, none, fmt.Errorf("role or status refused: %w", err)
 	}
 	working.RebuildProviderKeyIndex()
-	*inv = *working
-	(&RelationshipResult{Unresolved: unresolved}).LogUnresolved()
-	return &TransformMergeSummary{Remaps: remaps, Unresolved: unresolved}, nil
+	changes, err := DiffInventories(before, working)
+	if err != nil {
+		return nil, none, fmt.Errorf("compare the inventory before and after the merge: %w", err)
+	}
+	return notices, changes, nil
 }
 
 // mergeTransformIPAM merges VRFs, prefixes, and addresses in dependency
@@ -153,35 +216,48 @@ func cloneTransformResult(result *TransformResult) (*TransformResult, error) {
 	return clone, nil
 }
 
+// mergeTransformMetadata registers the roles, statuses and tags the result
+// brings (RegisterMetadata): a name the inventory lacks is added, and one it
+// has gains the content types the result registers it for. The custom-field
+// definitions follow.
 func mergeTransformMetadata(inventory *Inventory, metadata *InventoryMetadata) error {
 	if metadata == nil {
 		return nil
 	}
-	for _, role := range metadata.Roles {
-		_ = inventory.AddMetadata("roles", role)
-	}
-	for _, status := range metadata.Statuses {
-		_ = inventory.AddMetadata("statuses", status)
-	}
-	for _, tag := range metadata.Tags {
-		_ = inventory.AddMetadata("tags", tag)
+	err := errors.Join(
+		inventory.registerAll("roles", metadata.Roles),
+		inventory.registerAll("statuses", metadata.Statuses),
+		inventory.registerAll("tags", metadata.Tags),
+	)
+	if err != nil {
+		return err
 	}
 	return mergeTransformCustomFields(inventory, metadata.CustomFields)
 }
 
+// mergeTransformCustomFields adds the definitions the inventory lacks. A
+// definition the inventory already holds is left as it is when the incoming
+// one stores the same kind of value, and refused when it does not: values
+// already stored under the key were coerced by the existing type, and a
+// provider that disagrees about the type must say so rather than have its
+// values stored under a definition that does not describe them.
 func mergeTransformCustomFields(inventory *Inventory, definitions []CustomFieldDefinition) error {
-	existing := make(map[string]bool)
+	existing := make(map[string]CustomFieldDefinition)
 	for _, definition := range inventory.ListCustomFields() {
-		existing[definition.Key] = true
+		existing[definition.Key] = definition
 	}
 	for _, definition := range definitions {
-		if existing[definition.Key] {
+		if prior, ok := existing[definition.Key]; ok {
+			if !prior.SameSchema(definition) {
+				return fmt.Errorf("custom field %q is already defined as type %s; the incoming definition of type %s conflicts with it",
+					definition.Key, prior.Type, definition.Type)
+			}
 			continue
 		}
 		if err := inventory.AddCustomField(definition); err != nil {
 			return err
 		}
-		existing[definition.Key] = true
+		existing[definition.Key] = definition
 	}
 	return nil
 }

@@ -79,6 +79,43 @@ Describe 'cani alpha add metadata'
         The stderr should include 'accepts 1 arg(s), received 0'
       End
     End
+
+    # A role is registered for the kinds of object its content types name.
+    # Naming it again with another content type registers it for that kind
+    # too, which is what a refusal tells the operator to do.
+    Describe 'a role the catalog holds'
+      register_roles() {
+        bin/cani alpha add metadata role Compute --content-types dcim.device --config "$CANI_CONF" >/dev/null 2>&1
+        bin/cani alpha add metadata role Storage --content-types dcim.rack --config "$CANI_CONF" >/dev/null 2>&1
+      }
+      Before 'register_roles'
+
+      It 'is refused on a kind of object it is not registered for'
+        When call bin/cani alpha update rack test-rack --role Compute --config "$CANI_CONF"
+        The status should equal 1
+        The stderr should include 'role "Compute" is not registered for dcim.rack'
+        The stderr should include 'cani alpha add metadata role "Compute" --content-types dcim.rack'
+      End
+
+      It 'is registered for another kind by naming it again'
+        When call bin/cani alpha add metadata role Compute --content-types dcim.rack --config "$CANI_CONF"
+        The status should equal 0
+        The stderr should include 'Role "Compute" is now registered for dcim.device, dcim.rack'
+      End
+
+      It 'is accepted on that kind once registered for it'
+        bin/cani alpha add metadata role Compute --content-types dcim.rack --config "$CANI_CONF" >/dev/null 2>&1
+        When call bin/cani alpha update rack test-rack --role Compute --config "$CANI_CONF"
+        The status should equal 0
+        The stderr should include 'Updated rack'
+      End
+
+      It 'is refused when it is registered for that kind already'
+        When call bin/cani alpha add metadata role Compute --content-types dcim.device --config "$CANI_CONF"
+        The status should equal 1
+        The stderr should include 'role "Compute" is already registered for dcim.device'
+      End
+    End
   End
 
   # ── add metadata status ─────────────────────────────────────────
@@ -101,10 +138,33 @@ Describe 'cani alpha add metadata'
         The stderr should include 'accepts 1 arg(s), received 0'
       End
 
-      It 'rejects an invalid status name'
-        When call bin/cani alpha add metadata status invalid-status-name --config "$CANI_CONF"
+      It 'stores a builtin status under its canonical name'
+        When call bin/cani alpha add metadata status maintenance --config "$CANI_CONF"
+        The status should equal 0
+        The stderr should include 'Added status "Maintenance"'
+      End
+    End
+
+    # A status of the site's own is registered here, and only then do add
+    # and update accept it.
+    Describe 'a custom status'
+      It 'is refused by update until it is registered'
+        When call bin/cani alpha update device test-device --status Burn-in --config "$CANI_CONF"
         The status should equal 1
-        The stderr should include 'invalid status'
+        The stderr should include 'invalid status "Burn-in"'
+      End
+
+      It 'is registered by name'
+        When call bin/cani alpha add metadata status Burn-in --content-types dcim.device --config "$CANI_CONF"
+        The status should equal 0
+        The stderr should include 'Added status "Burn-in"'
+      End
+
+      It 'is accepted by update once registered'
+        bin/cani alpha add metadata status Burn-in --content-types dcim.device --config "$CANI_CONF" >/dev/null 2>&1
+        When call bin/cani alpha update device test-device --status Burn-in --config "$CANI_CONF"
+        The status should equal 0
+        The stderr should include 'Updated device'
       End
     End
   End

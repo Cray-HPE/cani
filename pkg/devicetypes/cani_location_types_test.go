@@ -255,51 +255,6 @@ func TestValidateLocationNilReceiver(t *testing.T) {
 	}
 }
 
-// --- ValidateContentType ---
-
-// TestValidateContentType verifies ValidateContentType permits a content type
-// when the receiver is nil or its allow-list is empty, accepts a type present in
-// the list, and rejects one that is absent.
-//
-// Why it matters: locations gate which kinds of objects may be placed in them, so
-// the check must enforce a populated allow-list while staying permissive (for
-// backwards compatibility) when no list is configured.
-// Inputs: a *CaniLocationType (nil, empty-list, or two-entry allow-list) and a
-// content-type string. Outputs: an error, nil when permitted and non-nil when
-// rejected.
-// Data choice: a two-entry allow-list forces the loop to scan past the first
-// entry for the match case, and the reject case queries a third distinct type so
-// the failure is unambiguous rather than a coincidental near-miss.
-func TestValidateContentType(t *testing.T) {
-	allowed := &CaniLocationType{
-		Name:         "Room-1",
-		LocationType: "room",
-		ContentTypes: []string{"dcim.device", "dcim.rack"},
-	}
-	cases := []struct {
-		name    string
-		loc     *CaniLocationType
-		ct      string
-		wantErr bool
-	}{
-		{"nil receiver permits anything", nil, "dcim.device", false},
-		{"empty list permits anything", &CaniLocationType{LocationType: "room"}, "dcim.device", false},
-		{"content type in allow list", allowed, "dcim.rack", false},
-		{"content type not in allow list", allowed, "dcim.cable", true},
-	}
-	for _, tt := range cases {
-		t.Run(tt.name, func(t *testing.T) {
-			err := tt.loc.ValidateContentType(tt.ct)
-			if tt.wantErr && err == nil {
-				t.Errorf("expected error for content type %q, got nil", tt.ct)
-			}
-			if !tt.wantErr && err != nil {
-				t.Errorf("expected no error for content type %q, got %v", tt.ct, err)
-			}
-		})
-	}
-}
-
 // --- AddRack (nil) ---
 
 // TestAddRackNilReceiver verifies AddRack is a no-op on a nil receiver and does

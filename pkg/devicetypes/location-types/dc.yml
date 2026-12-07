@@ -1,6 +1,8 @@
 ---
 name: Data Center
 slug: dc
-description: "A top-level location type representing a data center facility. This is the highest level of the location hierarchy and can contain other location types such as levels and sections."
+description: "A top-level location type representing a data center facility. This is the highest level of the location hierarchy. It can contain other location types such as levels and sections, and can hold racks and devices itself."
 nestable: true
-content_types: []
+content_types:
+  - rack
+  - device

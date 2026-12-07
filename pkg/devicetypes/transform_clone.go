@@ -199,43 +199,57 @@ func cloneAny(value any) any {
 	return cloneDynamicValue(reflect.ValueOf(value)).Interface()
 }
 
+// cloneDynamicValue returns a copy of a value that shares no memory with
+// it, whatever the value holds.
 func cloneDynamicValue(value reflect.Value) reflect.Value {
 	switch value.Kind() {
-	case reflect.Interface:
+	case reflect.Struct:
+		return cloneStructValue(value)
+	case reflect.Interface, reflect.Map, reflect.Slice, reflect.Pointer:
 		if value.IsNil() {
 			return reflect.Zero(value.Type())
 		}
-		clone := cloneDynamicValue(value.Elem())
+		return cloneReference(value)
+	}
+	return value
+}
+
+// cloneReference clones a value that refers to others and is not nil: what
+// an interface holds, the entries of a map, the elements of a slice, and
+// what a pointer points at.
+func cloneReference(value reflect.Value) reflect.Value {
+	switch value.Kind() {
+	case reflect.Interface:
 		wrapped := reflect.New(value.Type()).Elem()
-		wrapped.Set(clone)
+		wrapped.Set(cloneDynamicValue(value.Elem()))
 		return wrapped
 	case reflect.Map:
-		if value.IsNil() {
-			return reflect.Zero(value.Type())
-		}
 		clone := reflect.MakeMapWithSize(value.Type(), value.Len())
-		iterator := value.MapRange()
-		for iterator.Next() {
+		for iterator := value.MapRange(); iterator.Next(); {
 			clone.SetMapIndex(iterator.Key(), cloneDynamicValue(iterator.Value()))
 		}
 		return clone
 	case reflect.Slice:
-		if value.IsNil() {
-			return reflect.Zero(value.Type())
-		}
 		clone := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-		for index := 0; index < value.Len(); index++ {
+		for index := range value.Len() {
 			clone.Index(index).Set(cloneDynamicValue(value.Index(index)))
 		}
 		return clone
-	case reflect.Pointer:
-		if value.IsNil() {
-			return reflect.Zero(value.Type())
-		}
-		clone := reflect.New(value.Type().Elem())
-		clone.Elem().Set(cloneDynamicValue(value.Elem()))
-		return clone
-	default:
-		return value
 	}
+	clone := reflect.New(value.Type().Elem())
+	clone.Elem().Set(cloneDynamicValue(value.Elem()))
+	return clone
+}
+
+// cloneStructValue clones a struct field by field. Unexported fields cannot
+// be set, so they keep the plain copy.
+func cloneStructValue(value reflect.Value) reflect.Value {
+	clone := reflect.New(value.Type()).Elem()
+	clone.Set(value)
+	for index := range value.NumField() {
+		if field := clone.Field(index); field.CanSet() {
+			field.Set(cloneDynamicValue(value.Field(index)))
+		}
+	}
+	return clone
 }

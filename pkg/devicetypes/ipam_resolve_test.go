@@ -161,6 +161,50 @@ func TestResolveIPAddressReference(t *testing.T) {
 	}
 }
 
+// TestQualifyReferenceIsReadBackByTheSplits verifies a reference written
+// for a prefix, an address or a VRF is bare inside the namespace it is
+// written from and qualified outside it, and that the split of its kind
+// reads back the namespace and the value it was written with.
+//
+// Why it matters: a sheet and a change report name an object with this
+// function and find it again with the splits. A reference that read back
+// into another namespace would point a row at the wrong object without an
+// error, since the same CIDR and host exist in both.
+// Inputs: a CIDR, an address with and without its mask and a VRF name, each
+// written from the default namespace and from tenant-a, to an object in the
+// default namespace, in tenant-a and in a namespace whose name has a slash.
+// Outputs: the bare value when the two namespaces are one, with an unset
+// namespace read as the default; "namespace/value" otherwise; and the same
+// namespace and value from the split.
+// Data choice: a CIDR and a masked address have a slash of their own, and
+// "site/a" has one in the namespace, which are the cases a split at the
+// first or the last slash gets wrong. The default namespace written from
+// tenant-a is the one reference that must be qualified with "Global".
+func TestQualifyReferenceIsReadBackByTheSplits(t *testing.T) {
+	// Arrange.
+	splits := map[string]func(namespace, ref string) (string, string){
+		"10.0.0.0/24": SplitPrefixReference, "10.0.0.5/24": SplitIPAddressReference, "10.0.0.5": SplitIPAddressReference, "blue": SplitVRFReference,
+	}
+	cases := []struct{ from, namespace, wantPrefix string }{
+		{"", "", ""}, {"", "Global", ""}, {"Global", "tenant-a", "tenant-a/"}, {"", "site/a", "site/a/"},
+		{"tenant-a", "tenant-a", ""}, {"tenant-a", "", "Global/"}, {"tenant-a", "site/a", "site/a/"},
+	}
+
+	// Act and assert.
+	for value, split := range splits {
+		for _, tc := range cases {
+			ref := QualifyReference(tc.from, tc.namespace, value)
+			if want := tc.wantPrefix + value; ref != want {
+				t.Errorf("QualifyReference(%q, %q, %q) = %q, want %q", tc.from, tc.namespace, value, ref, want)
+			}
+			namespace, got := split(tc.from, ref)
+			if NamespaceOrDefault(namespace) != NamespaceOrDefault(tc.namespace) || got != value {
+				t.Errorf("split of %q from %q = %q and %q, want %q and %q", ref, tc.from, namespace, got, NamespaceOrDefault(tc.namespace), value)
+			}
+		}
+	}
+}
+
 // TestRemovePrefixWithAddressesRemovesWhatARootHolds verifies the cascade
 // removes the addresses a root prefix holds, where RemovePrefix refuses with
 // a recognisable error.

@@ -48,6 +48,10 @@ Metadata definitions are stored in the inventory's metadata catalog. Items
 refer to them by name or key, and an export creates the corresponding
 objects in Nautobot.
 
+A role, a status or a tag is registered for the content types it names, or
+for every kind of object when a new one names none. Naming one the catalog
+already holds adds those content types to it.
+
 Use a subcommand to create a specific metadata type:
   cani alpha add metadata role <name>
   cani alpha add metadata status <name>
@@ -109,15 +113,19 @@ func addMetadataRole(cmd *cli.Command, args []string) error {
 	return saveMetadata(cmd, "roles", entry)
 }
 
+// addMetadataStatus registers a status in the catalog. A builtin status is
+// stored under its canonical name, so that its colour and description can
+// be set; any other name is a status of the site's own, which `add` and
+// `update` then accept and an import no longer takes for a misspelling.
 func addMetadataStatus(cmd *cli.Command, args []string) error {
 	if err := rejectItemFlags(cmd); err != nil {
 		return err
 	}
-	normalized, err := devicetypes.ValidateUserStatus(args[0])
-	if err != nil {
-		return err
+	name := strings.TrimSpace(args[0])
+	if name == "" {
+		return fmt.Errorf("a status needs a name")
 	}
-	entry := buildEntry(cmd, string(normalized))
+	entry := buildEntry(cmd, devicetypes.NormalizeStatus(name))
 	return saveMetadata(cmd, "statuses", entry)
 }
 
@@ -140,6 +148,10 @@ func buildEntry(cmd *cli.Command, name string) devicetypes.MetadataEntry {
 	}
 }
 
+// saveMetadata registers the entry in the catalog and saves the inventory.
+// A name the catalog already holds gains the content types the command
+// names (devicetypes.Inventory.RegisterMetadata), which is how a role or a
+// status is given to another kind of object.
 func saveMetadata(cmd *cli.Command, kind string, entry devicetypes.MetadataEntry) error {
 	if err := store.Setup(cmd); err != nil {
 		return fmt.Errorf("failed to set device store: %w", err)
@@ -148,13 +160,18 @@ func saveMetadata(cmd *cli.Command, kind string, entry devicetypes.MetadataEntry
 	if err != nil {
 		return fmt.Errorf("failed to load inventory: %w", err)
 	}
-	if err := inventory.AddMetadata(kind, entry); err != nil {
+	outcome, err := inventory.RegisterMetadata(kind, entry)
+	if err != nil {
+		return err
+	}
+	registered, err := registration(kind, entry, outcome, registeredFor(inventory.ListMetadata(kind), entry.Name))
+	if err != nil {
 		return err
 	}
 	if err := datastores.Datastore.Save(inventory); err != nil {
 		return fmt.Errorf("failed to save inventory: %w", err)
 	}
-	log.Printf("Added %s %q to inventory", singularKind(kind), entry.Name)
+	log.Print(registered)
 	return nil
 }
 
