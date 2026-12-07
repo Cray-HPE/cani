@@ -136,7 +136,7 @@ func buildSupplemental(inv *devicetypes.Inventory, dev *devicetypes.CaniDeviceTy
 	// Interfaces
 	totalIntf := len(dev.Interfaces)
 	if totalIntf > 0 {
-		connected := countConnectedInterfaces(dev)
+		connected := countConnectedInterfaces(inv, dev)
 		parts = append(parts, fmt.Sprintf("(%d/%dI)", connected, totalIntf))
 	}
 
@@ -183,13 +183,13 @@ func countDeviceModules(inv *devicetypes.Inventory, deviceID uuid.UUID, totalBay
 }
 
 // countConnectedInterfaces returns the number of interfaces with a connected cable.
-func countConnectedInterfaces(dev *devicetypes.CaniDeviceType) int {
+func countConnectedInterfaces(inv *devicetypes.Inventory, dev *devicetypes.CaniDeviceType) int {
 	if dev == nil {
 		return 0
 	}
-	count := 0
+	count, cabled := 0, cabledInterfaces(inv)
 	for _, iface := range dev.Interfaces {
-		if iface.ConnectedCable != nil {
+		if cabled[iface.ID] {
 			count++
 		}
 	}

@@ -80,10 +80,11 @@ func PrintInterfaceTable(ifaces []*devicetypes.CaniInterface, inv *devicetypes.I
 
 	fmt.Println(header)
 	fmt.Println(sep)
+	cabled := cabledInterfaces(inv)
 	for _, iface := range ifaces {
 		devName := ResolveDeviceName(iface.DeviceID, inv)
 		connected := "-"
-		if iface.ConnectedCable != nil {
+		if cabled[iface.ID] {
 			connected = "yes"
 		}
 		mac := iface.MacAddress

@@ -2,6 +2,10 @@
 
 Devices imported from external sources (such as Redfish BMC data) may not have a recognized device-type slug. The `classify` command matches unclassified devices against the device-types library.
 
+A device is offered when it has no device-type slug. It may have no model at all, or keep a model that the library does not know: the description of a bill of materials line, or a model name from another system. The name, model, hardware type, manufacturer and role of the device rank the candidates.
+
+The device takes the slug, ports, bays and height of the type it is given, and keeps the values it already has, its model among them.
+
 ## Auto-Classify
 
 ```shell
@@ -9,7 +13,7 @@ Devices imported from external sources (such as Redfish BMC data) may not have a
 cani alpha classify --auto
 ```
 
-Auto-classification uses manufacturer and model information from the imported data to find the best match in the device-types library.
+Auto-classification uses manufacturer and model information from the imported data to find the best match in the device-types library. A device whose best match scores below `--auto-score` (90 by default) is presented interactively instead.
 
 ## Interactive Classification
 
@@ -18,6 +22,9 @@ Without the `--auto` flag, each unclassified device is presented interactively w
 ```shell
 # Walk through each unclassified device
 cani alpha classify
+
+# Walk through the devices whose name matches a pattern
+cani alpha classify --filter "gpu.*"
 ```
 
 ## Typical Workflow
@@ -42,6 +49,8 @@ See [Device Type Data Model](../devicetypes/devicetype.md) for details on the de
 By default, `cani` runs in **strict mode** (`--strict=true`). In strict mode, every device must have a resolved device-type slug before export. Unclassified devices will cause the export to fail.
 
 This ensures inventory data is always complete and portable across providers.
+
+> The warning an import prints names only a device with neither a slug nor a model. `classify` also offers a device that has a model and no slug.
 
 ### Bypassing Strict Mode
 

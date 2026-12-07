@@ -241,3 +241,54 @@ func TestPrintIPAddressTableShowsTheParentNamespace(t *testing.T) {
 	}, "\n")
 	assertExactOutput(t, output, want)
 }
+
+func TestPrintInterfaceTableMarksCabledInterfaces(t *testing.T) {
+	// Arrange.
+	inventory := sampleRackInventory()
+	uncabled := &devicetypes.CaniInterface{
+		ID:            uuid.New(),
+		Name:          "eth1",
+		InterfaceType: devicetypes.InterfacesElemTypeA1000BaseT,
+		DeviceID:      sampleNodeAID,
+	}
+	interfaces := []*devicetypes.CaniInterface{
+		inventory.Interfaces[sampleSwitchIfaceID],
+		inventory.Interfaces[sampleNodeAIfaceID],
+		uncabled,
+	}
+
+	// Act.
+	output := captureStdout(t, func() {
+		PrintInterfaceTable(interfaces, inventory)
+	})
+
+	// Assert.
+	widths := []int{ColName, ColType, ColRole, ColDevice, ColLabel, ColMac, ColConnected}
+	rule := func(width int) string { return strings.Repeat("-", width) }
+	want := strings.Join([]string{
+		tableRow([]string{"NAME", "TYPE", "ROLE", "DEVICE", "LABEL", "MAC", "CONNECTED"}, widths),
+		tableRow([]string{rule(ColName), rule(ColType), rule(ColRole), rule(ColDevice), rule(ColLabel), rule(ColMac), rule(ColConnected)}, widths),
+		tableRow([]string{"1/1/1", "1000base-t", "", "Leaf-1", "", "-", "yes"}, widths),
+		tableRow([]string{"eth0", "1000base-t", "", "Node-A", "", "-", "yes"}, widths),
+		tableRow([]string{"eth1", "1000base-t", "", "Node-A", "", "-", "-"}, widths),
+		"",
+		"Total: 3 interface(s)",
+		"",
+	}, "\n")
+	assertExactOutput(t, output, want)
+}
+
+func TestCountConnectedInterfacesFollowsTheCables(t *testing.T) {
+	// Arrange.
+	inventory := sampleRackInventory()
+
+	// Act.
+	cabled := countConnectedInterfaces(inventory, inventory.Devices[sampleNodeAID])
+	bare := countConnectedInterfaces(inventory, inventory.Devices[sampleNodeBID])
+	missing := countConnectedInterfaces(inventory, nil)
+
+	// Assert.
+	if cabled != 1 || bare != 0 || missing != 0 {
+		t.Errorf("connected interfaces = %d for Node-A, %d for Node-B, %d for no device; want 1, 0, 0", cabled, bare, missing)
+	}
+}

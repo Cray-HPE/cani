@@ -214,6 +214,25 @@ func TestRenderTreeColorEmitsAnsiCodes(t *testing.T) {
 	assertExactOutput(t, output.String(), want)
 }
 
+func TestRackToTreeNodeFillsUnitsUpFromTheRackPosition(t *testing.T) {
+	inventory := sampleRackInventory()
+
+	node := RackToTreeNode(inventory.Racks[sampleRackID], inventory, TreeFilter{NoColor: true, EmptyUs: true})
+
+	rows := make([]string, 0, len(node.Children))
+	for _, child := range node.Children {
+		rows = append(rows, strings.TrimSpace(child.Label+" "+child.Detail))
+	}
+	want := strings.Join([]string{
+		"● (device) U6 Leaf-1 | Aruba 8325",
+		"● (device) U5 (empty)",
+		"● (device) U4 Node-B | HPE DL360",
+		"● (device) U3 (empty)",
+		"● (device) U1-U2 Node-A | HPE DL360",
+	}, "\n")
+	assertExactOutput(t, strings.Join(rows, "\n"), want)
+}
+
 // TestBuildModuleTreeGroupsByPlacement verifies the module tree places an
 // installed module under its parent device with its bay, a spare under the
 // location that stores it tagged "spare", and a module with neither

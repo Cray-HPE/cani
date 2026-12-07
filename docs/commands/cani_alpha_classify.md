@@ -4,8 +4,11 @@ Classify unclassified devices in the inventory
 
 ### Synopsis
 
-Scan the local inventory for devices that have no device type slug or
-model and interactively assign a type from the hardware library.
+Scan the local inventory for devices that have no type from the hardware
+library, which is every device with no device type slug, and interactively
+assign one. Such a device has no model, or keeps a model the library does
+not know: a free-text label from a sheet or a bill of materials. Its name,
+model, hardware type, manufacturer and role rank the suggested types.
 
 Examples:
   # Interactively classify all unclassified devices
