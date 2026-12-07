@@ -25,7 +25,12 @@
  */
 package devicetypes
 
-import "github.com/google/uuid"
+import (
+	"slices"
+	"sort"
+
+	"github.com/google/uuid"
+)
 
 // MergeRacks merges incoming racks by UUID, source identity, or name.
 func (inv *Inventory) MergeRacks(incoming map[uuid.UUID]*CaniRackType) map[uuid.UUID]uuid.UUID {
@@ -94,16 +99,22 @@ func mergeRackProperties(existing, incoming *CaniRackType) {
 	}
 	mergeSet(&existing.Comments, incoming.Comments)
 	mergeSet(&existing.AssetTag, incoming.AssetTag)
+	mergeSet(&existing.FacilityId, incoming.FacilityId)
 	existing.ObjectMeta.Merge(incoming.ObjectMeta)
 }
 
-// MergeLocations merges incoming locations by UUID, source identity, or name.
+// MergeLocations merges incoming locations by UUID, source identity, or name
+// under the same parent: Nautobot scopes location names to their parent, so
+// two sections both called ROW1 on different levels are different places.
+// Incoming locations are visited parents first, so a child's Parent has
+// already been remapped when it is compared.
 func (inv *Inventory) MergeLocations(incoming map[uuid.UUID]*CaniLocationType) map[uuid.UUID]uuid.UUID {
 	remap := make(map[uuid.UUID]uuid.UUID)
 	if inv.Locations == nil {
 		inv.Locations = make(map[uuid.UUID]*CaniLocationType)
 	}
-	for incomingID, location := range incoming {
+	for _, incomingID := range parentsFirst(incoming) {
+		location := incoming[incomingID]
 		if location == nil || location.Name == "" {
 			continue
 		}
@@ -111,22 +122,59 @@ func (inv *Inventory) MergeLocations(incoming map[uuid.UUID]*CaniLocationType) m
 			mergeLocationProperties(existing, location)
 			continue
 		}
-		matched := false
-		for existingID, existing := range inv.Locations {
-			if existing != nil && (sharedExternalID(existing.ExternalIDs, location.ExternalIDs) ||
-				(!conflictingExternalID(existing.ExternalIDs, location.ExternalIDs) && existing.Name == location.Name)) {
-				location.ID = existingID
-				mergeLocationProperties(existing, location)
-				remap[incomingID] = existingID
-				matched = true
-				break
-			}
-		}
-		if !matched {
+		existingID := inv.matchLocation(location, remapUUID(location.Parent, remap))
+		if existingID == uuid.Nil {
 			inv.Locations[incomingID] = location
+			continue
 		}
+		location.ID = existingID
+		mergeLocationProperties(inv.Locations[existingID], location)
+		remap[incomingID] = existingID
 	}
 	return remap
+}
+
+// matchLocation finds the existing location an incoming one stands for: a
+// shared source identity, or the same name under the same parent without a
+// conflicting source identity.
+func (inv *Inventory) matchLocation(location *CaniLocationType, parent uuid.UUID) uuid.UUID {
+	for existingID, existing := range inv.Locations {
+		if existing == nil {
+			continue
+		}
+		if sharedExternalID(existing.ExternalIDs, location.ExternalIDs) {
+			return existingID
+		}
+		if !conflictingExternalID(existing.ExternalIDs, location.ExternalIDs) &&
+			existing.Name == location.Name && existing.Parent == parent {
+			return existingID
+		}
+	}
+	return uuid.Nil
+}
+
+// parentsFirst orders incoming location IDs by depth within the incoming set,
+// ties broken by ID, so the order is deterministic and parents lead.
+func parentsFirst(incoming map[uuid.UUID]*CaniLocationType) []uuid.UUID {
+	depth := func(id uuid.UUID) int {
+		d := 0
+		for loc := incoming[id]; loc != nil && d < len(incoming); loc = incoming[loc.Parent] {
+			d++
+		}
+		return d
+	}
+	ids := make([]uuid.UUID, 0, len(incoming))
+	for id := range incoming {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool {
+		di, dj := depth(ids[i]), depth(ids[j])
+		if di != dj {
+			return di < dj
+		}
+		return ids[i].String() < ids[j].String()
+	})
+	return ids
 }
 
 func mergeLocationProperties(existing, incoming *CaniLocationType) {
@@ -138,6 +186,9 @@ func mergeLocationProperties(existing, incoming *CaniLocationType) {
 	}
 	if incoming.Facility != "" {
 		existing.Facility = incoming.Facility
+	}
+	if len(incoming.ContentTypes) > 0 {
+		existing.ContentTypes = slices.Clone(incoming.ContentTypes)
 	}
 	mergeSet(&existing.Comments, incoming.Comments)
 	existing.ObjectMeta.Merge(incoming.ObjectMeta)

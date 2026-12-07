@@ -134,7 +134,7 @@ func applyLocationFlags(cmd *cli.Command, loc *devicetypes.CaniLocationType) {
 	if cmd.Flags().Changed(flagContentTypes) {
 		raw, _ := cmd.Flags().GetString(flagContentTypes)
 		if raw != "" {
-			loc.ContentTypes = strings.Split(raw, ",")
+			loc.ContentTypes = devicetypes.QualifyContentTypes(strings.Split(raw, ","))
 		}
 	}
 }

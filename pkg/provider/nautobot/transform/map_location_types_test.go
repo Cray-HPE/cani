@@ -26,7 +26,10 @@
 package transform
 
 import (
+	"reflect"
 	"testing"
+
+	"github.com/Cray-HPE/cani/pkg/devicetypes"
 
 	openapi_types "github.com/Cray-HPE/cani/internal/openapi/types"
 	nautobotapi "github.com/Cray-HPE/cani/pkg/nautobot"
@@ -79,5 +82,64 @@ func TestBuildLocationTypeKeyMapKeysByNautobotID(t *testing.T) {
 
 	if len(keys) != 2 || keys[uuid.UUID(dcID)] != "dc" || keys[uuid.UUID(levelID)] != "level" {
 		t.Fatalf("keys = %v, want dc and level keyed by their IDs", keys)
+	}
+}
+
+// TestRecordLocationContents_TakesWhatTheNautobotTypeHolds verifies an
+// imported location records the content types of its Nautobot location
+// type, unless the type holds the hardware cani's definition of it holds.
+//
+// Why it matters: the inventory refuses hardware at a location that does
+// not hold it. Nautobot decides that per location type, and its types need
+// not agree with cani's library: without the type's own list an import
+// would refuse a spare that Nautobot stores at a data center. A type that
+// agrees with the library records nothing, so that a list the inventory
+// keeps for one of its locations is not overwritten by every import.
+// Inputs: a "Data Center" type that also holds modules, a "Level" type that
+// holds what the library's level holds plus VLANs, and a "Region" type the
+// library does not define that holds VLANs only; one location of each.
+// Outputs: the data center and the region record their type's list,
+// sorted; the level records nothing.
+// Data choice: the level lists an IPAM type besides its hardware, which
+// must not count as a difference from the library.
+func TestRecordLocationContents_TakesWhatTheNautobotTypeHolds(t *testing.T) {
+	// Arrange.
+	types := map[string][]string{
+		"Data Center": {"dcim.rack", "dcim.module", "dcim.device"},
+		"Level":       {"ipam.vlan", "dcim.device", "dcim.rack"},
+		"Region":      {"ipam.vlan"},
+	}
+	want := map[string][]string{
+		"Data Center": {"dcim.device", "dcim.module", "dcim.rack"},
+		"Level":       nil,
+		"Region":      {"ipam.vlan"},
+	}
+	var rawTypes []nautobotapi.LocationType
+	var rawLocations []nautobotapi.Location
+	for name, contentTypes := range types {
+		typeID, locationID := openapi_types.UUID(uuid.New()), openapi_types.UUID(uuid.New())
+		rawTypes = append(rawTypes, nautobotapi.LocationType{Id: &typeID, Name: name, ContentTypes: &contentTypes})
+		location := nautobotapi.Location{Id: &locationID, Name: name}
+		setNBRef(&location.LocationType, uuid.UUID(typeID))
+		rawLocations = append(rawLocations, location)
+	}
+	locations, nbToCani := MapLocations(rawLocations, nil, BuildLocationTypeKeyMap(rawTypes))
+
+	// Act.
+	recordLocationContents(locations, rawLocations, nbToCani, BuildLocationTypeContents(rawTypes))
+
+	// Assert.
+	for _, location := range locations {
+		if got := location.ContentTypes; !reflect.DeepEqual(got, want[location.Name]) {
+			t.Errorf("%s records %v, want %v", location.Name, got, want[location.Name])
+		}
+	}
+	held := map[string]error{}
+	for _, location := range locations {
+		held[location.Name] = location.Accepts(devicetypes.HoldsModule)
+	}
+	if held["Data Center"] != nil || held["Level"] == nil || held["Region"] == nil {
+		t.Errorf("modules held: data center %v, level %v, region %v; want held by the data center only",
+			held["Data Center"], held["Level"], held["Region"])
 	}
 }

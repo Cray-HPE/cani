@@ -72,6 +72,7 @@ func updateModule(cmd *cli.Command, args []string) error {
 
 	mod := inventory.Modules[id]
 	bayBefore := mod.ModuleBayName
+	labels := guardLabels(&mod.ObjectMeta)
 
 	if cmd.Flags().Changed("name") {
 		mod.Name, _ = cmd.Flags().GetString("name")
@@ -95,6 +96,9 @@ func updateModule(cmd *cli.Command, args []string) error {
 	if err := applySetToModule(cmd, mod); err != nil {
 		return err
 	}
+	if err := labels.check(inventory, devicetypes.ContentTypeModule, &mod.ObjectMeta); err != nil {
+		return err
+	}
 	if mod.ModuleBayName != bayBefore {
 		if mod.ModuleBayName, err = inventory.ResolveModuleBayName(mod.ParentDevice, mod.ModuleBayName); err != nil {
 			return err
@@ -104,12 +108,8 @@ func updateModule(cmd *cli.Command, args []string) error {
 
 	// Rebuild relationships so a bay the update made contested is refused
 	// rather than persisted.
-	if result := inventory.VerifyParentChildRelationships(); result.HasErrors() {
-		return fmt.Errorf("relationship errors: %v", result.Errors)
-	}
-
-	if err := datastores.Datastore.Save(inventory); err != nil {
-		return fmt.Errorf("failed to save inventory: %w", err)
+	if err := commitUpdate(inventory); err != nil {
+		return err
 	}
 
 	log.Printf("Updated module %s (%s)", id, mod.Label())

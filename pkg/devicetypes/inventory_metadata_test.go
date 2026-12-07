@@ -30,26 +30,26 @@ import (
 	"testing"
 )
 
-// TestAddMetadataEachKind verifies AddMetadata appends an entry to the correct
-// catalog slice for each supported kind and lazily allocates the metadata
-// container.
+// TestRegisterMetadataEachKind verifies RegisterMetadata appends an entry to
+// the correct catalog slice for each kind and lazily allocates the catalog.
 //
-// Why it matters: the metadata catalog backs role/status/tag definitions that
-// inventory items reference, so each kind must land in its own slice and a nil
-// Metadata pointer must be initialized rather than panicking.
+// Why it matters: the role, status, and tag catalogs are distinct lists;
+// routing an entry to the wrong kind would corrupt the catalog shown by "cani
+// show metadata".
 // Inputs: a fresh inventory and one entry added for "roles", "statuses", and
-// "tags". Outputs: nil errors and each ListMetadata(kind) returning the entry.
+// "tags". Outputs: the outcome MetadataAdded and each ListMetadata(kind)
+// returning the entry.
 // Data choice: a distinct entry name per kind proves the switch routes to the
 // right slice instead of writing them all to one.
-func TestAddMetadataEachKind(t *testing.T) {
+func TestRegisterMetadataEachKind(t *testing.T) {
 	inv := NewInventory()
 	inv.Metadata = nil // force lazy allocation path
 
 	kinds := []string{"roles", "statuses", "tags"}
 	for _, kind := range kinds {
 		entry := MetadataEntry{Name: kind + "-entry", Color: "ff0000"}
-		if err := inv.AddMetadata(kind, entry); err != nil {
-			t.Fatalf("AddMetadata(%q) unexpected error: %v", kind, err)
+		if outcome, err := inv.RegisterMetadata(kind, entry); err != nil || outcome != MetadataAdded {
+			t.Fatalf("RegisterMetadata(%q) = %v, %v; want MetadataAdded", kind, outcome, err)
 		}
 		got := inv.ListMetadata(kind)
 		if len(got) != 1 || got[0].Name != kind+"-entry" {
@@ -58,36 +58,18 @@ func TestAddMetadataEachKind(t *testing.T) {
 	}
 }
 
-// TestAddMetadataDuplicate verifies AddMetadata rejects a second entry with a
-// name that already exists for the same kind.
-//
-// Why it matters: catalog names are identifiers, so duplicates must be refused
-// to keep references unambiguous.
-// Inputs: two "roles" entries both named "leader". Outputs: nil error on the
-// first add and a non-nil error on the second.
-// Data choice: identical names with the same kind isolate the uniqueness check
-// from the kind-routing logic.
-func TestAddMetadataDuplicate(t *testing.T) {
-	inv := NewInventory()
-	if err := inv.AddMetadata("roles", MetadataEntry{Name: "leader"}); err != nil {
-		t.Fatalf("first AddMetadata() error: %v", err)
-	}
-	if err := inv.AddMetadata("roles", MetadataEntry{Name: "leader"}); err == nil {
-		t.Error("AddMetadata(duplicate name) should return an error")
-	}
-}
-
-// TestAddMetadataUnknownKind verifies AddMetadata rejects an unrecognized kind.
+// TestRegisterMetadataUnknownKind verifies RegisterMetadata rejects an
+// unrecognized kind.
 //
 // Why it matters: only roles, statuses, and tags are valid catalogs, so an
 // unknown kind must error rather than silently dropping the entry.
 // Inputs: an entry added under kind "widgets". Outputs: a non-nil error.
 // Data choice: "widgets" is clearly outside the supported set, exercising the
 // default branch of the switch.
-func TestAddMetadataUnknownKind(t *testing.T) {
+func TestRegisterMetadataUnknownKind(t *testing.T) {
 	inv := NewInventory()
-	if err := inv.AddMetadata("widgets", MetadataEntry{Name: "x"}); err == nil {
-		t.Error("AddMetadata(unknown kind) should return an error")
+	if _, err := inv.RegisterMetadata("widgets", MetadataEntry{Name: "x"}); err == nil {
+		t.Error("RegisterMetadata(unknown kind) should return an error")
 	}
 }
 

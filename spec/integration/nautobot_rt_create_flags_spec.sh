@@ -66,11 +66,13 @@ Describe 'INTEGRATION: Nautobot export create_* options'
 
   # a. prepare_row KEY NEED: empty Nautobot, fresh fixture, KEY off in the
   # config, and a device that needs a status, role or module type Nautobot
-  # does not have.
+  # does not have. The status is registered in the inventory's catalog first:
+  # update takes a status that is builtin or registered, as add does.
   prepare_row() {
     rt_begin && rt_reset && rt_build_inventory && rt_write_config "create_$1=false" &&
     case "$2" in
-      status) rt_cani update device rt-node-2 --status cani-rt-status ;;
+      status) rt_cani add metadata status cani-rt-status --content-types dcim.device &&
+              rt_cani update device rt-node-2 --status cani-rt-status ;;
       role)   rt_cani update device rt-node-2 --role cani-rt-role ;;
       module) rt_cani add module hpe-1600w-flex-slot-platinum-hot-plug-psu \
                 --device rt-node-2 --bay PSU1 --name rt-psu-1 ;;

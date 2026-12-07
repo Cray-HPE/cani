@@ -61,7 +61,7 @@ func NewLocationFromSlug(slug string) (*CaniLocationType, error) {
 		LocationType: lt.Slug,
 		ObjectMeta:   ObjectMeta{Status: string(StatusActive)},
 		Nestable:     lt.Nestable,
-		ContentTypes: lt.ContentTypes,
+		ContentTypes: QualifyContentTypes(lt.ContentTypes),
 		Description:  lt.Description,
 		Source:       lt.Source,
 	}

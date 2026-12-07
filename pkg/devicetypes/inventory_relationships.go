@@ -699,7 +699,7 @@ func (inv *Inventory) detectCircularLocationRefs() *RelationshipResult {
 		if loc == nil {
 			continue
 		}
-		if inv.hasLocationCycle(id) {
+		if inv.HasLocationCycle(id) {
 			res.Errors = append(res.Errors,
 				fmt.Errorf("location %q (%s): circular parent reference detected",
 					loc.Name, id))
@@ -708,9 +708,9 @@ func (inv *Inventory) detectCircularLocationRefs() *RelationshipResult {
 	return res
 }
 
-// hasLocationCycle returns true if following Parent pointers from id
+// HasLocationCycle returns true if following Parent pointers from id
 // leads back to id.
-func (inv *Inventory) hasLocationCycle(id uuid.UUID) bool {
+func (inv *Inventory) HasLocationCycle(id uuid.UUID) bool {
 	visited := map[uuid.UUID]bool{}
 	cur := id
 	for {
@@ -733,7 +733,7 @@ func (inv *Inventory) detectCircularDeviceRefs() *RelationshipResult {
 		if device == nil {
 			continue
 		}
-		if inv.hasDeviceCycle(id) {
+		if inv.HasDeviceCycle(id) {
 			res.Errors = append(res.Errors,
 				fmt.Errorf("device %q (%s): circular parent reference detected",
 					device.Name, id))
@@ -742,9 +742,9 @@ func (inv *Inventory) detectCircularDeviceRefs() *RelationshipResult {
 	return res
 }
 
-// hasDeviceCycle returns true if following device Parent pointers from
+// HasDeviceCycle returns true if following device Parent pointers from
 // id leads back to id (only follows device→device links).
-func (inv *Inventory) hasDeviceCycle(id uuid.UUID) bool {
+func (inv *Inventory) HasDeviceCycle(id uuid.UUID) bool {
 	visited := map[uuid.UUID]bool{}
 	cur := id
 	for {

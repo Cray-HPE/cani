@@ -73,4 +73,39 @@ PY
     End
   End
 
+  # ── --location ──────────────────────────────────────────────────
+  # A location holds what its own content types list, and otherwise what its
+  # type holds. The rule is the one the sheet import and the Nautobot export
+  # apply, whichever way the content types are spelled.
+
+  Describe '--location'
+    Before 'setup_crud_env'
+    After 'teardown_test_env'
+
+    add_location() {
+      bin/cani alpha add location "$@" --config "$CANI_CONF" >/dev/null 2>&1
+    }
+
+    It 'places a rack where the content types list racks'
+      add_location section --name row-a --content-types dcim.rack,dcim.device
+      When call bin/cani alpha add rack hpe-48u-800mmx1200mm-g2-enterprise-shock-rack --name rack-a --location row-a --config "$CANI_CONF"
+      The status should equal 0
+      The stderr should include 'Added rack'
+    End
+
+    It 'places a rack in a level, which holds racks and devices'
+      add_location level --name hall-a
+      When call bin/cani alpha add rack hpe-48u-800mmx1200mm-g2-enterprise-shock-rack --name rack-a --location hall-a --config "$CANI_CONF"
+      The status should equal 0
+      The stderr should include 'Added rack'
+    End
+
+    It 'refuses a rack where the content types list none'
+      add_location section --name store --content-types module
+      When call bin/cani alpha add rack hpe-48u-800mmx1200mm-g2-enterprise-shock-rack --name rack-a --location store --config "$CANI_CONF"
+      The status should equal 1
+      The stderr should include 'location "store" (section) does not hold racks: its content types allow modules only'
+    End
+  End
+
 End

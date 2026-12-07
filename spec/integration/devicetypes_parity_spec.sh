@@ -256,7 +256,7 @@ Describe 'INTEGRATION: devicetypes ShellSpec parity'
   It 'loads local type directories and constructs each inventory kind'
     When call local_type_library_summary
     The status should equal 0
-    The output should include 'location=LocalRoom|local-room|True|rack,device,module'
+    The output should include 'location=LocalRoom|local-room|True|dcim.rack,dcim.device,dcim.module'
     The output should include 'rack=LocalRack|local-audit-rack|LOCAL-RACK-PN|18|LocalRoom'
     The output should include 'device=LocalNode|local-audit-node|LOCAL-NODE-PN|Local Audit Node|LocalRack|Active|mgmt0'
     The output should include 'module=LocalModule|local-audit-nic|LOCAL-MOD-PN|LocalNode|Active'

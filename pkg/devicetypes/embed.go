@@ -96,6 +96,7 @@ func loadEmbeddedDeviceTypes() error {
 			}
 			dt.Source = sourceBuiltin
 			RegisterDeviceType(dt)
+			builtinDefinitionFiles[dt.Slug] = path
 		})
 		return nil
 	})

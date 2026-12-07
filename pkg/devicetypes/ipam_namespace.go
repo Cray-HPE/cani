@@ -99,10 +99,11 @@ type vrfKey struct {
 	Name      string
 }
 
-// canonicalCIDR normalizes a CIDR to its network form ("10.0.0.5/24" becomes
+// CanonicalCIDR normalizes a CIDR to its network form ("10.0.0.5/24" becomes
 // "10.0.0.0/24") so equivalent spellings share one key. Unparseable input is
-// returned trimmed so it still participates in exact-match comparisons.
-func canonicalCIDR(cidr string) string {
+// returned trimmed so it still participates in exact-match comparisons. With
+// its namespace, the result is the natural key of a prefix.
+func CanonicalCIDR(cidr string) string {
 	_, network, err := net.ParseCIDR(strings.TrimSpace(cidr))
 	if err != nil {
 		return strings.TrimSpace(cidr)
@@ -110,8 +111,9 @@ func canonicalCIDR(cidr string) string {
 	return network.String()
 }
 
-// canonicalHost normalizes an address or CIDR to its bare host form.
-func canonicalHost(address string) string {
+// CanonicalHost normalizes an address or CIDR to its bare host form. With its
+// namespace, the result is the natural key of an address, whatever its mask.
+func CanonicalHost(address string) string {
 	host := strings.TrimSpace(address)
 	if idx := strings.IndexByte(host, '/'); idx >= 0 {
 		host = host[:idx]
@@ -123,7 +125,7 @@ func canonicalHost(address string) string {
 }
 
 func prefixNaturalKey(p *CaniPrefix) prefixKey {
-	return prefixKey{Namespace: p.EffectiveNamespace(), CIDR: canonicalCIDR(p.Prefix)}
+	return prefixKey{Namespace: p.EffectiveNamespace(), CIDR: CanonicalCIDR(p.Prefix)}
 }
 
 func ipAddressNaturalKey(addr *CaniIPAddress, namespace string) ipAddressKey {
@@ -131,7 +133,7 @@ func ipAddressNaturalKey(addr *CaniIPAddress, namespace string) ipAddressKey {
 	if host == "" {
 		host = addr.Address
 	}
-	return ipAddressKey{Namespace: NamespaceOrDefault(namespace), Host: canonicalHost(host)}
+	return ipAddressKey{Namespace: NamespaceOrDefault(namespace), Host: CanonicalHost(host)}
 }
 
 func vrfNaturalKey(v *CaniVRF) vrfKey {

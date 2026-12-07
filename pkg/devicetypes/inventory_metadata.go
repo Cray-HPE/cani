@@ -25,7 +25,10 @@
  */
 package devicetypes
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // MetadataEntry represents a role, status, or tag definition stored
 // in the inventory metadata catalog.
@@ -93,6 +96,31 @@ func validateContentTypes(types []string) error {
 	return nil
 }
 
+// ValidateContentTypes returns an error naming the first content type that
+// is not one of ValidContentTypes.
+func ValidateContentTypes(types []string) error {
+	return validateContentTypes(types)
+}
+
+// SameSchema reports whether two definitions of one key store the same kind
+// of value: the same type and, for a select, the same choices. Content
+// types say where a field applies, not what it holds, and label,
+// description, weight, default and required are presentation, so all of
+// those may differ without the values stored under the key changing meaning.
+func (d CustomFieldDefinition) SameSchema(other CustomFieldDefinition) bool {
+	return d.Type == other.Type && sameStringSet(d.Choices, other.Choices)
+}
+
+func sameStringSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	sa, sb := slices.Clone(a), slices.Clone(b)
+	slices.Sort(sa)
+	slices.Sort(sb)
+	return slices.Equal(sa, sb)
+}
+
 // AddCustomField stores a custom field definition in the inventory metadata
 // catalog. Returns an error if a field with the same key already exists.
 func (inv *Inventory) AddCustomField(def CustomFieldDefinition) error {
@@ -120,35 +148,6 @@ func (inv *Inventory) ListCustomFields() []CustomFieldDefinition {
 		return nil
 	}
 	return inv.Metadata.CustomFields
-}
-
-// AddMetadata stores a metadata definition (role, status, or tag) in the
-// inventory metadata catalog. kind must be "roles", "statuses", or "tags".
-// Returns an error if an entry with the same name already exists.
-func (inv *Inventory) AddMetadata(kind string, entry MetadataEntry) error {
-	if inv.Metadata == nil {
-		inv.Metadata = &InventoryMetadata{}
-	}
-
-	entries := inv.listMetadataSlice(kind)
-
-	for _, e := range entries {
-		if e.Name == entry.Name {
-			return fmt.Errorf("%s %q already exists", kind, entry.Name)
-		}
-	}
-
-	switch kind {
-	case "roles":
-		inv.Metadata.Roles = append(inv.Metadata.Roles, entry)
-	case "statuses":
-		inv.Metadata.Statuses = append(inv.Metadata.Statuses, entry)
-	case "tags":
-		inv.Metadata.Tags = append(inv.Metadata.Tags, entry)
-	default:
-		return fmt.Errorf("unknown metadata kind %q", kind)
-	}
-	return nil
 }
 
 // ListMetadata returns all metadata entries for a given kind.

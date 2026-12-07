@@ -86,6 +86,7 @@ func updateDevice(cmd *cli.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	labels := guardLabels(&device.ObjectMeta)
 
 	applyScalarFields(cmd, device)
 
@@ -113,8 +114,7 @@ func updateDevice(cmd *cli.Command, args []string) error {
 	if err := applySetToDevice(cmd, device); err != nil {
 		return err
 	}
-
-	return finalizeDeviceUpdate(inventory, id, device)
+	return finalizeDeviceUpdate(inventory, id, device, labels)
 }
 
 // loadDeviceForUpdate sets the device store, loads the inventory, and resolves
@@ -137,16 +137,14 @@ func loadDeviceForUpdate(cmd *cli.Command, args []string) (*devicetypes.Inventor
 	return inventory, id, inventory.Devices[id], nil
 }
 
-// finalizeDeviceUpdate rebuilds derived relationships and persists the inventory.
-func finalizeDeviceUpdate(inventory *devicetypes.Inventory, id uuid.UUID, device *devicetypes.CaniDeviceType) error {
-	// Rebuild relationships so derived fields are updated.
-	result := inventory.VerifyParentChildRelationships()
-	if result.HasErrors() {
-		return fmt.Errorf("relationship errors: %v", result.Errors)
+// finalizeDeviceUpdate checks the role and status the update gave the device,
+// rebuilds derived relationships and persists the inventory.
+func finalizeDeviceUpdate(inventory *devicetypes.Inventory, id uuid.UUID, device *devicetypes.CaniDeviceType, labels labelGuard) error {
+	if err := labels.check(inventory, devicetypes.ContentTypeDevice, &device.ObjectMeta); err != nil {
+		return err
 	}
-
-	if err := datastores.Datastore.Save(inventory); err != nil {
-		return fmt.Errorf("failed to save inventory: %w", err)
+	if err := commitUpdate(inventory); err != nil {
+		return err
 	}
 
 	log.Printf("Updated device %s (%s)", id, device.Name)

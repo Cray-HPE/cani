@@ -27,7 +27,10 @@ The devicetypes package is a **foundational piece** of CANI. It defines the data
 | `inventory_add_remove.go` | Single-item add/remove with validation and relationship rebuild |
 | `inventory_queries.go` | Location, rack, component, and interface query helpers |
 | `inventory_device_queries.go` | Device lookup, connectable lookup, module-bay occupancy, and parent-kind checks |
-| `inventory_validate.go` | Full-inventory referential validation |
+| `inventory_ports.go` | `Ports` and `FindPorts`: the interfaces that can be named on a device or a module, a module's qualified by its bay, and the rule that reads a name |
+| `cable_fit.go` | `ConnectorFits`: whether a cable type's connectors seat in the cage of a port (RJ45, SFP, QSFP, OSFP) |
+| `cable_preview.go`, `cable_preview_fields.go` | `PreviewCables`: what merging a result will do with the cables it carries, read before the merge |
+| `inventory_validate.go` | Full-inventory referential validation; `BrokenReferences()` is the structured form consumed by `Validate()` and by `pkg/lint` rule `REF001` |
 | `inventory_relationships.go` | Rebuilds and validates parent/child relationships at load time |
 | `inventory_index.go` | O(1) provider-key lookup index for device dedup during merge |
 | `inventory_orphans.go` | Orphan detection for devices and racks without parents |
@@ -151,11 +154,30 @@ Key relationships:
 - `GetDevicesInRack(rackID)` / `GetCablesForDevice(devID)` / `GetModulesForDevice(devID)`
 - `GetInterfaceByID(ifaceID)` / `GetInterfacesByDevice(devID)`
 - `Validate()` — Full referential integrity check across all maps
+- `BrokenReferences()` — Structured list of non-nil forward FKs whose target is absent; a nil FK is "unset", not broken, matching the load-time gate
+- `HasLocationCycle(id)` / `HasDeviceCycle(id)` — Parent-chain cycle detectors shared with `pkg/lint` rule `REF002`
+
+**Ports and cables** (in `inventory_ports.go`, `cable_fit.go` and `cable_preview.go`):
+- `Ports(ownerID)` — the interfaces that can be named on a device or a module. A device's list holds those of the modules installed in it, each as `bay/name`, in bay order; `Spec` points into the inventory
+- `FindPorts(ownerID, name)` — the ports a name means: the reference as written, then an interface's own name as written, then either with case and spacing forgiven. One port is the answer, none means there is no such port, several mean the name is ambiguous. A provider that reads port names typed by people calls this and words its own errors
+- `ConnectorFits(connectorType, interfaceType)` / `CableConnectorFamilies(connectorType)` / `PortConnectorFamily(interfaceType)` — whether a cable seats in a port, by cage family. A type outside every family (fibre, power, console) is not judged. The model has no field for an adapter, so the rule is not enforced on add or merge and is not a `pkg/lint` rule: a caller that knows about adapters asks
+- `PreviewCables(result)` — a `CablePreview` of what `MergeTransformResult` will do with a result's cables: how many it adds and leaves as they are, and a `CableEdit` for each stored cable it re-cables or changes otherwise, named as the change report names cables. It reads the result and the stored cables only, so it can be shown even when the merge then refuses the result; the import command prints it
+
+**IPAM references** (in `ipam_resolve.go` and `ipam_namespace.go`):
+- `ResolvePrefixReference(ns, ref)` / `ResolveIPAddressReference(ns, ref)` / `ResolveVRFReference(ns, ref)` — a record by UUID, or by natural key, optionally written `namespace/key`
+- `SplitPrefixReference(ns, ref)` / `SplitIPAddressReference(ns, ref)` / `SplitVRFReference(ns, ref)` / `QualifyReference(from, ns, value)` — read and write that grammar without resolving, for a caller that keys records before they are in an inventory
+- `NamespaceOrDefault(name)` / `CanonicalCIDR(cidr)` / `CanonicalHost(address)` — the parts of an IPAM natural key
+
+**Repair versus audit.** `RebuildDerivedState()` repairs derived state and gates saves; it
+runs on every load and may mutate. `pkg/lint` audits a loaded inventory and never mutates.
+Do not add lint-style checks (missing MACs, naming policy) to `RebuildDerivedState()`; add a
+rule to `pkg/lint` instead so every command does not pay for them on load.
 
 **Custom Fields** (in `custom_field_values.go`):
 - `CustomFieldFor(contentType, key)` — the definition of a key when the metadata catalog defines it for that object kind; a key with no definition at all is `ErrCustomFieldNotDefined`, which a caller can tell from a key defined for another kind
 - `SetCustomField(meta, contentType, key, raw)` — parse text into the type the definition declares (`integer`, `boolean`, `date`, `json`, `select`, `multi-select`, or text) and store it; an undefined key, a wrong type and a value outside the choices are errors
 - `ClearCustomField(meta, contentType, key)` — a defined field becomes an explicit null (a required one is refused); a key with no definition is deleted
+- `CustomFieldDefinition.ParseValue(raw)` — the parse `SetCustomField` applies, for a caller that holds a definition and text and no object yet. A provider that reads custom-field values as text parses them with it, so its source and the `--custom-field` flag accept and refuse the same values
 
 **Provider Metadata** (in `provider_metadata.go`):
 - `SetProviderMeta(provider, key, value)` / `GetProviderSubMap(provider)` — write and read one provider's bucket. There is no lookup across buckets and no flattened view: a bucket belongs to its provider, and what another system should receive is a base field or a custom field
@@ -212,6 +234,9 @@ go test ./pkg/devicetypes/... -v
 | `inventory_queries_test.go` | Find/Exists/Validate queries | Referential integrity: `validateModuleRefs`, `validateCableRefs`, `validateFruRefs` |
 | `inventory_relationships_test.go` | Relationship rebuild | Location/rack/device rebuild, cycle detection, cable/FRU validation |
 | `inventory_index_test.go` | Provider key index | `RebuildProviderKeyIndex`, `indexDeviceMetadata`, `toIndexValue` |
+| `inventory_ports_test.go` | Port names | The list of a device with two cards and of a card alone; a name as written before a forgiven one; an ambiguous name and a name nothing has |
+| `cable_fit_test.go` | Connector fit | The library's connector and interface vocabularies by family; a cable against ports of its own cage, of another, and of none |
+| `cable_preview_test.go` | Cable preview | Added, re-cabled, changed and unchanged cables with their values; spare cables; a cable on the ports a moved cable leaves; a device the result renames |
 | `inventory_orphans_test.go` | Orphan detection | `OrphanDevices`, `OrphanRacks` |
 | `inventory_orphan_reparent_test.go` | Orphan + reparent flow | `VerifyPopulatesOrphans`, `ReparentDeviceViaParentField` |
 | `inventory_export_test.go` | Export edge cases | Fixture-based tests for classification, FRU cycles, cable truncation |

@@ -31,6 +31,7 @@ import (
 	"testing"
 
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
+	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
 // Library slugs the role tests add; each is a real entry so the add runs
@@ -142,5 +143,50 @@ func TestAddBySlugStampsRoleAndRefusesItForACable(t *testing.T) {
 	if harness.Store.Saves != savesAfterDevice || len(harness.Inventory().Cables) != 0 {
 		t.Errorf("after the refused cable: saves = %d (was %d), cables = %d; want nothing written",
 			harness.Store.Saves, savesAfterDevice, len(harness.Inventory().Cables))
+	}
+}
+
+// TestAddRefusesARoleTheCatalogRulesOut verifies `add --role` refuses a role
+// the metadata catalog does not register for that kind of object, and
+// accepts a role where nothing registers any.
+//
+// Why it matters: --role stored whatever was typed, so a misspelt role was
+// kept and the Nautobot export created it there. The catalog is optional,
+// so an inventory without role entries must go on accepting any role.
+// Inputs: a catalog that registers ComputeNode for devices; `add device
+// --role ComptueNode`, `add device --role ComputeNode`, and `add rack --role
+// Storge`.
+// Outputs: the first is refused with the registered role as a suggestion
+// and saves nothing; the other two are added with their roles.
+// Data choice: racks have no registered role, so the misspelt rack role
+// shows the check asks only where there is a catalog to ask.
+func TestAddRefusesARoleTheCatalogRulesOut(t *testing.T) {
+	// Arrange.
+	inventory, _ := cmdtest.InventoryWithRack("rack-01")
+	inventory.Metadata = &devicetypes.InventoryMetadata{
+		Roles: []devicetypes.MetadataEntry{{Name: "ComputeNode", ContentTypes: []string{devicetypes.ContentTypeDevice}}},
+	}
+	device := func(name, role string) map[string][]string {
+		return map[string][]string{"rack": {"rack-01"}, "position": {"10"}, "name": {name}, flagRole: {role}}
+	}
+
+	// Act.
+	refused := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
+	refusal := refused.Run(t, device("node-01", "ComptueNode"), cmdtest.DeviceSlug)
+	added := cmdtest.New(t, NewCommand(), newDeviceCommand(), refused.Inventory())
+	registered := added.Run(t, device("node-01", "ComputeNode"), cmdtest.DeviceSlug)
+	racks := cmdtest.New(t, NewCommand(), newRackAddCommand(), added.Inventory())
+	uncatalogued := racks.Run(t, map[string][]string{"name": {"rack-02"}, flagRole: {"Storge"}}, roleTestRackSlug)
+
+	// Assert.
+	want := `role "ComptueNode" is not registered for dcim.device (did you mean ComputeNode?)`
+	if refusal == nil || !strings.Contains(refusal.Error(), want) || refused.Store.Saves != 0 {
+		t.Errorf("add device --role ComptueNode: error = %v, saves = %d; want %q and no save", refusal, refused.Store.Saves, want)
+	}
+	if registered != nil || uncatalogued != nil {
+		t.Fatalf("add with a registered role = %v, add rack with an uncatalogued role = %v; want both accepted", registered, uncatalogued)
+	}
+	if got := deviceNamed(t, racks.Inventory(), "node-01").Role; got != "ComputeNode" {
+		t.Errorf("device role = %q, want ComputeNode", got)
 	}
 }

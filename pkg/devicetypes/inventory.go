@@ -106,6 +106,23 @@ type TransformResult struct {
 	// xname CSM recorded is compared with the one OChaMi did. A provider
 	// that declares none merges by name alone.
 	IdentityKeys []string
+	// Notices lists conditions in the result that deserve the operator's
+	// attention but did not stop the import, such as a cable whose
+	// connectors do not fit the ports it joins, one line each, for the
+	// caller to report. The merge does not read it.
+	Notices []string
+
+	// Complete says the result is the whole of what its provider can state,
+	// not an overlay on what is stored. A stored location, rack, device or
+	// module that the result restates under its UUID is then replaced by
+	// the result's object, so a value the result leaves blank is cleared,
+	// and the stored objects in Remove are removed. The provider must hand
+	// over objects that keep what it cannot state. Unset, a result is
+	// merged field by field and removes nothing.
+	Complete bool
+	// Remove lists the stored objects a complete result does not restate.
+	// The merge reads it only when Complete is set.
+	Remove TransformRemovals
 }
 
 // EnsureUniqueDeviceNames detects duplicate names within the transform

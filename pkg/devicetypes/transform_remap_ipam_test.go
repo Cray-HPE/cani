@@ -144,21 +144,24 @@ func TestMergeTransformResult_ImportedAssignmentFollowsTheMergedDevice(t *testin
 }
 
 // TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLacks
-// verifies that an address assigned to a port the merged-onto record does not
-// have loses that one assignment, keeps the rest, and is reported, while the
-// import as a whole merges.
+// verifies that an address assigned to a hardware port the merged-onto record
+// does not have loses that one assignment, keeps the rest, and is reported,
+// while the import as a whole merges.
 //
-// Why it matters: a device merged by name keeps the existing record's ports,
-// and a source often has ports the local template lacks (a bond, a loopback,
-// a renamed port). Left in place, the assignment would point at an interface
-// nothing owns and the relationship validation would refuse the entire
-// import over one row.
+// Why it matters: a device merged by name keeps the existing record's
+// hardware ports, and a source often names a port differently from the local
+// template or has one the template omits. Left in place, the assignment
+// would point at an interface nothing owns and the relationship validation
+// would refuse the entire import over one row.
 // Inputs: existing n1 with eth0 (kept); incoming n1 with eth0 (incoming) and
-// bond0 (orphan); 10.0.0.5/24 assigned to both incoming ports.
+// the 1000base-t port eno1 (orphan); 10.0.0.5/24 assigned to both incoming
+// ports.
 // Outputs: no error; the address's Interfaces is [kept]; the summary's
-// Unresolved names the address, bond0 and n1 once.
+// Unresolved names the address, eno1 and n1 once.
 // Data choice: one followed port beside one orphaned port on the same
-// address shows the drop is per assignment, not per address.
+// address shows the drop is per assignment, not per address. The orphan is a
+// hardware port because a LAG or a virtual interface is added to the kept
+// record instead, as the next test shows.
 func TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLacks(t *testing.T) {
 	kept, incoming, orphan := uuid.New(), uuid.New(), uuid.New()
 	inv := NewInventory()
@@ -177,7 +180,7 @@ func TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLac
 	result := &TransformResult{
 		Devices: map[uuid.UUID]*CaniDeviceType{importedID: {
 			ID: importedID, Name: "n1",
-			Interfaces: []InterfaceSpec{{ID: incoming, Name: "eth0"}, {ID: orphan, Name: "bond0"}},
+			Interfaces: []InterfaceSpec{{ID: incoming, Name: "eth0"}, {ID: orphan, Name: "eno1", Type: "1000base-t"}},
 		}},
 		Prefixes:    map[uuid.UUID]*CaniPrefix{prefix.ID: prefix},
 		IPAddresses: map[uuid.UUID]*CaniIPAddress{address.ID: address},
@@ -194,10 +197,65 @@ func TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLac
 	if len(summary.Unresolved) != 1 {
 		t.Fatalf("Unresolved = %q, want one entry for the dropped assignment", summary.Unresolved)
 	}
-	for _, want := range []string{"10.0.0.5/24", `"bond0"`, `"n1"`} {
+	for _, want := range []string{"10.0.0.5/24", `"eno1"`, `"n1"`} {
 		if !strings.Contains(summary.Unresolved[0], want) {
 			t.Errorf("Unresolved[0] = %q, want it to name %s", summary.Unresolved[0], want)
 		}
+	}
+}
+
+// TestMergeTransformResult_KeepsAnAssignmentToALagTheKeptDeviceGains verifies
+// that an address assigned to a LAG the merged-onto record does not have yet
+// stays assigned, because the merge adds the LAG to that record.
+//
+// Why it matters: a LAG, an SVI or a loopback is configuration a later
+// source adds to hardware the inventory already holds, which is how an
+// address plan reaches devices recorded earlier. Dropping the assignment, as
+// the merge does for a hardware port the kept record lacks, would lose every
+// address that lives on such an interface.
+// Inputs: existing n1 with eth0 (kept); incoming n1 with eth0 (incoming) and
+// the LAG bond0 (lag); 10.0.0.5/24 assigned to both incoming ports.
+// Outputs: no error; the address's Interfaces is [kept, lag]; n1 has bond0
+// under the incoming ID; nothing is reported unresolved.
+// Data choice: the dropped-assignment test above with only the second port's
+// type changed, so the two tests together pin the rule to the type.
+func TestMergeTransformResult_KeepsAnAssignmentToALagTheKeptDeviceGains(t *testing.T) {
+	kept, incoming, lag := uuid.New(), uuid.New(), uuid.New()
+	inv := NewInventory()
+	existingID := uuid.New()
+	inv.Devices[existingID] = &CaniDeviceType{
+		ID: existingID, Name: "n1", Interfaces: []InterfaceSpec{{ID: kept, Name: "eth0"}},
+	}
+	if res := inv.RebuildDerivedState(); res.Err() != nil {
+		t.Fatalf("arrange: %v", res.Err())
+	}
+	prefix := &CaniPrefix{ID: uuid.New(), Prefix: "10.0.0.0/24"}
+	address := &CaniIPAddress{ID: uuid.New(), Address: "10.0.0.5/24", Interfaces: []uuid.UUID{incoming, lag}}
+	requireAdded(t, ParsePrefix(prefix))
+	requireAdded(t, ParseIPAddress(address))
+	importedID := uuid.New()
+	result := &TransformResult{
+		Devices: map[uuid.UUID]*CaniDeviceType{importedID: {
+			ID: importedID, Name: "n1",
+			Interfaces: []InterfaceSpec{{ID: incoming, Name: "eth0"}, {ID: lag, Name: "bond0", Type: InterfacesElemTypeLag}},
+		}},
+		Prefixes:    map[uuid.UUID]*CaniPrefix{prefix.ID: prefix},
+		IPAddresses: map[uuid.UUID]*CaniIPAddress{address.ID: address},
+	}
+
+	summary, err := inv.MergeTransformResult(result)
+
+	if err != nil {
+		t.Fatalf("MergeTransformResult returned error: %v", err)
+	}
+	if merged := inv.IPAddresses[address.ID]; merged == nil || !reflect.DeepEqual(merged.Interfaces, []uuid.UUID{kept, lag}) {
+		t.Errorf("Interfaces = %v, want [%s %s] (the followed port and the added LAG)", merged, kept, lag)
+	}
+	if specs := inv.Devices[existingID].Interfaces; len(specs) != 2 || specs[1].Name != "bond0" || specs[1].ID != lag {
+		t.Errorf("n1 interfaces = %+v, want eth0 and bond0 (%s)", specs, lag)
+	}
+	if len(summary.Unresolved) != 0 {
+		t.Errorf("Unresolved = %q, want nothing reported", summary.Unresolved)
 	}
 }
 

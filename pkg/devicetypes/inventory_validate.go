@@ -27,114 +27,173 @@ package devicetypes
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
 )
 
-func (inv *Inventory) validateDeviceRefs() []string {
-	var errs []string
+// BrokenReference describes one forward foreign key that points at an object
+// the inventory does not contain. Kind and Name identify the owner, Relation
+// names the field in the owner's own vocabulary ("parent", "termination A
+// device"), and Target is the missing UUID.
+type BrokenReference struct {
+	Kind     string
+	Name     string
+	ID       uuid.UUID
+	Relation string
+	Target   uuid.UUID
+}
+
+// String renders the reference in the historical Validate message form.
+func (b BrokenReference) String() string {
+	return fmt.Sprintf("%s %q (%s): %s %s not found", b.Kind, b.Name, b.ID, b.Relation, b.Target)
+}
+
+// unknown reports whether a reference that is set names no record.
+func unknown[T any](records map[uuid.UUID]*T, ref uuid.UUID) bool {
+	_, held := records[ref]
+	return ref != uuid.Nil && !held
+}
+
+// unknownIn returns the references of a list that name no record.
+func unknownIn[T any](records map[uuid.UUID]*T, refs []uuid.UUID) []uuid.UUID {
+	var absent []uuid.UUID
+	for _, ref := range refs {
+		if _, held := records[ref]; !held {
+			absent = append(absent, ref)
+		}
+	}
+	return absent
+}
+
+func (inv *Inventory) brokenDeviceRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, device := range inv.Devices {
 		if device == nil {
 			continue
 		}
 		if device.Parent != uuid.Nil && !inv.parentExists(device.Parent) {
-			errs = append(errs, fmt.Sprintf("device %q (%s): parent %s not found", device.Name, id, device.Parent))
+			refs = append(refs, BrokenReference{"device", device.Name, id, "parent", device.Parent})
 		}
-		for _, childID := range device.Children {
-			if _, ok := inv.Devices[childID]; !ok {
-				errs = append(errs, fmt.Sprintf("device %q (%s): child %s not found", device.Name, id, childID))
-			}
+		for _, childID := range unknownIn(inv.Devices, device.Children) {
+			refs = append(refs, BrokenReference{"device", device.Name, id, "child", childID})
 		}
 	}
-	return errs
+	return refs
 }
 
-func (inv *Inventory) validateLocationRefs() []string {
-	var errs []string
+func (inv *Inventory) brokenLocationRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, location := range inv.Locations {
 		if location == nil {
 			continue
 		}
-		if location.Parent != uuid.Nil {
-			if _, ok := inv.Locations[location.Parent]; !ok {
-				errs = append(errs, fmt.Sprintf("location %q (%s): parent %s not found", location.Name, id, location.Parent))
-			}
+		if unknown(inv.Locations, location.Parent) {
+			refs = append(refs, BrokenReference{"location", location.Name, id, "parent", location.Parent})
 		}
-		for _, rackID := range location.Racks {
-			if _, ok := inv.Racks[rackID]; !ok {
-				errs = append(errs, fmt.Sprintf("location %q (%s): rack %s not found", location.Name, id, rackID))
-			}
+		for _, rackID := range unknownIn(inv.Racks, location.Racks) {
+			refs = append(refs, BrokenReference{"location", location.Name, id, "rack", rackID})
 		}
 	}
-	return errs
+	return refs
 }
 
-func (inv *Inventory) validateRackRefs() []string {
-	var errs []string
+func (inv *Inventory) brokenRackRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, rack := range inv.Racks {
 		if rack != nil && rack.Location != uuid.Nil {
 			if _, ok := inv.Locations[rack.Location]; !ok {
-				errs = append(errs, fmt.Sprintf("rack %q (%s): location %s not found", rack.Name, id, rack.Location))
+				refs = append(refs, BrokenReference{"rack", rack.Name, id, "location", rack.Location})
 			}
 		}
 	}
-	return errs
+	return refs
 }
 
-// validateModuleRefs checks each module's forward references: an installed
+// brokenModuleRefs checks each module's forward references: an installed
 // module's parent device and, for any module, its location. A spare has no
 // parent device and is valid when its location exists.
-func (inv *Inventory) validateModuleRefs() []string {
-	var errs []string
+func (inv *Inventory) brokenModuleRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, module := range inv.Modules {
 		if module == nil {
 			continue
 		}
-		if module.ParentDevice != uuid.Nil {
-			if _, ok := inv.Devices[module.ParentDevice]; !ok {
-				errs = append(errs, fmt.Sprintf("module %q (%s): parent device %s not found", module.Name, id, module.ParentDevice))
-			}
+		if unknown(inv.Devices, module.ParentDevice) {
+			refs = append(refs, BrokenReference{"module", module.Name, id, "parent device", module.ParentDevice})
 		}
-		if module.Location != uuid.Nil {
-			if _, ok := inv.Locations[module.Location]; !ok {
-				errs = append(errs, fmt.Sprintf("module %q (%s): location %s not found", module.Name, id, module.Location))
-			}
+		if unknown(inv.Locations, module.Location) {
+			refs = append(refs, BrokenReference{"module", module.Name, id, "location", module.Location})
 		}
 	}
-	return errs
+	return refs
 }
 
-func (inv *Inventory) validateCableRefs() []string {
-	var errs []string
+func (inv *Inventory) brokenCableRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, cable := range inv.Cables {
 		if cable == nil {
 			continue
 		}
-		if cable.TerminationADevice != uuid.Nil {
-			if _, ok := inv.Devices[cable.TerminationADevice]; !ok {
-				errs = append(errs, fmt.Sprintf("cable %q (%s): termination A device %s not found", cable.Label, id, cable.TerminationADevice))
-			}
+		if cable.TerminationADevice != uuid.Nil && !inv.cableEndpointExists(cable.TerminationADevice) {
+			refs = append(refs, BrokenReference{"cable", cable.Label, id, "termination A device", cable.TerminationADevice})
 		}
-		if cable.TerminationBDevice != uuid.Nil {
-			if _, ok := inv.Devices[cable.TerminationBDevice]; !ok {
-				errs = append(errs, fmt.Sprintf("cable %q (%s): termination B device %s not found", cable.Label, id, cable.TerminationBDevice))
-			}
+		if cable.TerminationBDevice != uuid.Nil && !inv.cableEndpointExists(cable.TerminationBDevice) {
+			refs = append(refs, BrokenReference{"cable", cable.Label, id, "termination B device", cable.TerminationBDevice})
 		}
 	}
-	return errs
+	return refs
 }
 
-func (inv *Inventory) validateFruRefs() []string {
-	var errs []string
+// cableEndpointExists mirrors cableEndpointOwner: a cable end may terminate on
+// a device or directly on a module.
+func (inv *Inventory) cableEndpointExists(ref uuid.UUID) bool {
+	if device := inv.Devices[ref]; device != nil {
+		return true
+	}
+	return inv.Modules[ref] != nil
+}
+
+func (inv *Inventory) brokenFruRefs() []BrokenReference {
+	var refs []BrokenReference
 	for id, fru := range inv.Frus {
 		if fru != nil && fru.Device != uuid.Nil {
 			if _, ok := inv.Devices[fru.Device]; !ok {
-				errs = append(errs, fmt.Sprintf("fru %q (%s): device %s not found", fru.Name, id, fru.Device))
+				refs = append(refs, BrokenReference{"fru", fru.Name, id, "device", fru.Device})
 			}
 		}
 	}
-	return errs
+	return refs
+}
+
+// BrokenReferences returns every forward foreign key across devices,
+// locations, racks, modules, cables and FRUs whose target is absent from the
+// inventory. An unset (nil) key is not a broken reference; only a non-nil
+// target that cannot be found is reported, matching the load-time gate. The
+// result is sorted by kind, name and ID so callers can render it
+// deterministically. IPAM references are reported by Validate only.
+func (inv *Inventory) BrokenReferences() []BrokenReference {
+	if inv == nil {
+		return nil
+	}
+	var refs []BrokenReference
+	refs = append(refs, inv.brokenDeviceRefs()...)
+	refs = append(refs, inv.brokenLocationRefs()...)
+	refs = append(refs, inv.brokenRackRefs()...)
+	refs = append(refs, inv.brokenModuleRefs()...)
+	refs = append(refs, inv.brokenCableRefs()...)
+	refs = append(refs, inv.brokenFruRefs()...)
+	sort.SliceStable(refs, func(i, j int) bool {
+		if refs[i].Kind != refs[j].Kind {
+			return refs[i].Kind < refs[j].Kind
+		}
+		if refs[i].Name != refs[j].Name {
+			return refs[i].Name < refs[j].Name
+		}
+		return refs[i].ID.String() < refs[j].ID.String()
+	})
+	return refs
 }
 
 // Validate checks referential integrity across the entire inventory.
@@ -143,12 +202,9 @@ func (inv *Inventory) Validate() error {
 		return fmt.Errorf("inventory is nil")
 	}
 	var errs []string
-	errs = append(errs, inv.validateDeviceRefs()...)
-	errs = append(errs, inv.validateLocationRefs()...)
-	errs = append(errs, inv.validateRackRefs()...)
-	errs = append(errs, inv.validateModuleRefs()...)
-	errs = append(errs, inv.validateCableRefs()...)
-	errs = append(errs, inv.validateFruRefs()...)
+	for _, ref := range inv.BrokenReferences() {
+		errs = append(errs, ref.String())
+	}
 	if err := inv.validateIPAMRelationships().Err(); err != nil {
 		errs = append(errs, err.Error())
 	}

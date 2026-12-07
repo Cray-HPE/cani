@@ -70,7 +70,30 @@ func updateCable(cmd *cli.Command, args []string) error {
 	}
 
 	cable := inventory.Cables[id]
+	labels := guardLabels(&cable.ObjectMeta)
 
+	applyCableScalarFlags(cmd, cable)
+	if _, err := applyLabelFlags(cmd, inventory, &cable.ObjectMeta, devicetypes.ContentTypeCable); err != nil {
+		return err
+	}
+
+	if err := applySetToCable(cmd, cable); err != nil {
+		return err
+	}
+	if err := labels.check(inventory, devicetypes.ContentTypeCable, &cable.ObjectMeta); err != nil {
+		return err
+	}
+
+	if err := datastores.Datastore.Save(inventory); err != nil {
+		return fmt.Errorf("failed to save inventory: %w", err)
+	}
+
+	log.Printf("Updated cable %s (%s)", id, cable.Label)
+	return nil
+}
+
+// applyCableScalarFlags applies the simple scalar cable flags when set.
+func applyCableScalarFlags(cmd *cli.Command, cable *devicetypes.CaniCableType) {
 	if cmd.Flags().Changed("label") {
 		cable.Label, _ = cmd.Flags().GetString("label")
 	}
@@ -83,20 +106,6 @@ func updateCable(cmd *cli.Command, args []string) error {
 	if cmd.Flags().Changed(flagDescription) {
 		cable.Description, _ = cmd.Flags().GetString(flagDescription)
 	}
-	if _, err := applyLabelFlags(cmd, inventory, &cable.ObjectMeta, devicetypes.ContentTypeCable); err != nil {
-		return err
-	}
-
-	if err := applySetToCable(cmd, cable); err != nil {
-		return err
-	}
-
-	if err := datastores.Datastore.Save(inventory); err != nil {
-		return fmt.Errorf("failed to save inventory: %w", err)
-	}
-
-	log.Printf("Updated cable %s (%s)", id, cable.Label)
-	return nil
 }
 
 func applySetToCable(cmd *cli.Command, cable *devicetypes.CaniCableType) error {

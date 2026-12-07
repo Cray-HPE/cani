@@ -448,7 +448,7 @@ func TestMergeModulesSkipsInvalidSlug(t *testing.T) {
 	inv := NewInventory()
 
 	id := uuid.New()
-	inv.MergeModules(map[uuid.UUID]*CaniModuleType{
+	mustMergeModules(t, inv, map[uuid.UUID]*CaniModuleType{
 		id: {ID: id, Name: "module-invalid", Slug: "not-a-real-module-slug"},
 	})
 
@@ -498,71 +498,6 @@ func TestMergeRacksNewInsert(t *testing.T) {
 	}
 	if _, ok := inv.Racks[id]; !ok {
 		t.Error("expected new rack in inventory after MergeRacks")
-	}
-}
-
-// ---------- MergeLocations ----------
-
-func TestMergeLocationsRemap(t *testing.T) {
-	inv := NewInventory()
-
-	existingID := uuid.New()
-	inv.Locations[existingID] = &CaniLocationType{
-		ID:   existingID,
-		Name: "site-shared",
-	}
-
-	incomingID := uuid.New()
-	incoming := map[uuid.UUID]*CaniLocationType{
-		incomingID: {ID: incomingID, Name: "site-shared", LocationType: "building"},
-	}
-
-	remap := inv.MergeLocations(incoming)
-
-	if remap[incomingID] != existingID {
-		t.Errorf("expected remap[%s] = %s, got %s", incomingID, existingID, remap[incomingID])
-	}
-	if inv.Locations[existingID].LocationType != "building" {
-		t.Errorf("expected LocationType merged, got %q", inv.Locations[existingID].LocationType)
-	}
-}
-
-func TestMergeLocationsNewInsert(t *testing.T) {
-	inv := NewInventory()
-
-	id := uuid.New()
-	incoming := map[uuid.UUID]*CaniLocationType{
-		id: {ID: id, Name: "new-site", LocationType: "site"},
-	}
-
-	remap := inv.MergeLocations(incoming)
-
-	if len(remap) != 0 {
-		t.Errorf("expected empty remap for new insert, got %v", remap)
-	}
-	if _, ok := inv.Locations[id]; !ok {
-		t.Error("expected new location in inventory after MergeLocations")
-	}
-}
-
-func TestMergeLocationsKeepsSameNameDifferentSourceIDs(t *testing.T) {
-	firstID, secondID := uuid.New(), uuid.New()
-	firstSourceID, secondSourceID := uuid.New(), uuid.New()
-	inv := NewInventory()
-
-	inv.MergeLocations(map[uuid.UUID]*CaniLocationType{
-		firstID: {
-			ID: firstID, Name: "room-1", LocationType: "room",
-			ObjectMeta: ObjectMeta{ExternalIDs: map[string]uuid.UUID{"nautobot": firstSourceID}},
-		},
-		secondID: {
-			ID: secondID, Name: "room-1", LocationType: "room",
-			ObjectMeta: ObjectMeta{ExternalIDs: map[string]uuid.UUID{"nautobot": secondSourceID}},
-		},
-	})
-
-	if len(inv.Locations) != 2 {
-		t.Fatalf("location count = %d, want 2", len(inv.Locations))
 	}
 }
 

@@ -33,7 +33,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/cli"
 	"github.com/Cray-HPE/cani/internal/util/resolve"
 	"github.com/Cray-HPE/cani/internal/util/store"
-	"github.com/Cray-HPE/cani/internal/util/validate"
 	"github.com/Cray-HPE/cani/pkg/datastores"
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 	"github.com/google/uuid"
@@ -75,6 +74,7 @@ func updateRack(cmd *cli.Command, args []string) error {
 	}
 
 	rack := inventory.Racks[id]
+	labels := guardLabels(&rack.ObjectMeta)
 
 	if err := applyRackScalarFlags(cmd, rack); err != nil {
 		return err
@@ -89,15 +89,13 @@ func updateRack(cmd *cli.Command, args []string) error {
 	if err := applySetToRack(cmd, rack); err != nil {
 		return err
 	}
-
-	// Rebuild relationships so derived fields are updated.
-	result := inventory.VerifyParentChildRelationships()
-	if result.HasErrors() {
-		return fmt.Errorf("relationship errors: %v", result.Errors)
+	if err := labels.check(inventory, devicetypes.ContentTypeRack, &rack.ObjectMeta); err != nil {
+		return err
 	}
 
-	if err := datastores.Datastore.Save(inventory); err != nil {
-		return fmt.Errorf("failed to save inventory: %w", err)
+	// Rebuild relationships so derived fields are updated.
+	if err := commitUpdate(inventory); err != nil {
+		return err
 	}
 
 	log.Printf("Updated rack %s (%s)", id, rack.Name)
@@ -110,12 +108,7 @@ func applyRackScalarFlags(cmd *cli.Command, rack *devicetypes.CaniRackType) erro
 		rack.Name, _ = cmd.Flags().GetString("name")
 	}
 	if cmd.Flags().Changed("status") {
-		s, _ := cmd.Flags().GetString("status")
-		normalized, err := validate.Status(s)
-		if err != nil {
-			return err
-		}
-		rack.Status = normalized
+		rack.Status, _ = cmd.Flags().GetString("status")
 	}
 	if cmd.Flags().Changed("role") {
 		rack.Role, _ = cmd.Flags().GetString("role")
@@ -154,11 +147,7 @@ func applySetToRack(cmd *cli.Command, rack *devicetypes.CaniRackType) error {
 		case "name":
 			rack.Name = v
 		case "status":
-			normalized, err := validate.Status(v)
-			if err != nil {
-				return err
-			}
-			rack.Status = normalized
+			rack.Status = v
 		case "role":
 			rack.Role = v
 		case flagDescription:

@@ -54,7 +54,6 @@ func (inv *Inventory) mergeDevices(incoming map[uuid.UUID]*CaniDeviceType, stric
 	}
 
 	remap := make(map[uuid.UUID]uuid.UUID)
-	changesDetected := false
 	var skipped []UnclassifiedDevice
 
 	for id, device := range incoming {
@@ -74,44 +73,37 @@ func (inv *Inventory) mergeDevices(incoming map[uuid.UUID]*CaniDeviceType, stric
 		}
 		if existing, ok := inv.Devices[id]; ok {
 			inv.unindexDevice(id, existing)
-			if existing.MergeProperties(device) {
-				changesDetected = true
-			}
+			existing.MergeProperties(device)
+			mergeDeviceDetails(existing, device)
 			inv.indexDevice(id, existing)
 			remap[id] = id
 			continue
 		}
-		if matchedID, changed, matched := inv.mergeByName(device, identityKeys); matched {
-			changesDetected = changesDetected || changed
+		if matchedID, matched := inv.mergeByName(device, identityKeys); matched {
 			remap[id] = matchedID
 			continue
 		}
 		inv.Devices[id] = device
 		inv.indexDevice(id, device)
 		remap[id] = id
-		changesDetected = true
-	}
-
-	if changesDetected {
-		log.Printf("Changes detected during merge")
 	}
 	return remap, skipped
 }
 
 // mergeByName merges device onto the record of the same name whose identity
-// keys agree with it, and reports the record's ID, whether it changed, and
-// whether there was one.
-func (inv *Inventory) mergeByName(device *CaniDeviceType, identityKeys []string) (uuid.UUID, bool, bool) {
+// keys agree with it, and reports the record's ID and whether there was one.
+func (inv *Inventory) mergeByName(device *CaniDeviceType, identityKeys []string) (uuid.UUID, bool) {
 	for id, existing := range inv.Devices {
 		if existing == nil || existing.Name != device.Name || !providerIdentityCompatible(existing, device, identityKeys) {
 			continue
 		}
 		inv.unindexDevice(id, existing)
-		changed := existing.MergeProperties(device)
+		existing.MergeProperties(device)
+		mergeDeviceDetails(existing, device)
 		inv.indexDevice(id, existing)
-		return id, changed, true
+		return id, true
 	}
-	return uuid.Nil, false, false
+	return uuid.Nil, false
 }
 
 // providerIdentityCompatible reports whether two devices of one name may be

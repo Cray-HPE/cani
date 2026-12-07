@@ -242,6 +242,14 @@ Describe 'module placement'
       The output should equal 'PCIe2'
     End
 
+    It 'refuses to store a spare at a location that holds no modules'
+      cani_crud add location level --name hall-a >/dev/null 2>&1
+      When call cani_crud add module hpe-2p-25gbe-pcie-nic --spare --location hall-a --name stored-nic
+      The status should equal 1
+      The stderr should include 'location "hall-a" (level) does not hold modules: its content types allow racks and devices'
+      The result of function module_names should equal 'test-module'
+    End
+
     It 'refuses to remove a location that stores a spare module'
       cani_crud add module hpe-2p-25gbe-pcie-nic --spare --location removable-location --name stored-nic >/dev/null 2>&1
       When call cani_crud remove location removable-location --force

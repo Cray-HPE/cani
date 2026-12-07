@@ -402,13 +402,12 @@ func TestResolveContentLocationSiblingResolution(t *testing.T) {
 // holds its rack's; exporting the rack's location instead moved every such
 // device on a --merge, and exporting a location that does not hold the rack
 // makes Nautobot refuse the device.
-// Inputs: a rack in a room under a campus; devices recording the campus, the
-// room, an unrelated annex, and a campus-level location of the library's
-// "dc" type, which holds no devices.
-// Outputs: campus, room, room, room.
+// Inputs: a rack in a room under a hall under a campus; devices recording
+// the campus, the hall, the room, and an unrelated annex.
+// Outputs: campus, hall, room, room.
 // Data choice: campus and room use a type the library does not define, which
-// export leaves to the provider's judgement; the "dc" case shows a recorded
-// location falls back to the rack's rather than descending somewhere else.
+// export leaves to the provider's judgement; the hall is of the library's
+// "dc" type, which holds devices; the annex holds no rack of the device's.
 func TestLocationFromInventoryUsesRecordedLocationThatHoldsTheRack(t *testing.T) {
 	// Arrange.
 	campus, hall, room, annex, rackID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -428,8 +427,11 @@ func TestLocationFromInventoryUsesRecordedLocationThatHoldsTheRack(t *testing.T)
 
 		// Assert.
 		want := "room"
-		if name == "at-campus" {
+		switch name {
+		case "at-campus":
 			want = "campus"
+		case "at-hall":
+			want = "hall"
 		}
 		if got != want {
 			t.Errorf("%s: exported location = %q, want %q", name, got, want)

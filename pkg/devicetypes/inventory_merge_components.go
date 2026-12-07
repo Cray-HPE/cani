@@ -133,6 +133,7 @@ func mergeModuleProperties(existing, incoming *CaniModuleType) {
 		existing.Type = incoming.Type
 	}
 	mergeModulePlacement(existing, incoming)
+	mergeInterfaceSpecs(&existing.Interfaces, incoming.Interfaces)
 	existing.ObjectMeta.Merge(incoming.ObjectMeta)
 }
 
