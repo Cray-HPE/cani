@@ -46,15 +46,23 @@ VRF_ASSIGNMENTS = (
 
 
 def delete_where(path, keep):
-    """Delete every object at a list endpoint except those `keep` accepts."""
+    """Delete every object at a list endpoint except those `keep` accepts.
+
+    Every page is read, not only the first: an endpoint can hold more kept
+    objects than one page shows. A kept object holds its place in the list,
+    so the next page starts after the ones this page kept.
+    """
+    offset = 0
     while True:
-        results = api("GET", f"{path}?limit=50").get("results", [])
+        page = api("GET", f"{path}?limit=50&offset={offset}")
+        results = page.get("results", [])
         doomed = [obj for obj in results if not keep(obj)]
-        if not doomed:
-            return
         for obj in doomed:
             # api() expects a JSON body, which a 204 DELETE has none of.
             _delete(f"{NAUTOBOT_URL}/{path}{obj['id']}/")
+        if not page.get("next"):
+            return
+        offset += len(results) - len(doomed)
 
 
 def delete_namespaces_except_global():
