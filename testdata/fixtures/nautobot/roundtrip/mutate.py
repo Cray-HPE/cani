@@ -26,9 +26,9 @@
 
 The specs use these to diverge Nautobot from the datastore: patch a device
 field, add or delete an address, assign an address to a port or take it off
-one, or recreate an object under the same natural key so it comes back with
+one, recreate an object under the same natural key so it comes back with
 a new UUID (the source-identity conflict an import must refuse with a
-remedy).
+remedy), or create a role for some kinds of object only.
 """
 
 import urllib.parse
@@ -71,6 +71,12 @@ def patch_device(name, assignments):
     device = one("dcim/devices/", name=name)
     api("PATCH", f"dcim/devices/{device['id']}/", payload)
     print(f"patched {name}: {' '.join(assignments)}")
+
+
+def create_role(name, content_types):
+    """create-role NAME CONTENT_TYPE...; the role lists those content types alone."""
+    api("POST", "extras/roles/", {"name": name, "content_types": list(content_types)})
+    print(f"created role {name}: {','.join(content_types)}")
 
 
 def create_ip(namespace, address, description=""):
