@@ -403,7 +403,7 @@ func TestUpdateInterface_SerializesResolvedRoleAndDevice(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 	seedActiveStatus(t, e)
-	e.Cache.roles["UplinkInterface"] = &CachedItem{ID: roleID, Name: "UplinkInterface"}
+	e.Cache.roles["UplinkInterface"] = &CachedItem{ID: roleID, Name: "UplinkInterface", ContentTypes: []string{contentTypeInterface}}
 
 	iface := interfaceSpec{Name: "eth0", Type: "1000base-t", Role: "UplinkInterface"}
 	if err := e.updateInterface(context.Background(), uuid.New(), deviceID, iface, &LoadResult{}); err != nil {

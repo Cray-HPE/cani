@@ -184,8 +184,8 @@ func TestGetStatus_NotFoundWithoutCreateReturnsError(t *testing.T) {
 // large export from re-querying the same role for every device.
 // Inputs: name "Compute" with the server returning one match and create flags
 // off. Outputs: a *CachedItem carrying the role UUID, with "Compute" present in
-// the roles cache. Data choice: createRoles is off so the content-type
-// reconciliation branch is skipped, isolating the plain resolve-and-cache path.
+// the roles cache. Data choice: a single matching result is the plain
+// resolve-and-cache path.
 func TestGetRole_FetchesAndCaches(t *testing.T) {
 	roleID := uuid.New()
 	var calls int
@@ -366,33 +366,46 @@ func TestGetStatus_ReconcilesMissingContentTypes(t *testing.T) {
 	}
 }
 
-// TestGetRole_ReconcilesMissingContentTypes verifies that, with createRoles
-// enabled, GetRole patches an existing role to add the content types it is
-// missing and returns the reconciled item.
+// TestGetRoleFor_LeavesARoleThatListsTheKindAsItIs verifies that a role
+// Nautobot already lists for the kind of object asking is used as it is,
+// with create_roles on.
 //
-// Why it matters: a device role must be associated with the dcim.device (and
-// IPAM) content types before objects can reference it; skipping reconciliation
-// would resolve a role that cannot be assigned, breaking the export.
-// Inputs: name "Compute" with createRoles=true, a server returning the role with
-// no content types (forcing all required types to be missing) and accepting the
-// PATCH. Outputs: a reconciled *CachedItem and exactly one PATCH. Data choice: an
-// empty content_types list makes every required role type missing, guaranteeing
-// the update branch executes.
-func TestGetRole_ReconcilesMissingContentTypes(t *testing.T) {
+// Why it matters: the export used to give every role it found the device and
+// IPAM content types, so a role registered for devices alone reached Nautobot
+// registered for prefixes, IP addresses and VLANs as well.
+// Inputs: a role SpineSwitch whose Nautobot record lists dcim.device, asked
+// for twice for devices, with create_roles on. Outputs: the role, and one
+// request in all: the lookup. Data choice: create_roles on is the setting the
+// role was widened under; asking twice proves the content types are cached
+// with the role.
+func TestGetRoleFor_LeavesARoleThatListsTheKindAsItIs(t *testing.T) {
+	// Arrange.
 	roleID := uuid.New()
-	var patchCalls int
-	e, cleanup := newExporterWithServer(t, reconcileServer(roleID, "Compute", &patchCalls))
+	var requests []string
+	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"count":1,"results":[{"id":%q,"name":"SpineSwitch","display":"SpineSwitch","content_types":[%q]}]}`,
+			roleID.String(), contentTypeDevice)
+	})
 	defer cleanup()
-	e.Cache.createRoles = true
+	e.Cache.SetCreateRoles(true)
 
-	item, err := e.Cache.GetRole("Compute")
+	// Act.
+	first, err := e.Cache.GetRoleFor("SpineSwitch", contentTypeDevice)
 	if err != nil {
-		t.Fatalf("GetRole() error = %v", err)
+		t.Fatalf("GetRoleFor() error = %v", err)
 	}
-	if item == nil || item.ID != roleID {
-		t.Fatalf("expected reconciled role %s, got %+v", roleID, item)
+	second, err := e.Cache.GetRoleFor("SpineSwitch", contentTypeDevice)
+	if err != nil {
+		t.Fatalf("second GetRoleFor() error = %v", err)
 	}
-	if patchCalls != 1 {
-		t.Errorf("expected exactly one PATCH to add missing content types, got %d", patchCalls)
+
+	// Assert.
+	if first.ID != roleID || second.ID != roleID {
+		t.Errorf("role IDs = %s, %s, want %s", first.ID, second.ID, roleID)
+	}
+	if len(requests) != 1 || requests[0] != http.MethodGet {
+		t.Errorf("requests = %v, want the one lookup", requests)
 	}
 }

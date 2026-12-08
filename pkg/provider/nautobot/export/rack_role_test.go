@@ -96,14 +96,14 @@ func rackRequestRole(t *testing.T, req *nautobotapi.WritableRackRequest) string 
 // missing the rack content type gains it, keeping the types it had, and that
 // the role is not read again for the next rack.
 //
-// Why it matters: a role cani finds or creates lists the content types of
-// devices and IPAM objects only; Nautobot refuses a rack that names a role
-// without dcim.rack, and the rack's devices fail with it.
+// Why it matters: Nautobot refuses a rack that names a role without
+// dcim.rack, and the rack's devices fail with it; an update that replaced
+// the role's content types would break the devices that use it instead.
 // Inputs: a cached role whose Nautobot record lists dcim.device, with
 // create_roles on, asked for twice.
 // Outputs: one PATCH carrying dcim.device and dcim.rack, and one read.
 // Data choice: an existing type in the role proves the update appends
-// instead of replacing; two calls prove the per-run memo.
+// instead of replacing; two calls prove the content types are cached.
 func TestGetRoleFor_AddsContentTypeOnceWhenRolesMayChange(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}
@@ -155,6 +155,88 @@ func TestGetRoleFor_RefusesRoleItMayNotChange(t *testing.T) {
 	// Assert.
 	if err == nil || !strings.Contains(err.Error(), "Storage") || !strings.Contains(err.Error(), contentTypeRack) {
 		t.Errorf("error = %v, want one naming the role and %s", err, contentTypeRack)
+	}
+	if seen.patched != nil {
+		t.Errorf("role was patched to %v, want no PATCH", seen.patched)
+	}
+}
+
+// TestGetRoleFor_CreatesAMissingRoleForTheKindAsking verifies that a role
+// Nautobot lacks is created for the content type of the object asking for
+// it, and for no other.
+//
+// Why it matters: every role the export created listed devices, interfaces
+// and three IPAM kinds, whatever used it, so Nautobot offered an interface
+// role for devices, prefixes, IP addresses and VLANs too.
+// Inputs: a role Nautobot does not hold, asked for by an interface, with
+// create_roles on.
+// Outputs: the created role, and one POST whose content types are
+// dcim.interface alone.
+// Data choice: an interface role is one the old content types were furthest
+// from.
+func TestGetRoleFor_CreatesAMissingRoleForTheKindAsking(t *testing.T) {
+	// Arrange.
+	id := uuid.New()
+	var posted [][]string
+	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method != http.MethodPost {
+			_, _ = io.WriteString(w, emptyListJSON)
+			return
+		}
+		var body struct {
+			ContentTypes []string `json:"content_types"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		posted = append(posted, body.ContentTypes)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, createdItemJSON(id, "MgmtNetworkUplink"))
+	})
+	defer cleanup()
+	e.Cache.SetCreateRoles(true)
+
+	// Act.
+	role, err := e.Cache.GetRoleFor("MgmtNetworkUplink", contentTypeInterface)
+
+	// Assert.
+	if err != nil {
+		t.Fatalf("GetRoleFor() error = %v", err)
+	}
+	if role.ID != id {
+		t.Errorf("role ID = %s, want the created role %s", role.ID, id)
+	}
+	if len(posted) != 1 || strings.Join(posted[0], ",") != contentTypeInterface {
+		t.Errorf("POSTed content types = %v, want one POST of [%s]", posted, contentTypeInterface)
+	}
+}
+
+// TestOptionalRole_WarnsAndLeavesOffARoleTheKindMayNotUse verifies that a
+// role Nautobot does not list for the object's kind, with create_roles off,
+// is left off and named in a warning.
+//
+// Why it matters: a module or IPAM object is still created without the role
+// Nautobot would refuse, and the operator must learn which role was lost.
+// Inputs: a role whose Nautobot record lists dcim.device, asked for by a
+// prefix, with create_roles off.
+// Outputs: no role, a warning naming the prefix and the role, and no PATCH.
+// Data choice: the role exists, so only its content types refuse it.
+func TestOptionalRole_WarnsAndLeavesOffARoleTheKindMayNotUse(t *testing.T) {
+	// Arrange.
+	seen := &roleTraffic{}
+	e, _, cleanup := roleExporter(t, []string{contentTypeDevice}, seen)
+	defer cleanup()
+	logged := captureClog(t)
+
+	// Act.
+	role := e.optionalRole("prefix 10.0.0.0/24", "Storage", contentTypePrefix)
+
+	// Assert.
+	if role != nil {
+		t.Errorf("optionalRole() = %+v, want nil", role)
+	}
+	if want := `prefix 10.0.0.0/24: role "Storage" not sent`; !strings.Contains(logged.String(), want) {
+		t.Errorf("log = %q, want it to contain %q", logged.String(), want)
 	}
 	if seen.patched != nil {
 		t.Errorf("role was patched to %v, want no PATCH", seen.patched)

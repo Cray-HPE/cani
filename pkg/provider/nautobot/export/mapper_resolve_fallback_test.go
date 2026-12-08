@@ -223,7 +223,7 @@ func TestResolveRoleAutoCreateGeneric(t *testing.T) {
 	cache := NewLookupCache(nil)
 	cache.SetCreateRoles(true)
 	cache.rolesMu.Lock()
-	cache.roles["Generic"] = &CachedItem{ID: uuid.New(), Name: "Generic"}
+	cache.roles["Generic"] = &CachedItem{ID: uuid.New(), Name: "Generic", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{})

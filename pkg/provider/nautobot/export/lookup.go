@@ -78,6 +78,9 @@ type CachedItem struct {
 	CableID uuid.UUID       // For interfaces: the ID of the attached cable (if any)
 	Iface   *interfaceState // For interfaces: the fields --merge compares before a PATCH
 	Planned bool            // Set when a dry run stands in for an object it would create
+	// For roles: the content types Nautobot listed when the role was last
+	// read or written; nil when the role was cached without them.
+	ContentTypes []string
 }
 
 // toUUID converts an openapi_types.UUID pointer to uuid.UUID
@@ -95,21 +98,21 @@ type LookupCache struct {
 	ctx    context.Context
 
 	// Caches for different object types
-	deviceTypes          map[string]*CachedItem // keyed by slug
-	locations            map[string]*CachedItem // keyed by name
-	statuses             map[string]*CachedItem // keyed by name
-	roles                map[string]*CachedItem // keyed by name
-	devices              map[string]*CachedItem // keyed by name
-	plannedDevices       map[string]bool        // devices a dry run would create, by name
+	deviceTypes          map[string]*CachedItem  // keyed by slug
+	locations            map[string]*CachedItem  // keyed by name
+	statuses             map[string]*CachedItem  // keyed by name
+	roles                map[string]*CachedItem  // keyed by name
+	devices              map[string]*CachedItem  // keyed by name
+	plannedDevices       map[string]bool         // devices a dry run would create, by name
 	exportedModules      map[uuid.UUID]uuid.UUID // modules this run created or found, inventory ID -> Nautobot ID
 	plannedModules       map[uuid.UUID]bool      // modules a dry run would create, by inventory ID
-	manufacturers        map[string]*CachedItem // keyed by name
-	platforms            map[string]*CachedItem // keyed by name
+	manufacturers        map[string]*CachedItem  // keyed by name
+	platforms            map[string]*CachedItem  // keyed by name
 	platformLimits       map[uuid.UUID]uuid.UUID // platform ID -> the manufacturer Nautobot limits it to
 	deviceTypeMakers     map[uuid.UUID]uuid.UUID // device type ID -> its manufacturer, read to check a limit
-	interfaces           map[string]*CachedItem // keyed by "deviceID:ifaceName"
-	interfacesPrefetched map[uuid.UUID]bool     // tracks devices whose interfaces have been prefetched
-	tags                 map[string]*CachedItem // keyed by name
+	interfaces           map[string]*CachedItem  // keyed by "deviceID:ifaceName"
+	interfacesPrefetched map[uuid.UUID]bool      // tracks devices whose interfaces have been prefetched
+	tags                 map[string]*CachedItem  // keyed by name
 
 	// IPAM caches. Prefixes, addresses and VRFs are keyed by scopedKey, so the
 	// same CIDR, host or name in two namespaces stays distinct.
@@ -137,11 +140,6 @@ type LookupCache struct {
 	prefixesMu      sync.RWMutex
 	ipAddressesMu   sync.RWMutex
 	vrfsMu          sync.RWMutex
-
-	// roleKinds records, per run, each role and content type GetRoleFor
-	// confirmed, keyed by roleKindKey.
-	roleKindsMu sync.Mutex
-	roleKinds   map[string]bool
 
 	// Track if full list has been fetched
 	deviceTypesLoaded bool

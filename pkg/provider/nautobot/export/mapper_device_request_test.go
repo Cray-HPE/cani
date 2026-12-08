@@ -67,7 +67,7 @@ func TestMapToWritableDeviceRequestFull(t *testing.T) {
 	cache.statusesMu.Unlock()
 
 	cache.rolesMu.Lock()
-	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute"}
+	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -140,7 +140,7 @@ func TestMapToWritableDeviceRequestWithRack(t *testing.T) {
 	cache.statusesMu.Unlock()
 
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -205,7 +205,7 @@ func TestMapToWritableDeviceRequestCustomFields(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -266,7 +266,7 @@ func TestMapToWritableDeviceRequestSerial(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -327,7 +327,7 @@ func TestMapToWritableDeviceRequestNoParentNoRack(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

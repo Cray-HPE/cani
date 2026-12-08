@@ -100,7 +100,7 @@ func TestCreateModuleInterfacesSendsPortAttributes(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, capturingInterfaceServer(&body))
 	defer cleanup()
 	seedActiveStatus(t, e)
-	e.Cache.roles["management"] = &CachedItem{ID: uuid.New(), Name: "management"}
+	e.Cache.roles["management"] = &CachedItem{ID: uuid.New(), Name: "management", ContentTypes: []string{contentTypeInterface}}
 	mgmt := true
 	nameTemplate, labelTemplate := "Port {module}", "Fabric {module}"
 	module := &devicetypes.CaniModuleType{Name: "nic-a", Interfaces: []devicetypes.InterfaceSpec{{

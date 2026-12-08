@@ -121,7 +121,7 @@ func TestInterfaceCurrentPreservesMACAndClearsRole(t *testing.T) {
 	statusID, roleID := uuid.New(), uuid.New()
 	cache := NewLookupCache(nil)
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
-	cache.roles["management"] = &CachedItem{ID: roleID, Name: "management"}
+	cache.roles["management"] = &CachedItem{ID: roleID, Name: "management", ContentTypes: []string{contentTypeInterface}}
 	exporter := &Exporter{Cache: cache}
 	var remote nautobotapi.Interface
 	body := `{"name":"eth0","type":{"value":"1000base-t"},"mac_address":"aa:bb:cc:dd:ee:ff",` +

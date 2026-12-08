@@ -103,7 +103,7 @@ func TestMapToNautobotDeviceNoDeviceType(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

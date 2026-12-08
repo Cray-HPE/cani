@@ -239,7 +239,7 @@ func TestBuildInterfaceEnrichment_PreservesRoleAndDescription(t *testing.T) {
 
 	deviceID := uuid.New()
 	roleID := uuid.New()
-	e.Cache.roles["UplinkInterface"] = &CachedItem{ID: roleID, Name: "UplinkInterface"}
+	e.Cache.roles["UplinkInterface"] = &CachedItem{ID: roleID, Name: "UplinkInterface", ContentTypes: []string{contentTypeInterface}}
 
 	lagID := uuid.New()
 	e.Cache.CacheInterface(deviceID, "lag256", &CachedItem{ID: lagID, Name: "lag256"})

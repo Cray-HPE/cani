@@ -174,12 +174,9 @@ func (e *Exporter) createIPAddress(
 	}
 
 	// Resolve role (IPRole maps to a Nautobot Role object)
-	if addr.IPRole != "" {
-		roleItem, err := e.Cache.GetRole(string(addr.IPRole))
-		if err == nil && roleItem != nil {
-			if err := setRefID(&req.Role, roleItem.ID); err != nil {
-				return uuid.Nil, fmt.Errorf("set IP address role reference: %w", err)
-			}
+	if role := e.optionalRole("IP address "+addr.Address, string(addr.IPRole), contentTypeIPAddress); role != nil {
+		if err := setRefID(&req.Role, role.ID); err != nil {
+			return uuid.Nil, fmt.Errorf("set IP address role reference: %w", err)
 		}
 	}
 	req.CustomFields = e.customFields().payload("IP address", addr.Address, &addr.ObjectMeta)
