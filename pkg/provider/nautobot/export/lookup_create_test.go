@@ -139,7 +139,7 @@ func TestCreateRole_CachesCreatedRole(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	item, err := e.Cache.CreateRole("Leaf")
+	item, err := e.Cache.CreateRole("Leaf", contentTypeDevice)
 	if err != nil {
 		t.Fatalf("CreateRole() error = %v", err)
 	}
@@ -167,7 +167,7 @@ func TestCreateRole_ReturnsErrorOnNon201(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	if _, err := e.Cache.CreateRole("Leaf"); err == nil {
+	if _, err := e.Cache.CreateRole("Leaf", contentTypeDevice); err == nil {
 		t.Fatal("expected an error when the create responds with 500")
 	}
 }

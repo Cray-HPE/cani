@@ -117,7 +117,7 @@ func TestCreateVLAN_ResolvesRoleIntoPayload(t *testing.T) {
 	seedActiveStatus(t, e)
 
 	roleID := uuid.New()
-	e.Cache.roles["compute"] = &CachedItem{ID: roleID, Name: "compute"}
+	e.Cache.roles["compute"] = &CachedItem{ID: roleID, Name: "compute", ContentTypes: []string{contentTypeVLAN}}
 
 	vlan := &devicetypes.CaniVLAN{VID: 100, Name: "vlan100"}
 	vlan.Status = "Active"

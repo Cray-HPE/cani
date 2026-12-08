@@ -80,7 +80,7 @@ func TestMapToPatchRequestBasic(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -153,7 +153,7 @@ func TestMapToPatchRequestNoSlug(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -198,7 +198,7 @@ func TestMapToPatchRequestWithCustomFields(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Generic"] = &CachedItem{ID: roleID, Name: "Generic"}
+	cache.roles["Generic"] = &CachedItem{ID: roleID, Name: "Generic", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -258,7 +258,7 @@ func TestMapToPatchRequestWithRackPositionNoParent(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

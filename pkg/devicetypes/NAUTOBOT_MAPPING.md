@@ -174,7 +174,7 @@ This type conflates **template fields** (from the YAML library, used to auto-cre
 | `Serial` | `string` | `Device.Serial` | **Mapped** | |
 | `AssetTag` | `string` | `Device.AssetTag` | **Mapped** | |
 | `Status` | `string` | `Device.Status` (FK) | **Mapped** | Falls back to provider default, then "Active" |
-| `Role` | `string` | `Device.Role` (FK) | **Mapped** | The `Role` field is the only source; without one the provider default applies, then `Generic` when roles are created. A role held in `ProviderMetadata` is not read |
+| `Role` | `string` | `Device.Role` (FK) | **Mapped** | The `Role` field is the only source; without one the provider default applies, then `Generic` when roles are created. A role held in `ProviderMetadata` is not read. Resolved for `dcim.device` (§5, Roles) |
 | `Parent` | `uuid.UUID` | `Device.Rack` (FK) or `Device.ParentBay` | **Mapped** | Overloaded: mapper checks Racks first, then Devices. A device parent is exported by installing the child in the parent's bay (Phase 2b) |
 | `ParentBay` | `string` | `Device.parent_bay` (read) / `DeviceBay.Name`, `DeviceBay.InstalledDevice` (write) | **Mapped** | Bay occupied in the parent device. Export: Phase 2b sets the named bay's `installed_device`. Import: `ApplyDeviceBays()` sets `Parent` + `ParentBay` from each occupied bay |
 | `ModuleBays` | `[]ModuleBaySpec` | `ModuleBay` objects on the device (read) | **Mapped** (import) | Import records the bays Nautobot declares on the device instance (`ApplyModuleBays()`), name and position, and `MergeProperties` carries them onto an existing device, so `Inventory.ReconcileModuleBays()` resolves a module's bay against the source system's names rather than clearing a bay the library spells differently. A device that declares none takes the library template's bays (`moduleBaysOf()`). Export creates a module's bay when placing the module (Phase 4), never from this field |
@@ -245,7 +245,7 @@ Exported in Phase 4 by `loadModules()` in `export/load_modules.go`, spares first
 | `Serial` | `string` | `Module.Serial` | **Mapped** | Mapped when non-empty |
 | `AssetTag` | `string` | `Module.AssetTag` | **Mapped** | Mapped when non-empty |
 | `Status` | `string` | `Module.Status` (FK) | **Mapped** | Falls back to provider default |
-| `Role` | `string` | `Module.Role` (FK) | **Mapped** | Resolved by name when non-empty |
+| `Role` | `string` | `Module.Role` (FK) | **Mapped** | Resolved by name when non-empty, for `dcim.module` (§5, Roles) |
 | `Tenant` | `string` | `Module.Tenant` (FK) | Not Mapped | |
 | `Tags` | `[]string` | `Module.Tags` | Not Mapped | |
 | `CustomFields` | `map[string]any` | `Module.CustomFields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
@@ -398,7 +398,7 @@ template (name/type/mgmt-only) and are **not** device-type template fields.
 | `TaggedVLANs` | `[]int` | `Interface.tagged_vlans` (FK) | **Mapped** | Trunk VLAN IDs, resolved within the device's location (a module port's parent device) to VLAN FKs |
 | `VRF` | `string` | `Interface.vrf` (FK) | **Mapped** | VRF reference, `name` or `namespace/name`, resolved to the VRF FK created in Phase 6c and first assigned to the port's device (a module port's parent device), as Nautobot requires; a bare name shared by several exported namespaces is reported and skipped, and a VRF whose own name contains `/` cannot be referenced from an interface |
 | `Description` | `string` | `Interface.description` | **Mapped** | Free-text interface description; sent unconditionally on `updateInterface`, so an emptied local value clears it in Nautobot (inventory is authoritative on reconcile) |
-| `Role` | `string` | `Interface.role` (FK) | **Mapped** | e.g. `management`, `hsn`; validated against registered roles. Nautobot 3.2 marks the FK `omitempty`, so `interfacePatch` injects explicit `role: null` when the local role is empty; enrichment otherwise re-sends the role to avoid clobbering it |
+| `Role` | `string` | `Interface.role` (FK) | **Mapped** | e.g. `management`, `hsn`; validated against registered roles and resolved for `dcim.interface` (§5, Roles). Nautobot 3.2 marks the FK `omitempty`, so `interfacePatch` injects explicit `role: null` when the local role is empty; enrichment otherwise re-sends the role to avoid clobbering it |
 | `Tags` | `[]string` | `Interface.tags` | **Mapped** | Import sets the device interface spec's tags (`LinkTags`); export sends them via the shared tag resolver and --merge compares them before a PATCH |
 | `MacAddress` | `string` | `Interface.mac_address` | **Mapped** | Normalized on `update interface` |
 | `Type` | `InterfacesElemType` | `Interface.type` | **Mapped** | Template field from the library `interfaces[].type`. Values in Nautobot's `InterfaceTypeChoices` enum pass through unchanged (case-folded) and the library alias `1gbase-t` becomes `1000base-t` (`export/interface_types.go`; `TestNautobotInterfaceTypesMatchGeneratedEnum` keeps the set equal to the generated client). Any other value (e.g. `nvlink`, `pcie-gen5-x16`) is skipped before dry-run reporting or create, warned per interface and counted in `LoadResult.IfacesUnsupported`, for device and module interfaces alike |
@@ -572,7 +572,7 @@ location).
 | `Description` | `string` | `VLAN.description` | **Mapped** | Mapped when non-empty |
 | `Location` | `uuid.UUID` | `VLANLocationAssignment.location` | **Mapped** | Import resolves the first valid assignment; export sends `VLANRequest.location`, which creates the assignment, and retries unscoped on rejection |
 | `Status` | `string` | `VLAN.status` (FK) | **Mapped** | Resolved by name; falls back to provider default then `"Active"` |
-| `Role` | `string` | `VLAN.role` (FK) | **Mapped** | Resolved by name when non-empty |
+| `Role` | `string` | `VLAN.role` (FK) | **Mapped** | Resolved by name when non-empty, for `ipam.vlan` (§5, Roles) |
 | `Tags` | `[]string` | `VLAN.tags` | Partial | Import resolves tag names (`LinkTags`); export does not send them |
 | `CustomFields` | `map[string]any` | `VLAN.custom_fields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
 | `ExternalIDs` | `map[string]uuid.UUID` | — | Cani-Internal | Tracks the source Nautobot UUID |
@@ -606,7 +606,7 @@ Its VRF memberships become `VRFPrefixAssignment` records
 | `VRFs` | `[]uuid.UUID` | `VRFPrefixAssignment` (M2M) | **Mapped** | Canonical VRF memberships, validated to exist in the prefix's namespace; written by `add prefix --vrf` and `update prefix --vrf`/`--remove-vrf`. Import reads them from the `VRFPrefixAssignment` records, skipping a VRF that was not imported, and is authoritative: a re-import replaces the list, so a membership added locally and not yet exported is removed. Export creates the records idempotently (find-or-create per VRF/prefix pair, for new and existing prefixes) |
 | `Parent` | `uuid.UUID` | `Prefix.parent` (FK) | **Mapped** | Import preserves the Nautobot parent (none when that parent was not imported); derivation fills only a missing parent, stays inside the namespace and tie-breaks equal lengths on UUID; exported parent-first |
 | `Status` | `string` | `Prefix.status` (FK) | **Mapped** | Resolved by name; falls back to provider default then `"Active"` |
-| `Role` | `string` | `Prefix.role` (FK) | **Mapped** | Resolved by name when non-empty |
+| `Role` | `string` | `Prefix.role` (FK) | **Mapped** | Resolved by name when non-empty, for `ipam.prefix` (§5, Roles) |
 | `Tenant` | `string` | `Prefix.tenant` (FK) | Not Mapped | |
 | `Tags` | `[]string` | `Prefix.tags` | Partial | Import resolves tag names (`LinkTags`); export does not send them |
 | `CustomFields` | `map[string]any` | `Prefix.custom_fields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
@@ -635,7 +635,7 @@ intended namespace, and the parent is remapped to its canonical inventory UUID.
 | `Namespace` | `string` | `IPAddress.namespace` (write-only on create) | Partial | Intent only: a parented address inherits its parent prefix's namespace, and a parent in another namespace is a validation error; the field records authored or imported scope for drafts. Empty means `Global`. Export sends the parent prefix's namespace and requires that parent to be in the inventory; import sets it from the parent prefix |
 | `IPVersion` | `int` | `IPAddress.ip_version` | **Mapped** | Imported; derived from `Address` for local additions |
 | `Type` | `IPAddressType` | `IPAddress.type` | **Mapped** | `host`, `dhcp`, or `slaac` |
-| `IPRole` | `IPAddressRole` | `IPAddress.role` | **Mapped** | Resolved by name |
+| `IPRole` | `IPAddressRole` | `IPAddress.role` | **Mapped** | Resolved by name, for `ipam.ipaddress` (§5, Roles) |
 | `DNSName` | `string` | `IPAddress.dns_name` | **Mapped** | |
 | `Description` | `string` | `IPAddress.description` | **Mapped** | |
 | `Parent` | `uuid.UUID` | `IPAddress.parent` (FK) | **Mapped** | Preserved from Nautobot on import; otherwise derived inside the intended namespace; resolved on export and required for it |
@@ -843,6 +843,18 @@ rack or device a dry run finds keeps its real ID in memory; a dry run
 requested through the provider's `export.dry_run` setting alone is reported
 back through the `ExportDryRunner` capability, so the command skips the save
 for it as well.
+
+**Roles.** Every phase that sends a role resolves it with
+`GetRoleFor(name, contentType)` in `export/rack_role.go`, for the content type
+of the object that carries it: `dcim.rack`, `dcim.device`, `dcim.interface`,
+`dcim.module`, `ipam.vlan`, `ipam.prefix` or `ipam.ipaddress`. With
+`create_roles` set, a role Nautobot lacks is created for that content type
+alone, and a role that does not list it gains it; the update is built from a
+fresh read of the role, so no content type is dropped, and a role is never
+given a content type no exported object uses. Without the option no role is
+changed: a device or an interface whose role does not list its content type
+fails, and a rack, module, VLAN, prefix or IP address is created without the
+role, which a warning names.
 
 ### Phase 0a: Custom Fields
 

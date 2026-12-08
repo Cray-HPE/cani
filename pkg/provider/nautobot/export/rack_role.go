@@ -26,6 +26,7 @@
 package export
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -35,21 +36,29 @@ import (
 )
 
 // GetRoleFor returns the role named name once objects of contentType may use
-// it. GetRole finds or creates a role with the content types devices,
-// interfaces and IPAM objects need; a kind outside that set, such as a rack,
-// has its content type added here when create_roles allows changing roles.
-// Without that option a role that does not list the content type is an
+// it. With create_roles set, a role Nautobot lacks is created for that
+// content type alone, and a role that does not list it gains it, so a role
+// is never given a content type no exported object needs. Without that
+// option a missing role, or one that does not list the content type, is an
 // error, so the caller can leave the role off instead of sending a reference
 // Nautobot refuses together with the whole object. A role a dry run only
 // planned is returned as planned.
 func (c *LookupCache) GetRoleFor(name, contentType string) (*CachedItem, error) {
 	role, err := c.GetRole(name)
-	if err != nil {
-		return nil, err
+	if errors.Is(err, errRoleNotFound) && c.createRoles {
+		return c.CreateRole(name, contentType)
 	}
-	if role.Planned || c.roleKindKnown(name, contentType) {
-		return role, nil
+	if err != nil || role.Planned || slices.Contains(role.ContentTypes, contentType) {
+		return role, err
 	}
+	return c.addRoleContentType(name, role, contentType)
+}
+
+// addRoleContentType reads the content types Nautobot lists for the role and,
+// when they lack contentType and create_roles allows changing roles, adds it.
+// The update is built from that read rather than from the cache, so it never
+// drops a content type the role has.
+func (c *LookupCache) addRoleContentType(name string, role *CachedItem, contentType string) (*CachedItem, error) {
 	types, err := c.roleContentTypes(role)
 	if err != nil {
 		return nil, err
@@ -58,12 +67,12 @@ func (c *LookupCache) GetRoleFor(name, contentType string) (*CachedItem, error) 
 		if !c.createRoles {
 			return nil, fmt.Errorf("role %q does not list content type %s in Nautobot", name, contentType)
 		}
-		if _, err := c.UpdateRoleContentTypes(role.ID, name, append(types, contentType)); err != nil {
+		types = append(types, contentType)
+		if _, err := c.UpdateRoleContentTypes(role.ID, name, types); err != nil {
 			return nil, err
 		}
 	}
-	c.rememberRoleKind(name, contentType)
-	return role, nil
+	return c.cacheRoleContentTypes(name, role, types), nil
 }
 
 // roleContentTypes reads the content types Nautobot lists for a role.
@@ -78,25 +87,31 @@ func (c *LookupCache) roleContentTypes(role *CachedItem) ([]string, error) {
 	return resp.JSON200.ContentTypes, nil
 }
 
-// roleKindKnown reports whether this run already confirmed that the role
-// lists the content type, so a rack row costs one read per role, not per rack.
-func (c *LookupCache) roleKindKnown(name, contentType string) bool {
-	c.roleKindsMu.Lock()
-	defer c.roleKindsMu.Unlock()
-	return c.roleKinds[roleKindKey(name, contentType)]
+// cacheRoleContentTypes caches the role with the content types it now lists,
+// so the next object of a kind the role holds costs no request.
+func (c *LookupCache) cacheRoleContentTypes(name string, role *CachedItem, types []string) *CachedItem {
+	updated := *role
+	updated.ContentTypes = types
+	c.rolesMu.Lock()
+	defer c.rolesMu.Unlock()
+	c.roles[name] = &updated
+	return &updated
 }
 
-func (c *LookupCache) rememberRoleKind(name, contentType string) {
-	c.roleKindsMu.Lock()
-	defer c.roleKindsMu.Unlock()
-	if c.roleKinds == nil {
-		c.roleKinds = make(map[string]bool)
+// optionalRole returns the role an object of contentType names, or nil when
+// it names none or Nautobot holds none it may use. A role that cannot be
+// resolved is named in a warning and left off, so the object is still
+// created, as a rack is by setRackRole.
+func (e *Exporter) optionalRole(object, name, contentType string) *CachedItem {
+	if name == "" {
+		return nil
 	}
-	c.roleKinds[roleKindKey(name, contentType)] = true
-}
-
-func roleKindKey(name, contentType string) string {
-	return contentType + "\x00" + name
+	role, err := e.Cache.GetRoleFor(name, contentType)
+	if err != nil {
+		clog.Warn("%s: role %q not sent: %v", object, name, err)
+		return nil
+	}
+	return role
 }
 
 // setRackRole sends the rack's role when Nautobot holds one racks may use.

@@ -165,6 +165,19 @@ Nautobot and are only reported when they differ, and a content type is never
 removed, since Nautobot would delete the field's values on every object of
 that type.
 
+### Roles
+
+A Nautobot role lists the kinds of object that may use it, and Nautobot
+refuses an object whose role does not list its kind. Export gives a role only
+the kinds of object that use it:
+
+- With `create_roles`, the default, a role Nautobot lacks is created for the
+  kind of the first object that uses it, and a role gains a kind only when an
+  object of that kind uses it. A kind is never taken away from a role.
+- Without it, export changes no role. A device or an interface whose role does
+  not list its kind is not exported. A rack, a module, a VLAN, a prefix or an
+  IP address is exported without the role, and a warning names it.
+
 ### IP address assignments and primary IPs
 
 Import reads the `ipam/ip-address-to-interface` join table (a Nautobot

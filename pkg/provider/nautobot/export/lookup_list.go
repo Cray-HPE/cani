@@ -131,9 +131,10 @@ func (c *LookupCache) ListRoles() ([]*CachedItem, error) {
 	if resp.JSON200 != nil && resp.JSON200.Results != nil {
 		for _, r := range resp.JSON200.Results {
 			item := &CachedItem{
-				ID:      toUUID(r.Id),
-				Name:    r.Name,
-				Display: *r.Display,
+				ID:           toUUID(r.Id),
+				Name:         r.Name,
+				Display:      *r.Display,
+				ContentTypes: r.ContentTypes,
 			}
 			c.roles[r.Name] = item
 			items = append(items, item)

@@ -182,7 +182,7 @@ func TestResolveRoleCacheHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	roleID := uuid.New()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultRole: "Server"})
@@ -209,7 +209,7 @@ func TestResolveRoleExplicit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	roleID := uuid.New()
 	cache.rolesMu.Lock()
-	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute"}
+	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultRole: "Server"})
@@ -240,8 +240,8 @@ func TestResolveRoleIgnoresProviderMetadata(t *testing.T) {
 	cache := NewLookupCache(nil)
 	roleID := uuid.New()
 	cache.rolesMu.Lock()
-	cache.roles["Gateway"] = &CachedItem{ID: uuid.New(), Name: "Gateway"}
-	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute"}
+	cache.roles["Gateway"] = &CachedItem{ID: uuid.New(), Name: "Gateway", ContentTypes: []string{contentTypeDevice}}
+	cache.roles["Compute"] = &CachedItem{ID: roleID, Name: "Compute", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultRole: "Compute"})
@@ -437,7 +437,7 @@ func TestResolveLocalRoleHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	roleID := uuid.New()
 	cache.rolesMu.Lock()
-	cache.roles["Gateway"] = &CachedItem{ID: roleID, Name: "Gateway"}
+	cache.roles["Gateway"] = &CachedItem{ID: roleID, Name: "Gateway", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultRole: "Gateway"})

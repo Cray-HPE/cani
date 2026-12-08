@@ -227,11 +227,8 @@ func (e *Exporter) applyModuleOptionalFields(req *nautobotapi.ModuleRequest, mod
 		req.AssetTag = &module.AssetTag
 	}
 	req.CustomFields = e.customFields().payload("module", module.Label(), &module.ObjectMeta)
-	if module.Role == "" {
-		return nil
-	}
-	role, err := e.Cache.GetRole(module.Role)
-	if err != nil || role == nil {
+	role := e.optionalRole("module "+module.Label(), module.Role, contentTypeModule)
+	if role == nil {
 		return nil
 	}
 	if err := setRefID(&req.Role, role.ID); err != nil {

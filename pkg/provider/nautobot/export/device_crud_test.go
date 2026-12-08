@@ -49,7 +49,7 @@ func seedDeviceRefs(t *testing.T, e *Exporter) {
 	e.Cache.locations["DC1"] = &CachedItem{ID: uuid.New(), Name: "DC1"}
 	e.Cache.locationsMu.Unlock()
 	e.Cache.rolesMu.Lock()
-	e.Cache.roles["Compute"] = &CachedItem{ID: uuid.New(), Name: "Compute"}
+	e.Cache.roles["Compute"] = &CachedItem{ID: uuid.New(), Name: "Compute", ContentTypes: []string{contentTypeDevice}}
 	e.Cache.rolesMu.Unlock()
 	seedActiveStatus(t, e)
 }

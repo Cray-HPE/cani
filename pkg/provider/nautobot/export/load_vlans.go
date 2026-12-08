@@ -157,12 +157,9 @@ func (e *Exporter) createVLAN(
 	}
 
 	// Resolve role
-	if vlan.Role != "" {
-		roleItem, rerr := e.Cache.GetRole(vlan.Role)
-		if rerr == nil && roleItem != nil {
-			if err := setRefID(&req.Role, roleItem.ID); err != nil {
-				return uuid.Nil, fmt.Errorf("set VLAN role reference: %w", err)
-			}
+	if role := e.optionalRole(fmt.Sprintf("VLAN %d (%s)", vlan.VID, vlan.Name), vlan.Role, contentTypeVLAN); role != nil {
+		if err := setRefID(&req.Role, role.ID); err != nil {
+			return uuid.Nil, fmt.Errorf("set VLAN role reference: %w", err)
 		}
 	}
 

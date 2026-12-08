@@ -202,7 +202,7 @@ func TestCompareDeviceFieldsTypeDiff(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -258,7 +258,7 @@ func TestCompareDeviceFieldsStatusDiff(t *testing.T) {
 	cache.locations["DC"] = &CachedItem{ID: uuid.New(), Name: "DC"}
 	cache.locationsMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -308,7 +308,7 @@ func TestCompareDeviceFieldsRoleDiff(t *testing.T) {
 	localRoleID := uuid.New()
 
 	cache.rolesMu.Lock()
-	cache.roles["Compute"] = &CachedItem{ID: localRoleID, Name: "Compute"}
+	cache.roles["Compute"] = &CachedItem{ID: localRoleID, Name: "Compute", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 	cache.locationsMu.Lock()
 	cache.locations["DC"] = &CachedItem{ID: uuid.New(), Name: "DC"}
@@ -368,7 +368,7 @@ func TestCompareDeviceFieldsLocationDiff(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -425,7 +425,7 @@ func TestCompareDeviceFieldsNoTypeDiffWhenMatching(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: sharedID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: sharedID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: sharedID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

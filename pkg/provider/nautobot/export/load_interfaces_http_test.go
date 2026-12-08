@@ -272,7 +272,7 @@ func TestInterfaceExport_PreservesMgmtOnly(t *testing.T) {
 	rec := &capturedRequest{}
 	e, cleanup := newExporterWithServer(t, interfaceServer(rec, created))
 	defer cleanup()
-	e.Cache.roles["management"] = &CachedItem{ID: uuid.New(), Name: "management"}
+	e.Cache.roles["management"] = &CachedItem{ID: uuid.New(), Name: "management", ContentTypes: []string{contentTypeInterface}}
 
 	statusID := activeStatus(t)
 	if _, err := e.sendInterfaceBatch(context.Background(), batch, statusID); err != nil {

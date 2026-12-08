@@ -423,7 +423,7 @@ func (m *DeviceMapper) resolveRole(device *devicetypes.CaniDeviceType) (*CachedI
 			return nil, fmt.Errorf("role is required (use --default-role)")
 		}
 	}
-	role, err := m.cache.GetRole(name)
+	role, err := m.cache.GetRoleFor(name, contentTypeDevice)
 	if err != nil {
 		return nil, err
 	}

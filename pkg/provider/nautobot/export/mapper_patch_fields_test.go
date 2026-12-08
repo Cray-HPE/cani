@@ -59,7 +59,7 @@ func TestMapToPatchRequestSerial(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -108,7 +108,7 @@ func TestMapToPatchRequestAssetTag(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -214,7 +214,7 @@ func TestMapToPatchRequestSerialAssetComments(t *testing.T) {
 	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
-	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server"}
+	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
 	cache.rolesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultLocation: "DC-01", DefaultStatus: "Active", DefaultRole: "Server"})

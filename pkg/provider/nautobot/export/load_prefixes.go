@@ -191,12 +191,9 @@ func (e *Exporter) createPrefix(
 	}
 
 	// Resolve role
-	if prefix.Role != "" {
-		roleItem, err := e.Cache.GetRole(prefix.Role)
-		if err == nil && roleItem != nil {
-			if err := setRefID(&req.Role, roleItem.ID); err != nil {
-				return uuid.Nil, fmt.Errorf("set prefix role reference: %w", err)
-			}
+	if role := e.optionalRole("prefix "+prefix.Prefix, prefix.Role, contentTypePrefix); role != nil {
+		if err := setRefID(&req.Role, role.ID); err != nil {
+			return uuid.Nil, fmt.Errorf("set prefix role reference: %w", err)
 		}
 	}
 	req.CustomFields = e.customFields().payload("prefix", prefix.Prefix, &prefix.ObjectMeta)

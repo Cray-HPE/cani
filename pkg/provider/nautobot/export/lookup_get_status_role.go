@@ -26,6 +26,7 @@
 package export
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -120,7 +121,13 @@ func (c *LookupCache) GetStatus(name string) (*CachedItem, error) {
 	return nil, fmt.Errorf("status not found: %s", name)
 }
 
-// GetRole looks up a role by name and returns its ID
+// errRoleNotFound is wrapped by GetRole when Nautobot holds no role of the
+// name.
+var errRoleNotFound = errors.New("role not found")
+
+// GetRole looks up a role by name and returns its ID and the content types
+// Nautobot lists for it. It neither creates the role nor changes it:
+// GetRoleFor does both, for the kind of object that uses the role.
 func (c *LookupCache) GetRole(name string) (*CachedItem, error) {
 	c.rolesMu.RLock()
 	if item, ok := c.roles[name]; ok {
@@ -149,63 +156,18 @@ func (c *LookupCache) GetRole(name string) (*CachedItem, error) {
 	if resp.StatusCode() != http.StatusOK {
 		return nil, fmt.Errorf("failed to lookup role %s: status %d", name, resp.StatusCode())
 	}
-
-	if resp.JSON200 != nil && resp.JSON200.Results != nil {
-		resultCount := len(resp.JSON200.Results)
-		clog.Detail("[nautobot] Role lookup for '%s' returned %d results", name, resultCount)
-		if resultCount > 0 {
-			r := (resp.JSON200.Results)[0]
-			clog.Detail("[nautobot] Found role: name='%s', id=%s, content_types=%v", r.Name, r.Id, r.ContentTypes)
-
-			// Check if role has all required content types
-			requiredTypes := []string{contentTypeDevice, contentTypePrefix, contentTypeIPAddress, contentTypeVLAN}
-			existingTypes := make(map[string]bool)
-			for _, ct := range r.ContentTypes {
-				existingTypes[ct] = true
-			}
-			var missingTypes []string
-			for _, rt := range requiredTypes {
-				if !existingTypes[rt] {
-					missingTypes = append(missingTypes, rt)
-				}
-			}
-			if len(missingTypes) > 0 && c.createRoles {
-				clog.Detail("[nautobot] Role '%s' missing content types %v, updating...", name, missingTypes)
-				updatedContentTypes := append(r.ContentTypes, missingTypes...)
-				c.rolesMu.Unlock()
-				updatedItem, err := c.UpdateRoleContentTypes(toUUID(r.Id), name, updatedContentTypes)
-				c.rolesMu.Lock()
-				if err != nil {
-					clog.Warn("[nautobot] WARNING: Failed to update role '%s' content types: %v", name, err)
-					// Fall through to return the existing role anyway
-				} else {
-					c.roles[name] = updatedItem
-					return updatedItem, nil
-				}
-			}
-
-			item := &CachedItem{
-				ID:      toUUID(r.Id),
-				Name:    r.Name,
-				Display: *r.Display,
-			}
-			c.roles[name] = item
-			return item, nil
-		}
-	} else {
-		clog.Detail("[nautobot] Role lookup for '%s': JSON200=%v, Results=%v", name, resp.JSON200 != nil, resp.JSON200 != nil && resp.JSON200.Results != nil)
+	if resp.JSON200 == nil || len(resp.JSON200.Results) == 0 {
+		return nil, fmt.Errorf("%w: %s", errRoleNotFound, name)
 	}
 
-	// Role not found - try to create if enabled
-	if c.createRoles {
-		c.rolesMu.Unlock()
-		item, err := c.CreateRole(name)
-		c.rolesMu.Lock() // Re-acquire for deferred unlock
-		if err != nil {
-			return nil, fmt.Errorf("failed to create role %s: %w", name, err)
-		}
-		return item, nil
+	r := resp.JSON200.Results[0]
+	clog.Detail("[nautobot] Found role: name='%s', id=%s, content_types=%v", r.Name, r.Id, r.ContentTypes)
+	item := &CachedItem{
+		ID:           toUUID(r.Id),
+		Name:         r.Name,
+		Display:      *r.Display,
+		ContentTypes: r.ContentTypes,
 	}
-
-	return nil, fmt.Errorf("role not found: %s", name)
+	c.roles[name] = item
+	return item, nil
 }

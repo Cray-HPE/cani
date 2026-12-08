@@ -275,7 +275,7 @@ func TestCreateModuleInterfaces_CreatesValidSkipsInvalid(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, moduleIfaceServer(&postCalls, http.StatusCreated, created))
 	defer cleanup()
 	seedActiveStatus(t, e)
-	e.Cache.roles["hsn"] = &CachedItem{ID: uuid.New(), Name: "hsn"}
+	e.Cache.roles["hsn"] = &CachedItem{ID: uuid.New(), Name: "hsn", ContentTypes: []string{contentTypeInterface}}
 
 	module := &devicetypes.CaniModuleType{
 		Name: "ConnectX-6",
@@ -353,7 +353,7 @@ func TestCreateModuleInterfaces_KeepsPortNamedLikeDevicePort(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, moduleIfaceServer(&postCalls, http.StatusCreated, created))
 	defer cleanup()
 	seedActiveStatus(t, e)
-	e.Cache.roles["hsn"] = &CachedItem{ID: uuid.New(), Name: "hsn"}
+	e.Cache.roles["hsn"] = &CachedItem{ID: uuid.New(), Name: "hsn", ContentTypes: []string{contentTypeInterface}}
 	parentDeviceID := uuid.New()
 	e.Cache.CacheInterface(parentDeviceID, "HSN 0", &CachedItem{ID: uuid.New(), Name: "HSN 0"})
 	module := &devicetypes.CaniModuleType{Name: "cx7-a",

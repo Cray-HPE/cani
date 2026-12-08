@@ -44,7 +44,7 @@ func (e *Exporter) roleRef(name string) (uuid.UUID, error) {
 	if name == "" {
 		return uuid.Nil, nil
 	}
-	item, err := e.Cache.GetRole(name)
+	item, err := e.Cache.GetRoleFor(name, contentTypeInterface)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("resolve interface role %q: %w", name, err)
 	}

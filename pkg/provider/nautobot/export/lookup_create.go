@@ -72,16 +72,18 @@ func (c *LookupCache) CreateStatus(name string) (*CachedItem, error) {
 	return nil, fmt.Errorf("failed to create status %s: no response body", name)
 }
 
-// CreateRole creates a new role in Nautobot
-func (c *LookupCache) CreateRole(name string) (*CachedItem, error) {
+// CreateRole creates a role in Nautobot for one content type, that of the
+// object that first uses it; GetRoleFor adds another when an object of
+// another kind uses the role too.
+func (c *LookupCache) CreateRole(name, contentType string) (*CachedItem, error) {
 	if c.dryRun {
 		c.roles[name] = plannedCreate("role", name)
 		return c.roles[name], nil
 	}
-	clog.Detail("[nautobot] Creating role: %s", name)
+	clog.Detail("[nautobot] Creating role: %s (content type %s)", name, contentType)
 
 	// Role requires content_types and weight
-	contentTypes := []string{contentTypeDevice, "dcim.interface", contentTypePrefix, contentTypeIPAddress, contentTypeVLAN}
+	contentTypes := []string{contentType}
 	weight := 1000
 
 	createResp, err := c.client.ExtrasRolesCreateWithResponse(c.ctx,
@@ -102,9 +104,10 @@ func (c *LookupCache) CreateRole(name string) (*CachedItem, error) {
 
 	if createResp.JSON201 != nil {
 		item := &CachedItem{
-			ID:      toUUID(createResp.JSON201.Id),
-			Name:    createResp.JSON201.Name,
-			Display: *createResp.JSON201.Display,
+			ID:           toUUID(createResp.JSON201.Id),
+			Name:         createResp.JSON201.Name,
+			Display:      *createResp.JSON201.Display,
+			ContentTypes: contentTypes,
 		}
 		c.roles[name] = item
 		clog.Created("[nautobot] Created role: %s (ID: %s)", name, item.ID)
