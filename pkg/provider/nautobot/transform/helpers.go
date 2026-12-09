@@ -152,12 +152,13 @@ func strVal(s *string) string {
 	return *s
 }
 
-// intVal safely dereferences a *int, returning 0 if nil.
-func intVal(p *int) int {
+// intVal safely dereferences an integer pointer, including a generated integer
+// enum such as IpVersionEnum, returning 0 if nil.
+func intVal[T ~int](p *T) int {
 	if p == nil {
 		return 0
 	}
-	return *p
+	return int(*p)
 }
 
 // refDisplay returns the reference URL as a display fallback.

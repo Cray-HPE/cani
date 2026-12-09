@@ -590,6 +590,33 @@ func (e CertificateTypeEnum) Valid() bool {
 	}
 }
 
+// Defines values for ChangeContextEnum.
+const (
+	ChangeContextEnumJob     ChangeContextEnum = "job"
+	ChangeContextEnumJobHook ChangeContextEnum = "job-hook"
+	ChangeContextEnumOrm     ChangeContextEnum = "orm"
+	ChangeContextEnumUnknown ChangeContextEnum = "unknown"
+	ChangeContextEnumWeb     ChangeContextEnum = "web"
+)
+
+// Valid indicates whether the value is a known member of the ChangeContextEnum enum.
+func (e ChangeContextEnum) Valid() bool {
+	switch e {
+	case ChangeContextEnumJob:
+		return true
+	case ChangeContextEnumJobHook:
+		return true
+	case ChangeContextEnumOrm:
+		return true
+	case ChangeContextEnumUnknown:
+		return true
+	case ChangeContextEnumWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChannelWidthEnum.
 const (
 	ChannelWidthEnumN160 ChannelWidthEnum = 160
@@ -5534,6 +5561,24 @@ func (e InterfaceTypeChoices) Valid() bool {
 	case InterfaceTypeChoicesXgPon:
 		return true
 	case InterfaceTypeChoicesXgsPon:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IpVersionEnum.
+const (
+	N4 IpVersionEnum = 4
+	N6 IpVersionEnum = 6
+)
+
+// Valid indicates whether the value is a known member of the IpVersionEnum enum.
+func (e IpVersionEnum) Valid() bool {
+	switch e {
+	case N4:
+		return true
+	case N6:
 		return true
 	default:
 		return false
@@ -48169,9 +48214,6 @@ type ApprovalWorkflowRequest struct {
 		Url        *string `json:"url,omitempty"`
 	} `json:"approval_workflow_definition,omitempty"`
 
-	// CurrentState Current state of the approval workflow. Eligible values are: Pending, Approved, Denied, Canceled.
-	CurrentState *ApprovalWorkflowStateChoices `json:"current_state,omitempty"`
-
 	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
 	CustomFields                 *map[string]*interface{} `json:"custom_fields,omitempty"`
 	Id                           *openapi_types.UUID      `json:"id,omitempty"`
@@ -48524,9 +48566,6 @@ type ApprovalWorkflowStageRequest struct {
 		Type *string `json:"type,omitempty"`
 		Url  *string `json:"url,omitempty"`
 	} `json:"relationships,omitempty"`
-
-	// State State of the approval workflow stage instance. Eligible values are: Pending, Approved, Denied.
-	State *ApprovalWorkflowStateChoices `json:"state,omitempty"`
 }
 
 // ApprovalWorkflowStageRequestApprovalWorkflowId0 defines model for ApprovalWorkflowStageRequest.ApprovalWorkflow.Id.0.
@@ -48712,9 +48751,6 @@ type BulkWritableApprovalWorkflowRequest struct {
 		ObjectType *string `json:"object_type,omitempty"`
 		Url        *string `json:"url,omitempty"`
 	} `json:"approval_workflow_definition,omitempty"`
-
-	// CurrentState Current state of the approval workflow. Eligible values are: Pending, Approved, Denied, Canceled.
-	CurrentState *ApprovalWorkflowStateChoices `json:"current_state,omitempty"`
 
 	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
 	CustomFields                 *map[string]*interface{} `json:"custom_fields,omitempty"`
@@ -48950,9 +48986,6 @@ type BulkWritableApprovalWorkflowStageRequest struct {
 		Type *string `json:"type,omitempty"`
 		Url  *string `json:"url,omitempty"`
 	} `json:"relationships,omitempty"`
-
-	// State State of the approval workflow stage instance. Eligible values are: Pending, Approved, Denied.
-	State *ApprovalWorkflowStateChoices `json:"state,omitempty"`
 }
 
 // BulkWritableApprovalWorkflowStageRequestApprovalWorkflowId0 defines model for BulkWritableApprovalWorkflowStageRequest.ApprovalWorkflow.Id.0.
@@ -62702,38 +62735,7 @@ type BulkWritableVPNPhase2PolicyRequest_Tenant_Id struct {
 
 // BulkWritableVPNProfilePhase1PolicyAssignmentRequest Serializer for `VPNProfilePhase1PolicyAssignment` objects.
 type BulkWritableVPNProfilePhase1PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            openapi_types.UUID       `json:"id"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                       `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                  `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
 	VpnPhase1Policy struct {
 		Id *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_VpnPhase1Policy_Id `json:"id,omitempty"`
 
@@ -62751,30 +62753,6 @@ type BulkWritableVPNProfilePhase1PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for BulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.destination.objects.Item.
-type BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for BulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.peer.objects.Item.
-type BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for BulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.source.objects.Item.
-type BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // BulkWritableVPNProfilePhase1PolicyAssignmentRequestVpnPhase1PolicyId0 defines model for BulkWritableVPNProfilePhase1PolicyAssignmentRequest.VpnPhase1Policy.Id.0.
@@ -62801,38 +62779,7 @@ type BulkWritableVPNProfilePhase1PolicyAssignmentRequest_VpnProfile_Id struct {
 
 // BulkWritableVPNProfilePhase2PolicyAssignmentRequest Serializer for `VPNProfilePhase2PolicyAssignment` objects.
 type BulkWritableVPNProfilePhase2PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            openapi_types.UUID       `json:"id"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                       `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                  `json:"object_type,omitempty"`
-			Objects    *[]BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
 	VpnPhase2Policy struct {
 		Id *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_VpnPhase2Policy_Id `json:"id,omitempty"`
 
@@ -62850,30 +62797,6 @@ type BulkWritableVPNProfilePhase2PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for BulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.destination.objects.Item.
-type BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for BulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.peer.objects.Item.
-type BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for BulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.source.objects.Item.
-type BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // BulkWritableVPNProfilePhase2PolicyAssignmentRequestVpnPhase2PolicyId0 defines model for BulkWritableVPNProfilePhase2PolicyAssignmentRequest.VpnPhase2Policy.Id.0.
@@ -64824,7 +64747,7 @@ type BulkWritableVirtualServerRequest struct {
 	LoadBalancerType *BulkWritableVirtualServerRequest_LoadBalancerType `json:"load_balancer_type,omitempty"`
 	Name             string                                             `json:"name"`
 	Port             *int                                               `json:"port,omitempty"`
-	Protocol         BulkWritableVirtualServerRequest_Protocol          `json:"protocol"`
+	Protocol         *BulkWritableVirtualServerRequest_Protocol         `json:"protocol,omitempty"`
 	Relationships    *map[string]struct {
 		Destination *struct {
 			Label *string `json:"label,omitempty"`
@@ -66162,6 +66085,9 @@ type CertificateProfileRequest_Tenant_Id struct {
 
 // CertificateTypeEnum defines model for CertificateTypeEnum.
 type CertificateTypeEnum string
+
+// ChangeContextEnum defines model for ChangeContextEnum.
+type ChangeContextEnum string
 
 // ChannelWidthEnum defines model for ChannelWidthEnum.
 type ChannelWidthEnum int
@@ -73365,7 +73291,7 @@ type IPAddress struct {
 	// Host IPv4 or IPv6 host address
 	Host        *[]byte             `json:"host,omitempty"`
 	Id          *openapi_types.UUID `json:"id,omitempty"`
-	IpVersion   *int                `json:"ip_version,omitempty"`
+	IpVersion   *IpVersionEnum      `json:"ip_version,omitempty"`
 	LastUpdated *time.Time          `json:"last_updated,omitempty"`
 
 	// MaskLength Length of the network mask, in bits.
@@ -73512,7 +73438,7 @@ type IPAddressRange struct {
 	// EndHost Last IP host address in the range (inclusive)
 	EndHost   *[]byte             `json:"end_host,omitempty"`
 	Id        *openapi_types.UUID `json:"id,omitempty"`
-	IpVersion *int                `json:"ip_version,omitempty"`
+	IpVersion *IpVersionEnum      `json:"ip_version,omitempty"`
 
 	// IsExclusive Prevent individual IP Address objects from being created within this range.
 	IsExclusive *bool      `json:"is_exclusive,omitempty"`
@@ -75386,6 +75312,9 @@ type InventoryItemRequestTagsId1 = int
 type InventoryItemRequest_Tags_Id struct {
 	union json.RawMessage
 }
+
+// IpVersionEnum defines model for IpVersionEnum.
+type IpVersionEnum int
 
 // Job Base class to use for serializers based on OrganizationalModel or PrimaryModel.
 //
@@ -80908,7 +80837,7 @@ type ObjectChange struct {
 		Label *ObjectChangeActionLabel `json:"label,omitempty"`
 		Value *ObjectChangeActionValue `json:"value,omitempty"`
 	} `json:"action,omitempty"`
-	ChangeContext       *string                    `json:"change_context,omitempty"`
+	ChangeContext       *ChangeContextEnum         `json:"change_context,omitempty"`
 	ChangeContextDetail *string                    `json:"change_context_detail,omitempty"`
 	ChangedObject       *ObjectChangeChangedObject `json:"changed_object,omitempty"`
 	ChangedObjectId     openapi_types.UUID         `json:"changed_object_id"`
@@ -83440,9 +83369,6 @@ type PatchedApprovalWorkflowRequest struct {
 		Url        *string `json:"url,omitempty"`
 	} `json:"approval_workflow_definition,omitempty"`
 
-	// CurrentState Current state of the approval workflow. Eligible values are: Pending, Approved, Denied, Canceled.
-	CurrentState *ApprovalWorkflowStateChoices `json:"current_state,omitempty"`
-
 	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
 	CustomFields                 *map[string]*interface{} `json:"custom_fields,omitempty"`
 	Id                           *openapi_types.UUID      `json:"id,omitempty"`
@@ -83677,9 +83603,6 @@ type PatchedApprovalWorkflowStageRequest struct {
 		Type *string `json:"type,omitempty"`
 		Url  *string `json:"url,omitempty"`
 	} `json:"relationships,omitempty"`
-
-	// State State of the approval workflow stage instance. Eligible values are: Pending, Approved, Denied.
-	State *ApprovalWorkflowStateChoices `json:"state,omitempty"`
 }
 
 // PatchedApprovalWorkflowStageRequestApprovalWorkflowId0 defines model for PatchedApprovalWorkflowStageRequest.ApprovalWorkflow.Id.0.
@@ -83806,9 +83729,6 @@ type PatchedBulkWritableApprovalWorkflowRequest struct {
 		ObjectType *string `json:"object_type,omitempty"`
 		Url        *string `json:"url,omitempty"`
 	} `json:"approval_workflow_definition,omitempty"`
-
-	// CurrentState Current state of the approval workflow. Eligible values are: Pending, Approved, Denied, Canceled.
-	CurrentState *ApprovalWorkflowStateChoices `json:"current_state,omitempty"`
 
 	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
 	CustomFields                 *map[string]*interface{} `json:"custom_fields,omitempty"`
@@ -84044,9 +83964,6 @@ type PatchedBulkWritableApprovalWorkflowStageRequest struct {
 		Type *string `json:"type,omitempty"`
 		Url  *string `json:"url,omitempty"`
 	} `json:"relationships,omitempty"`
-
-	// State State of the approval workflow stage instance. Eligible values are: Pending, Approved, Denied.
-	State *ApprovalWorkflowStateChoices `json:"state,omitempty"`
 }
 
 // PatchedBulkWritableApprovalWorkflowStageRequestApprovalWorkflowId0 defines model for PatchedBulkWritableApprovalWorkflowStageRequest.ApprovalWorkflow.Id.0.
@@ -97796,38 +97713,7 @@ type PatchedBulkWritableVPNPhase2PolicyRequest_Tenant_Id struct {
 
 // PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest Serializer for `VPNProfilePhase1PolicyAssignment` objects.
 type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            openapi_types.UUID       `json:"id"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                              `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                       `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                         `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
 	VpnPhase1Policy *struct {
 		Id *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_VpnPhase1Policy_Id `json:"id,omitempty"`
 
@@ -97845,30 +97731,6 @@ type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.destination.objects.Item.
-type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.peer.objects.Item.
-type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest.relationships.source.objects.Item.
-type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequestVpnPhase1PolicyId0 defines model for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest.VpnPhase1Policy.Id.0.
@@ -97895,38 +97757,7 @@ type PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_VpnProfile_Id st
 
 // PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest Serializer for `VPNProfilePhase2PolicyAssignment` objects.
 type PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            openapi_types.UUID       `json:"id"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                              `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                       `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                         `json:"object_type,omitempty"`
-			Objects    *[]PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
 	VpnPhase2Policy *struct {
 		Id *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_VpnPhase2Policy_Id `json:"id,omitempty"`
 
@@ -97944,30 +97775,6 @@ type PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.destination.objects.Item.
-type PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.peer.objects.Item.
-type PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest.relationships.source.objects.Item.
-type PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequestVpnPhase2PolicyId0 defines model for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest.VpnPhase2Policy.Id.0.
@@ -110031,38 +109838,7 @@ type PatchedVPNPhase2PolicyRequest_Tenant_Id struct {
 
 // PatchedVPNProfilePhase1PolicyAssignmentRequest Serializer for `VPNProfilePhase1PolicyAssignment` objects.
 type PatchedVPNProfilePhase1PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            *openapi_types.UUID      `json:"id,omitempty"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                  `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                           `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                             `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              *openapi_types.UUID `json:"id,omitempty"`
 	VpnPhase1Policy *struct {
 		Id *PatchedVPNProfilePhase1PolicyAssignmentRequest_VpnPhase1Policy_Id `json:"id,omitempty"`
 
@@ -110080,30 +109856,6 @@ type PatchedVPNProfilePhase1PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for PatchedVPNProfilePhase1PolicyAssignmentRequest.relationships.destination.objects.Item.
-type PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for PatchedVPNProfilePhase1PolicyAssignmentRequest.relationships.peer.objects.Item.
-type PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for PatchedVPNProfilePhase1PolicyAssignmentRequest.relationships.source.objects.Item.
-type PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // PatchedVPNProfilePhase1PolicyAssignmentRequestVpnPhase1PolicyId0 defines model for PatchedVPNProfilePhase1PolicyAssignmentRequest.VpnPhase1Policy.Id.0.
@@ -110130,38 +109882,7 @@ type PatchedVPNProfilePhase1PolicyAssignmentRequest_VpnProfile_Id struct {
 
 // PatchedVPNProfilePhase2PolicyAssignmentRequest Serializer for `VPNProfilePhase2PolicyAssignment` objects.
 type PatchedVPNProfilePhase2PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            *openapi_types.UUID      `json:"id,omitempty"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                                  `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                           `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                             `json:"object_type,omitempty"`
-			Objects    *[]PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              *openapi_types.UUID `json:"id,omitempty"`
 	VpnPhase2Policy *struct {
 		Id *PatchedVPNProfilePhase2PolicyAssignmentRequest_VpnPhase2Policy_Id `json:"id,omitempty"`
 
@@ -110179,30 +109900,6 @@ type PatchedVPNProfilePhase2PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for PatchedVPNProfilePhase2PolicyAssignmentRequest.relationships.destination.objects.Item.
-type PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for PatchedVPNProfilePhase2PolicyAssignmentRequest.relationships.peer.objects.Item.
-type PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for PatchedVPNProfilePhase2PolicyAssignmentRequest.relationships.source.objects.Item.
-type PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // PatchedVPNProfilePhase2PolicyAssignmentRequestVpnPhase2PolicyId0 defines model for PatchedVPNProfilePhase2PolicyAssignmentRequest.VpnPhase2Policy.Id.0.
@@ -117562,7 +117259,7 @@ type Prefix struct {
 	// Display Human friendly display value
 	Display     *string             `json:"display,omitempty"`
 	Id          *openapi_types.UUID `json:"id,omitempty"`
-	IpVersion   *int                `json:"ip_version,omitempty"`
+	IpVersion   *IpVersionEnum      `json:"ip_version,omitempty"`
 	LastUpdated *time.Time          `json:"last_updated,omitempty"`
 	Namespace   *struct {
 		Id *Prefix_Namespace_Id `json:"id,omitempty"`
@@ -124028,16 +123725,12 @@ type VPNProfile_Tenant_Id struct {
 
 // VPNProfilePhase1PolicyAssignment Serializer for `VPNProfilePhase1PolicyAssignment` objects.
 type VPNProfilePhase1PolicyAssignment struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields *map[string]*interface{} `json:"custom_fields,omitempty"`
-
 	// Display Human friendly display value
 	Display *string             `json:"display,omitempty"`
 	Id      *openapi_types.UUID `json:"id,omitempty"`
 
 	// NaturalSlug Example: attribute1_attribute2
 	NaturalSlug *string `json:"natural_slug,omitempty"`
-	NotesUrl    *string `json:"notes_url,omitempty"`
 
 	// ObjectType Example: app_label.modelname
 	ObjectType      *string `json:"object_type,omitempty"`
@@ -124085,38 +123778,7 @@ type VPNProfilePhase1PolicyAssignment_VpnProfile_Id struct {
 
 // VPNProfilePhase1PolicyAssignmentRequest Serializer for `VPNProfilePhase1PolicyAssignment` objects.
 type VPNProfilePhase1PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            *openapi_types.UUID      `json:"id,omitempty"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                           `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                    `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                      `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              *openapi_types.UUID `json:"id,omitempty"`
 	VpnPhase1Policy struct {
 		Id *VPNProfilePhase1PolicyAssignmentRequest_VpnPhase1Policy_Id `json:"id,omitempty"`
 
@@ -124134,30 +123796,6 @@ type VPNProfilePhase1PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for VPNProfilePhase1PolicyAssignmentRequest.relationships.destination.objects.Item.
-type VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for VPNProfilePhase1PolicyAssignmentRequest.relationships.peer.objects.Item.
-type VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for VPNProfilePhase1PolicyAssignmentRequest.relationships.source.objects.Item.
-type VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // VPNProfilePhase1PolicyAssignmentRequestVpnPhase1PolicyId0 defines model for VPNProfilePhase1PolicyAssignmentRequest.VpnPhase1Policy.Id.0.
@@ -124184,16 +123822,12 @@ type VPNProfilePhase1PolicyAssignmentRequest_VpnProfile_Id struct {
 
 // VPNProfilePhase2PolicyAssignment Serializer for `VPNProfilePhase2PolicyAssignment` objects.
 type VPNProfilePhase2PolicyAssignment struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields *map[string]*interface{} `json:"custom_fields,omitempty"`
-
 	// Display Human friendly display value
 	Display *string             `json:"display,omitempty"`
 	Id      *openapi_types.UUID `json:"id,omitempty"`
 
 	// NaturalSlug Example: attribute1_attribute2
 	NaturalSlug *string `json:"natural_slug,omitempty"`
-	NotesUrl    *string `json:"notes_url,omitempty"`
 
 	// ObjectType Example: app_label.modelname
 	ObjectType      *string `json:"object_type,omitempty"`
@@ -124241,38 +123875,7 @@ type VPNProfilePhase2PolicyAssignment_VpnProfile_Id struct {
 
 // VPNProfilePhase2PolicyAssignmentRequest Serializer for `VPNProfilePhase2PolicyAssignment` objects.
 type VPNProfilePhase2PolicyAssignmentRequest struct {
-	// CustomFields Custom field data for this object, keyed by each applicable Custom Field's `key`. Value types vary with the custom field's type (text, integer, boolean, date, URL, JSON, select, multi-select); undefined values are `null`. On write, the payload is merged with existing values (PATCH-style: keys omitted from the payload are left untouched), and keys that do not correspond to a defined custom field are ignored.
-	CustomFields  *map[string]*interface{} `json:"custom_fields,omitempty"`
-	Id            *openapi_types.UUID      `json:"id,omitempty"`
-	Relationships *map[string]struct {
-		Destination *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                           `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item `json:"objects,omitempty"`
-		} `json:"destination,omitempty"`
-		Id    *openapi_types.UUID `json:"id,omitempty"`
-		Label *string             `json:"label,omitempty"`
-		Peer  *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                    `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item `json:"objects,omitempty"`
-		} `json:"peer,omitempty"`
-		Source *struct {
-			Label *string `json:"label,omitempty"`
-
-			// ObjectType Example: dcim.site
-			ObjectType *string                                                                      `json:"object_type,omitempty"`
-			Objects    *[]VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item `json:"objects,omitempty"`
-		} `json:"source,omitempty"`
-
-		// Type Example: one-to-many
-		Type *string `json:"type,omitempty"`
-		Url  *string `json:"url,omitempty"`
-	} `json:"relationships,omitempty"`
+	Id              *openapi_types.UUID `json:"id,omitempty"`
 	VpnPhase2Policy struct {
 		Id *VPNProfilePhase2PolicyAssignmentRequest_VpnPhase2Policy_Id `json:"id,omitempty"`
 
@@ -124290,30 +123893,6 @@ type VPNProfilePhase2PolicyAssignmentRequest struct {
 
 	// Weight Higher weights appear later in the list
 	Weight *int `json:"weight,omitempty"`
-}
-
-// VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item defines model for VPNProfilePhase2PolicyAssignmentRequest.relationships.destination.objects.Item.
-type VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item defines model for VPNProfilePhase2PolicyAssignmentRequest.relationships.peer.objects.Item.
-type VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item defines model for VPNProfilePhase2PolicyAssignmentRequest.relationships.source.objects.Item.
-type VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item struct {
-	Display              *string                `json:"display,omitempty"`
-	Id                   *openapi_types.UUID    `json:"id,omitempty"`
-	Url                  *string                `json:"url,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // VPNProfilePhase2PolicyAssignmentRequestVpnPhase2PolicyId0 defines model for VPNProfilePhase2PolicyAssignmentRequest.VpnPhase2Policy.Id.0.
@@ -127423,9 +127002,9 @@ type VirtualServer struct {
 	NotesUrl    *string `json:"notes_url,omitempty"`
 
 	// ObjectType Example: app_label.modelname
-	ObjectType    *string                `json:"object_type,omitempty"`
-	Port          *int                   `json:"port,omitempty"`
-	Protocol      VirtualServer_Protocol `json:"protocol"`
+	ObjectType    *string                 `json:"object_type,omitempty"`
+	Port          *int                    `json:"port,omitempty"`
+	Protocol      *VirtualServer_Protocol `json:"protocol,omitempty"`
 	SourceNatPool *struct {
 		Id *VirtualServer_SourceNatPool_Id `json:"id,omitempty"`
 
@@ -127731,7 +127310,7 @@ type VirtualServerRequest struct {
 	LoadBalancerType *VirtualServerRequest_LoadBalancerType `json:"load_balancer_type,omitempty"`
 	Name             string                                 `json:"name"`
 	Port             *int                                   `json:"port,omitempty"`
-	Protocol         VirtualServerRequest_Protocol          `json:"protocol"`
+	Protocol         *VirtualServerRequest_Protocol         `json:"protocol,omitempty"`
 	Relationships    *map[string]struct {
 		Destination *struct {
 			Label *string `json:"label,omitempty"`
@@ -135716,6 +135295,7 @@ type DcimCableTypesListParams struct {
 	Id                *[]openapi_types.UUID `form:"id,omitempty" json:"id,omitempty"`
 	IdN               *[]openapi_types.UUID `form:"id__n,omitempty" json:"id__n,omitempty"`
 	IsBreakout        *bool                 `form:"is_breakout,omitempty" json:"is_breakout,omitempty"`
+	IsMultiConnector  *bool                 `form:"is_multi_connector,omitempty" json:"is_multi_connector,omitempty"`
 	IsShuffle         *bool                 `form:"is_shuffle,omitempty" json:"is_shuffle,omitempty"`
 	LastUpdated       *[]time.Time          `form:"last_updated,omitempty" json:"last_updated,omitempty"`
 	LastUpdatedGt     *[]time.Time          `form:"last_updated__gt,omitempty" json:"last_updated__gt,omitempty"`
@@ -166009,15 +165589,13 @@ type VpnVpnTunnelEndpointsListParams struct {
 	// SourceInterfaceIsnull Source Interface (ID or name) is null
 	SourceInterfaceIsnull *bool     `form:"source_interface__isnull,omitempty" json:"source_interface__isnull,omitempty"`
 	SourceInterfaceN      *[]string `form:"source_interface__n,omitempty" json:"source_interface__n,omitempty"`
-	SourceIpaddress       *[]string `form:"source_ipaddress,omitempty" json:"source_ipaddress,omitempty"`
 
-	// SourceIpaddressIsnull Source IPAddress (ID or name) is null
-	SourceIpaddressIsnull *bool     `form:"source_ipaddress__isnull,omitempty" json:"source_ipaddress__isnull,omitempty"`
-	SourceIpaddressN      *[]string `form:"source_ipaddress__n,omitempty" json:"source_ipaddress__n,omitempty"`
-	Tags                  *[]string `form:"tags,omitempty" json:"tags,omitempty"`
-	TagsIsnull            *bool     `form:"tags__isnull,omitempty" json:"tags__isnull,omitempty"`
-	TagsN                 *[]string `form:"tags__n,omitempty" json:"tags__n,omitempty"`
-	Teams                 *[]string `form:"teams,omitempty" json:"teams,omitempty"`
+	// SourceIpaddress Source IP Address (address or ID)
+	SourceIpaddress *[]string `form:"source_ipaddress,omitempty" json:"source_ipaddress,omitempty"`
+	Tags            *[]string `form:"tags,omitempty" json:"tags,omitempty"`
+	TagsIsnull      *bool     `form:"tags__isnull,omitempty" json:"tags__isnull,omitempty"`
+	TagsN           *[]string `form:"tags__n,omitempty" json:"tags__n,omitempty"`
+	Teams           *[]string `form:"teams,omitempty" json:"teams,omitempty"`
 
 	// TeamsIsnull Teams (name or ID) is null
 	TeamsIsnull *bool     `form:"teams__isnull,omitempty" json:"teams__isnull,omitempty"`
@@ -201715,594 +201293,6 @@ func (a *BulkWritableVPNPhase2PolicyRequest_Relationships_Source_Objects_Item) U
 
 // Override default JSON handling for BulkWritableVPNPhase2PolicyRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
 func (a BulkWritableVPNPhase2PolicyRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a BulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
 	var err error
 	object := make(map[string]json.RawMessage)
 
@@ -249964,594 +248954,6 @@ func (a PatchedBulkWritableVPNPhase2PolicyRequest_Relationships_Source_Objects_I
 	return json.Marshal(object)
 }
 
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a PatchedBulkWritableVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
 // Getter for additional properties for PatchedBulkWritableVPNProfileRequest_Relationships_Destination_Objects_Item. Returns the specified
 // element and whether it was found
 func (a PatchedBulkWritableVPNProfileRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
@@ -274954,594 +273356,6 @@ func (a PatchedVPNPhase2PolicyRequest_Relationships_Source_Objects_Item) Marshal
 	return json.Marshal(object)
 }
 
-// Getter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a PatchedVPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
 // Getter for additional properties for PatchedVPNProfileRequest_Relationships_Destination_Objects_Item. Returns the specified
 // element and whether it was found
 func (a PatchedVPNProfileRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
@@ -294913,594 +292727,6 @@ func (a *VPNPhase2PolicyRequest_Relationships_Source_Objects_Item) UnmarshalJSON
 
 // Override default JSON handling for VPNPhase2PolicyRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
 func (a VPNPhase2PolicyRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase1PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Destination_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Peer_Objects_Item) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	if a.Display != nil {
-		object["display"], err = json.Marshal(a.Display)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'display': %w", err)
-		}
-	}
-
-	if a.Id != nil {
-		object["id"], err = json.Marshal(a.Id)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'id': %w", err)
-		}
-	}
-
-	if a.Url != nil {
-		object["url"], err = json.Marshal(a.Url)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'url': %w", err)
-		}
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
-// Getter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item. Returns the specified
-// element and whether it was found
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a *VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["display"]; found {
-		err = json.Unmarshal(raw, &a.Display)
-		if err != nil {
-			return fmt.Errorf("error reading 'display': %w", err)
-		}
-		delete(object, "display")
-	}
-
-	if raw, found := object["id"]; found {
-		err = json.Unmarshal(raw, &a.Id)
-		if err != nil {
-			return fmt.Errorf("error reading 'id': %w", err)
-		}
-		delete(object, "id")
-	}
-
-	if raw, found := object["url"]; found {
-		err = json.Unmarshal(raw, &a.Url)
-		if err != nil {
-			return fmt.Errorf("error reading 'url': %w", err)
-		}
-		delete(object, "url")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item to handle AdditionalProperties
-func (a VPNProfilePhase2PolicyAssignmentRequest_Relationships_Source_Objects_Item) MarshalJSON() ([]byte, error) {
 	var err error
 	object := make(map[string]json.RawMessage)
 
@@ -470929,6 +468155,11 @@ type ClientInterface interface {
 	// CircuitsCircuitTerminationsTraceRetrieve performs a GET /circuits/circuit-terminations/{id}/trace/ (the `CircuitsCircuitTerminationsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	CircuitsCircuitTerminationsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *CircuitsCircuitTerminationsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CircuitsCircuitTypesBulkDestroyWithBody performs a DELETE /circuits/circuit-types/ (the `CircuitsCircuitTypesBulkDestroy` operationId) request,
@@ -472789,6 +470020,9 @@ type ClientInterface interface {
 	//
 	// * `peer_device`: The name of the peer device
 	// * `peer_interface`: The name of the peer interface
+	//
+	// If the requesting user does not have permission to view the connected device, it is returned in its brief
+	// `{id, object_type, url, display}` representation instead of in full.
 	DcimConnectedDeviceList(ctx context.Context, params *DcimConnectedDeviceListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimConsoleConnectionsList performs a GET /dcim/console-connections/ (the `DcimConsoleConnectionsList` operationId) request.
@@ -472990,6 +470224,11 @@ type ClientInterface interface {
 	// DcimConsolePortsTraceRetrieve performs a GET /dcim/console-ports/{id}/trace/ (the `DcimConsolePortsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimConsolePortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimConsolePortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimConsoleServerPortTemplatesBulkDestroyWithBody performs a DELETE /dcim/console-server-port-templates/ (the `DcimConsoleServerPortTemplatesBulkDestroy` operationId) request,
@@ -473186,6 +470425,11 @@ type ClientInterface interface {
 	// DcimConsoleServerPortsTraceRetrieve performs a GET /dcim/console-server-ports/{id}/trace/ (the `DcimConsoleServerPortsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimConsoleServerPortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimConsoleServerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimControllerManagedDeviceGroupsBulkDestroyWithBody performs a DELETE /dcim/controller-managed-device-groups/ (the `DcimControllerManagedDeviceGroupsBulkDestroy` operationId) request,
@@ -474876,6 +472120,11 @@ type ClientInterface interface {
 	// DcimInterfacesTraceRetrieve performs a GET /dcim/interfaces/{id}/trace/ (the `DcimInterfacesTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimInterfacesTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimInterfacesTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimInventoryItemsBulkDestroyWithBody performs a DELETE /dcim/inventory-items/ (the `DcimInventoryItemsBulkDestroy` operationId) request,
@@ -476018,6 +473267,11 @@ type ClientInterface interface {
 	// DcimPowerFeedsTraceRetrieve performs a GET /dcim/power-feeds/{id}/trace/ (the `DcimPowerFeedsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimPowerFeedsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerFeedsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimPowerOutletTemplatesBulkDestroyWithBody performs a DELETE /dcim/power-outlet-templates/ (the `DcimPowerOutletTemplatesBulkDestroy` operationId) request,
@@ -476214,6 +473468,11 @@ type ClientInterface interface {
 	// DcimPowerOutletsTraceRetrieve performs a GET /dcim/power-outlets/{id}/trace/ (the `DcimPowerOutletsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimPowerOutletsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerOutletsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimPowerPanelsBulkDestroyWithBody performs a DELETE /dcim/power-panels/ (the `DcimPowerPanelsBulkDestroy` operationId) request,
@@ -476514,6 +473773,11 @@ type ClientInterface interface {
 	// DcimPowerPortsTraceRetrieve performs a GET /dcim/power-ports/{id}/trace/ (the `DcimPowerPortsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	DcimPowerPortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DcimRackGroupsBulkDestroyWithBody performs a DELETE /dcim/rack-groups/ (the `DcimRackGroupsBulkDestroy` operationId) request,
@@ -486896,6 +484160,11 @@ func (c *Client) CircuitsCircuitTerminationsNotesCreate(ctx context.Context, id 
 // CircuitsCircuitTerminationsTraceRetrieve performs a GET /circuits/circuit-terminations/{id}/trace/ (the `CircuitsCircuitTerminationsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) CircuitsCircuitTerminationsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *CircuitsCircuitTerminationsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCircuitsCircuitTerminationsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -491966,6 +489235,9 @@ func (c *Client) DcimCablesNotesCreate(ctx context.Context, id openapi_types.UUI
 //
 // * `peer_device`: The name of the peer device
 // * `peer_interface`: The name of the peer interface
+//
+// If the requesting user does not have permission to view the connected device, it is returned in its brief
+// `{id, object_type, url, display}` representation instead of in full.
 func (c *Client) DcimConnectedDeviceList(ctx context.Context, params *DcimConnectedDeviceListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimConnectedDeviceListRequest(c.Server, params)
 	if err != nil {
@@ -492517,6 +489789,11 @@ func (c *Client) DcimConsolePortsNotesCreate(ctx context.Context, id openapi_typ
 // DcimConsolePortsTraceRetrieve performs a GET /dcim/console-ports/{id}/trace/ (the `DcimConsolePortsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimConsolePortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimConsolePortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimConsolePortsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -493053,6 +490330,11 @@ func (c *Client) DcimConsoleServerPortsNotesCreate(ctx context.Context, id opena
 // DcimConsoleServerPortsTraceRetrieve performs a GET /dcim/console-server-ports/{id}/trace/ (the `DcimConsoleServerPortsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimConsoleServerPortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimConsoleServerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimConsoleServerPortsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -497663,6 +494945,11 @@ func (c *Client) DcimInterfacesNotesCreate(ctx context.Context, id openapi_types
 // DcimInterfacesTraceRetrieve performs a GET /dcim/interfaces/{id}/trace/ (the `DcimInterfacesTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimInterfacesTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimInterfacesTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimInterfacesTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -500785,6 +498072,11 @@ func (c *Client) DcimPowerFeedsNotesCreate(ctx context.Context, id openapi_types
 // DcimPowerFeedsTraceRetrieve performs a GET /dcim/power-feeds/{id}/trace/ (the `DcimPowerFeedsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimPowerFeedsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerFeedsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimPowerFeedsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -501321,6 +498613,11 @@ func (c *Client) DcimPowerOutletsNotesCreate(ctx context.Context, id openapi_typ
 // DcimPowerOutletsTraceRetrieve performs a GET /dcim/power-outlets/{id}/trace/ (the `DcimPowerOutletsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimPowerOutletsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerOutletsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimPowerOutletsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -502141,6 +499438,11 @@ func (c *Client) DcimPowerPortsNotesCreate(ctx context.Context, id openapi_types
 // DcimPowerPortsTraceRetrieve performs a GET /dcim/power-ports/{id}/trace/ (the `DcimPowerPortsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 func (c *Client) DcimPowerPortsTraceRetrieve(ctx context.Context, id openapi_types.UUID, params *DcimPowerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDcimPowerPortsTraceRetrieveRequest(c.Server, id, params)
 	if err != nil {
@@ -556572,6 +553874,18 @@ func NewDcimCableTypesListRequest(server string, params *DcimCableTypesListParam
 		if params.IsBreakout != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "is_breakout", *params.IsBreakout, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IsMultiConnector != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "is_multi_connector", *params.IsMultiConnector, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -785621,30 +782935,6 @@ func NewVpnVpnTunnelEndpointsListRequest(server string, params *VpnVpnTunnelEndp
 
 		}
 
-		if params.SourceIpaddressIsnull != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source_ipaddress__isnull", *params.SourceIpaddressIsnull, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.SourceIpaddressN != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source_ipaddress__n", *params.SourceIpaddressN, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
 		if params.Tags != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tags", *params.Tags, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
@@ -798614,6 +795904,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	CircuitsCircuitTerminationsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *CircuitsCircuitTerminationsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*CircuitsCircuitTerminationsTraceRetrieveResponse, error)
 
@@ -800866,6 +798161,9 @@ type ClientWithResponsesInterface interface {
 	// * `peer_device`: The name of the peer device
 	// * `peer_interface`: The name of the peer interface
 	//
+	// If the requesting user does not have permission to view the connected device, it is returned in its brief
+	// `{id, object_type, url, display}` representation instead of in full.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimConnectedDeviceListWithResponse(ctx context.Context, params *DcimConnectedDeviceListParams, reqEditors ...RequestEditorFn) (*DcimConnectedDeviceListResponse, error)
 
@@ -801111,6 +798409,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimConsolePortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimConsolePortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimConsolePortsTraceRetrieveResponse, error)
 
@@ -801348,6 +798651,11 @@ type ClientWithResponsesInterface interface {
 	// DcimConsoleServerPortsTraceRetrieveWithResponse performs a GET /dcim/console-server-ports/{id}/trace/ (the `DcimConsoleServerPortsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimConsoleServerPortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimConsoleServerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimConsoleServerPortsTraceRetrieveResponse, error)
@@ -803397,6 +800705,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimInterfacesTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimInterfacesTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimInterfacesTraceRetrieveResponse, error)
 
@@ -804783,6 +802096,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimPowerFeedsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerFeedsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerFeedsTraceRetrieveResponse, error)
 
@@ -805020,6 +802338,11 @@ type ClientWithResponsesInterface interface {
 	// DcimPowerOutletsTraceRetrieveWithResponse performs a GET /dcim/power-outlets/{id}/trace/ (the `DcimPowerOutletsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimPowerOutletsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerOutletsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerOutletsTraceRetrieveResponse, error)
@@ -805384,6 +802707,11 @@ type ClientWithResponsesInterface interface {
 	// DcimPowerPortsTraceRetrieveWithResponse performs a GET /dcim/power-ports/{id}/trace/ (the `DcimPowerPortsTraceRetrieve` operationId) request.
 	//
 	// Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+	//
+	// Each element is serialized according to the requesting user's permission to view that specific object;
+	// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+	// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+	// segments does not depend on the requesting user's permissions.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	DcimPowerPortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerPortsTraceRetrieveResponse, error)
@@ -884464,6 +881792,11 @@ func (c *ClientWithResponses) CircuitsCircuitTerminationsNotesCreateWithResponse
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 //
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
+//
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) CircuitsCircuitTerminationsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *CircuitsCircuitTerminationsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*CircuitsCircuitTerminationsTraceRetrieveResponse, error) {
 	rsp, err := c.CircuitsCircuitTerminationsTraceRetrieve(ctx, id, params, reqEditors...)
@@ -888642,6 +885975,9 @@ func (c *ClientWithResponses) DcimCablesNotesCreateWithResponse(ctx context.Cont
 // * `peer_device`: The name of the peer device
 // * `peer_interface`: The name of the peer interface
 //
+// If the requesting user does not have permission to view the connected device, it is returned in its brief
+// `{id, object_type, url, display}` representation instead of in full.
+//
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimConnectedDeviceListWithResponse(ctx context.Context, params *DcimConnectedDeviceListParams, reqEditors ...RequestEditorFn) (*DcimConnectedDeviceListResponse, error) {
 	rsp, err := c.DcimConnectedDeviceList(ctx, params, reqEditors...)
@@ -889097,6 +886433,11 @@ func (c *ClientWithResponses) DcimConsolePortsNotesCreateWithResponse(ctx contex
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 //
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
+//
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimConsolePortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimConsolePortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimConsolePortsTraceRetrieveResponse, error) {
 	rsp, err := c.DcimConsolePortsTraceRetrieve(ctx, id, params, reqEditors...)
@@ -889538,6 +886879,11 @@ func (c *ClientWithResponses) DcimConsoleServerPortsNotesCreateWithResponse(ctx 
 // DcimConsoleServerPortsTraceRetrieveWithResponse performs a GET /dcim/console-server-ports/{id}/trace/ (the `DcimConsoleServerPortsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimConsoleServerPortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimConsoleServerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimConsoleServerPortsTraceRetrieveResponse, error) {
@@ -893339,6 +890685,11 @@ func (c *ClientWithResponses) DcimInterfacesNotesCreateWithResponse(ctx context.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 //
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
+//
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimInterfacesTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimInterfacesTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimInterfacesTraceRetrieveResponse, error) {
 	rsp, err := c.DcimInterfacesTraceRetrieve(ctx, id, params, reqEditors...)
@@ -895913,6 +893264,11 @@ func (c *ClientWithResponses) DcimPowerFeedsNotesCreateWithResponse(ctx context.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
 //
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
+//
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimPowerFeedsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerFeedsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerFeedsTraceRetrieveResponse, error) {
 	rsp, err := c.DcimPowerFeedsTraceRetrieve(ctx, id, params, reqEditors...)
@@ -896354,6 +893710,11 @@ func (c *ClientWithResponses) DcimPowerOutletsNotesCreateWithResponse(ctx contex
 // DcimPowerOutletsTraceRetrieveWithResponse performs a GET /dcim/power-outlets/{id}/trace/ (the `DcimPowerOutletsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimPowerOutletsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerOutletsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerOutletsTraceRetrieveResponse, error) {
@@ -897030,6 +894391,11 @@ func (c *ClientWithResponses) DcimPowerPortsNotesCreateWithResponse(ctx context.
 // DcimPowerPortsTraceRetrieveWithResponse performs a GET /dcim/power-ports/{id}/trace/ (the `DcimPowerPortsTraceRetrieve` operationId) request.
 //
 // Trace a complete cable path and return each segment as a three-tuple of (termination, cable, termination).
+//
+// Each element is serialized according to the requesting user's permission to view that specific object;
+// an element the user may not view is restricted to its brief `{id, object_type, url, display}` form.
+// Elements are never omitted and the path is never truncated, so the number and shape of the returned
+// segments does not depend on the requesting user's permissions.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) DcimPowerPortsTraceRetrieveWithResponse(ctx context.Context, id openapi_types.UUID, params *DcimPowerPortsTraceRetrieveParams, reqEditors ...RequestEditorFn) (*DcimPowerPortsTraceRetrieveResponse, error) {
@@ -992633,6 +989999,19 @@ func (siw *ServerInterfaceWrapper) DcimCableTypesList(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "is_breakout"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "is_breakout", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "is_multi_connector" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "is_multi_connector", r.URL.Query(), &params.IsMultiConnector, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "is_multi_connector"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "is_multi_connector", Err: err})
 		}
 		return
 	}
@@ -1193289,32 +1190668,6 @@ func (siw *ServerInterfaceWrapper) VpnVpnTunnelEndpointsList(w http.ResponseWrit
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source_ipaddress"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_ipaddress", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "source_ipaddress__isnull" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "source_ipaddress__isnull", r.URL.Query(), &params.SourceIpaddressIsnull, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source_ipaddress__isnull"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_ipaddress__isnull", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "source_ipaddress__n" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "source_ipaddress__n", r.URL.Query(), &params.SourceIpaddressN, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source_ipaddress__n"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_ipaddress__n", Err: err})
 		}
 		return
 	}

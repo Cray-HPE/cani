@@ -97,11 +97,11 @@ go run . alpha export csm \
 The Nautobot simulator runs Nautobot with a PostgreSQL backend via Docker Compose.
 
 ```shell
-# Start Nautobot (defaults to latest version, Python 3.11)
+# Start Nautobot at the version pinned by NAUTOBOT_VERSION in the Makefile (Python 3.12)
 make nautobot-up
 
-# Start a specific Nautobot version
-make nautobot-up NAUTOBOT_VERSION=2.0.0 PYTHON_VER=3.11
+# Start a specific Nautobot version (the client supports only the pinned major.minor line)
+make nautobot-up NAUTOBOT_VERSION=3.2.11 PYTHON_VER=3.12
 ```
 
 Nautobot will be available at `http://localhost:8081`. 
