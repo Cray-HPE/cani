@@ -81,13 +81,14 @@ func TestMapPrefixes(t *testing.T) {
 		roleID := uuid.MustParse("77777777-7777-7777-7777-777777777777")
 		statusNameMap := map[uuid.UUID]string{statusID: "Active"}
 		roleNameMap := map[uuid.UUID]string{roleID: "mgmt"}
+		ipVersion := nautobotapi.IpVersionEnum(4)
 
 		raw := []nautobotapi.Prefix{
 			{
 				Id:           &oaID,
 				Prefix:       "10.0.0.0/24",
 				PrefixLength: intPtr(24),
-				IpVersion:    intPtr(4),
+				IpVersion:    &ipVersion,
 				Description:  strPtr("mgmt net"),
 				CustomFields: nbCF(map[string]interface{}{"env": "prod"}),
 			},

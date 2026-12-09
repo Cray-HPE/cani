@@ -71,13 +71,14 @@ func TestMapIPAddresses(t *testing.T) {
 		statusNameMap := map[uuid.UUID]string{statusID: "Active"}
 		roleNameMap := map[uuid.UUID]string{roleID: "loopback"}
 		ipType := nautobotapi.IPAddressTypeChoices("host")
+		ipVersion := nautobotapi.IpVersionEnum(4)
 
 		raw := []nautobotapi.IPAddress{
 			{
 				Id:           &oaID,
 				Address:      "10.0.0.5/24",
 				MaskLength:   intPtr(24),
-				IpVersion:    intPtr(4),
+				IpVersion:    &ipVersion,
 				DnsName:      strPtr("host1.example.com"),
 				Description:  strPtr("loopback addr"),
 				Type:         &ipType,
