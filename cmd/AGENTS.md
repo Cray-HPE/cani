@@ -2,6 +2,8 @@
 
 `cani` is a portable inventory of hardware devices.
 
+`cmd/ccl` is not part of the command layer this file describes: it is a Go module of its own, the clean-code linter, and its rules are in `cmd/ccl/AGENTS.md`.
+
 ## Two Paths
 
 ### Import
