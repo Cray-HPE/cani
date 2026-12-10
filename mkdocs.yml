@@ -92,6 +92,7 @@ nav:
     - Remove: crud/delete.md
   - Development:
     - Testing: development/testing.md
+    - Clean Code Directives: development/clean_code.md
     - Provider Scaffolding: development/provider_scaffolding.md
     - Simulators: development/simulator.md
     - Releasing: development/releasing.md
