@@ -72,6 +72,10 @@ shellspec primer: spec anatomy, the shared helpers, fixtures, and how to run a s
 A unit test reads as arrange, act, assert: it builds what it needs, does one thing, and checks what that did,
 in that order. Its name says what it proves.
 
+The clean-code directives say what else is asked of a test, criterion by criterion:
+[docs/development/clean_code.md](../docs/development/clean_code.md). `make cleancode-score` rates the code
+against them and never fails.
+
 Where a new test belongs:
 
 - `spec/functional/` — the command runs against local fixtures only. No network, no services.
