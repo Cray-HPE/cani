@@ -65,16 +65,6 @@ func loadDeviceServer(deviceID, ifaceID uuid.UUID, calls *int) http.HandlerFunc 
 // Load — top-level orchestrator
 // -----------------------------------------------------------------------------
 
-// TestLoad_EmptyInventorySucceedsWithoutNetwork verifies Load on an empty
-// inventory returns nil and issues zero HTTP requests.
-//
-// Why it matters: exporting nothing must be a cheap no-op — the orchestrator
-// should not touch the Nautobot API when there are no locations, racks, or
-// devices to sync, keeping re-runs and partial inventories side-effect free.
-// Inputs: an empty *devicetypes.Inventory; Active status is pre-seeded so the
-// interface phase resolves from cache. Outputs: nil error and call count 0.
-// Data choice: seedActiveStatus removes the one lookup an empty run would
-// otherwise need, isolating the "no work" guarantee.
 func TestLoad_EmptyInventorySucceedsWithoutNetwork(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -91,17 +81,6 @@ func TestLoad_EmptyInventorySucceedsWithoutNetwork(t *testing.T) {
 	}
 }
 
-// TestLoad_AggregatesPhaseErrors verifies Load keeps running after a phase
-// failure and returns a single aggregated "errors during sync" error.
-//
-// Why it matters: a real export touches many objects across phases; one failed
-// rack lookup must not abort the whole sync, so failures are collected and
-// reported together instead of fatally short-circuiting later phases.
-// Inputs: an inventory with one rack; the handler returns 500 for dcim/racks and
-// 200 elsewhere. Outputs: a non-nil error whose message contains
-// "errors during sync".
-// Data choice: a single rack plus a path-scoped 500 forces exactly one phase
-// error, making the aggregation behaviour unambiguous.
 func TestLoad_AggregatesPhaseErrors(t *testing.T) {
 	// The rack lookup fails, so Phase 1 records an error and Load surfaces it as
 	// an aggregated failure after running the remaining phases.
@@ -131,18 +110,6 @@ func TestLoad_AggregatesPhaseErrors(t *testing.T) {
 	}
 }
 
-// TestLoad_CreatesDeviceAndStampsExternalID verifies Load creates a new device
-// and writes the returned Nautobot UUID back into
-// device.ExternalIDs["nautobot"].
-//
-// Why it matters: stamping the external ID is what makes export idempotent — a
-// later run resolves the device by its recorded UUID instead of creating a
-// duplicate in Nautobot.
-// Inputs: an inventory with one mappable device carrying an eth0 interface, refs
-// and Active status seeded; the fake server returns fixed device/interface IDs
-// on POST. Outputs: device.ExternalIDs[nautobot] equals the created device ID.
-// Data choice: a device plus one interface exercises the create branch through
-// the interface phase while keeping the asserted ID round-trip exact.
 func TestLoad_CreatesDeviceAndStampsExternalID(t *testing.T) {
 	deviceID := uuid.New()
 	ifaceID := uuid.New()

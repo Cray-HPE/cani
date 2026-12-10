@@ -72,16 +72,6 @@ func tableRow(values []string, widths []int) string {
 	return strings.Join(parts, "  ")
 }
 
-// TestPrintDeviceTableWithRoles verifies device table rendering emits exact
-// fixed-width columns, resolved rack names, U positions, and role data.
-//
-// Why it matters: table output is a user-facing format used for quick inventory
-// inspection, so column drift or unresolved foreign keys makes the output harder
-// to scan.
-// Inputs: two devices from the sample rack inventory rendered with role display
-// enabled. Outputs: the complete table text written to stdout.
-// Data choice: a node and a switch give distinct type, model, role, and U-position
-// values while sharing one resolved rack name.
 func TestPrintDeviceTableWithRoles(t *testing.T) {
 	inventory := sampleRackInventory()
 	devices := []*devicetypes.CaniDeviceType{
@@ -106,19 +96,6 @@ func TestPrintDeviceTableWithRoles(t *testing.T) {
 	assertExactOutput(t, output, want)
 }
 
-// TestRoleDisplayReadsTheRoleFieldOnly verifies the device table and the
-// device tree show a device's role field and nothing a provider's metadata
-// names.
-//
-// Why it matters: both views used to fall back to the first provider bucket
-// that held a role, so they showed a role no export sends and no command
-// sets.
-// Inputs: a device with no role whose CSM bucket names Compute, rendered as
-// a table and as a tree node with roles on; then the same device with its
-// role field set to Storage.
-// Outputs: no role in either view at first, then Storage in both.
-// Data choice: the bucket's role differs from the field's, so each view
-// shows which one it read.
 func TestRoleDisplayReadsTheRoleFieldOnly(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -145,15 +122,6 @@ func TestRoleDisplayReadsTheRoleFieldOnly(t *testing.T) {
 	}
 }
 
-// TestPrintCableTableResolvesTerminations verifies cable table rendering resolves
-// endpoint device names and ports into fixed-width termination columns.
-//
-// Why it matters: cable tables are the plain-text view of physical connectivity,
-// and users need the visible endpoints to remain stable and readable.
-// Inputs: the sample inventory cable rendered through PrintCableTable. Outputs:
-// the complete cable table text written to stdout.
-// Data choice: one node-to-switch cable proves both termination columns combine
-// inventory device names with the stored port names.
 func TestPrintCableTableResolvesTerminations(t *testing.T) {
 	inventory := sampleRackInventory()
 	cables := []*devicetypes.CaniCableType{inventory.Cables[sampleCableID]}
@@ -174,15 +142,6 @@ func TestPrintCableTableResolvesTerminations(t *testing.T) {
 	assertExactOutput(t, output, want)
 }
 
-// TestPrintVRFTableAlignsWithItsHeader verifies each VRF row has one cell per
-// header column: name, namespace, RD, device count and description.
-//
-// Why it matters: the NAMESPACE column was inserted between NAME and RD, and a
-// row that skipped it would push the RD under NAMESPACE and the device count
-// under RD, so a reader would misfile the VRF.
-// Inputs: tenant-a VRF blue with RD 65000:1, no devices and a description.
-// Outputs: the complete table text written to stdout.
-// Data choice: an RD that differs from every other cell shows where it lands.
 func TestPrintVRFTableAlignsWithItsHeader(t *testing.T) {
 	// Arrange.
 	vrf := &devicetypes.CaniVRF{Name: "blue", Namespace: "tenant-a", RD: "65000:1", Description: "Tenant VRF"}
@@ -205,17 +164,6 @@ func TestPrintVRFTableAlignsWithItsHeader(t *testing.T) {
 	assertExactOutput(t, output, want)
 }
 
-// TestPrintIPAddressTableShowsTheParentNamespace verifies each address row
-// carries the namespace of its parent prefix, matching the prefix and VRF
-// tables.
-//
-// Why it matters: the same host text can exist once per namespace, so an
-// address listing without the namespace cannot tell a tenant's address from
-// the Global one.
-// Inputs: 10.0.0.5/24 whose parent is a tenant-a 10.0.0.0/24.
-// Outputs: the complete table text written to stdout.
-// Data choice: the address itself has no namespace set, so the column can
-// only come from the parent prefix.
 func TestPrintIPAddressTableShowsTheParentNamespace(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()

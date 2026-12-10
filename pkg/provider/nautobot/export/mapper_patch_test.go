@@ -35,15 +35,6 @@ import (
 
 // ---------- MapToPatchRequest ----------
 
-// TestMapToPatchRequestNil verifies that MapToPatchRequest returns an error when
-// given a nil device.
-//
-// Why it matters: PATCH builds an update body for an existing Nautobot device;
-// guarding nil input prevents a panic mid-export and surfaces the programming
-// error instead.
-// Inputs: a nil device and an arbitrary existing UUID. Outputs: a non-nil error.
-// Data choice: nil is the boundary input that must be rejected before any field
-// access.
 func TestMapToPatchRequestNil(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -53,16 +44,6 @@ func TestMapToPatchRequestNil(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestBasic verifies that MapToPatchRequest populates name,
-// serial, asset_tag, comments and resolves device_type, location, status, and
-// role when all caches are seeded.
-//
-// Why it matters: updating an existing device must carry both scalar edits and
-// resolved FKs so an in-place Nautobot PATCH fully reconciles the record.
-// Inputs: a populated device plus caches for slug, location, status, role.
-// Outputs: a request with all scalars and all four references non-nil.
-// Data choice: every reference pre-seeded drives the all-fields-set path with no
-// skipped FK.
 func TestMapToPatchRequestBasic(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -131,15 +112,6 @@ func TestMapToPatchRequestBasic(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestNoSlug verifies that MapToPatchRequest leaves DeviceType
-// nil when the device has no slug, while still building the rest of the request.
-//
-// Why it matters: a PATCH should not overwrite a device's type with an empty
-// value; omitting the device_type FK when the slug is unknown avoids corrupting
-// the Nautobot record.
-// Inputs: a device with only a Name and caches for location/status/role.
-// Outputs: a request with DeviceType==nil.
-// Data choice: an empty slug specifically targets the skip-device-type branch.
 func TestMapToPatchRequestNoSlug(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -177,14 +149,6 @@ func TestMapToPatchRequestNoSlug(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestWithCustomFields verifies that MapToPatchRequest copies
-// a device's custom fields into the request's CustomFields, e.g. "xname".
-//
-// Why it matters: a merge is how a changed custom field reaches a device that
-// already exists in Nautobot.
-// Inputs: a device with the custom field xname.
-// Outputs: CustomFields["xname"]=="x1000c0s0b0".
-// Data choice: one text field is enough to show the patch carries them.
 func TestMapToPatchRequestWithCustomFields(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -232,15 +196,6 @@ func TestMapToPatchRequestWithCustomFields(t *testing.T) {
 
 // ---------- MapToPatchRequest with rack position via inventory ----------
 
-// TestMapToPatchRequestWithRackPositionNoParent verifies MapToPatchRequest skips
-// the rack block (Rack stays nil) when the device has no parent.
-//
-// Why it matters: updating an existing Nautobot device must not attach a rack
-// when the local device is unparented, even if a RackPosition is present.
-// Inputs: a device with Parent=uuid.Nil, RackPosition=15, Face="front", and a
-// seeded cache/inventory. Outputs: a patch request with nil Rack.
-// Data choice: RackPosition/Face are set to confirm they are ignored without a
-// parent, sidestepping the nil-client rack API call.
 func TestMapToPatchRequestWithRackPositionNoParent(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -291,17 +246,6 @@ func TestMapToPatchRequestWithRackPositionNoParent(t *testing.T) {
 
 // ---------- MapToPatchRequest rack via Racks collection ----------
 
-// TestMapToPatchRequestRackViaRacksCollection verifies MapToPatchRequest
-// resolves a parent rack from the inventory's Racks collection through the real
-// Nautobot rack lookup path.
-//
-// Why it matters: merge exports PATCH existing Nautobot devices; if rack
-// placement is not resolved into a rack UUID, moved devices lose their slot.
-// Inputs: a device whose Parent is an inventory rack named "rack-1" and a fake
-// Nautobot server returning that rack UUID. Outputs: a patch request with Rack,
-// Position=10, and Face=rear set.
-// Data choice: Parent (not Rack) is the field the patch mapper uses, so this
-// fixture exercises the update-specific rack branch directly.
 func TestMapToPatchRequestRackViaRacksCollection(t *testing.T) {
 	nautobotRackID := uuid.New()
 	rackID := uuid.New()

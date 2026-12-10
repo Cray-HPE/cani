@@ -42,17 +42,6 @@ func captureLog(t *testing.T) *bytes.Buffer {
 	return &buf
 }
 
-// TestPrintTransformWarningsListsEachRecord verifies the transform warnings
-// a provider returns are printed with their count, and that nothing is
-// printed when there are none.
-//
-// Why it matters: a provider that leaves source records out of its result
-// has no other channel to the operator; without this block the import ends
-// with a plain success message.
-// Inputs: two warning lines, then an empty list. Outputs: a header naming
-// two records followed by both lines; no output for the empty list.
-// Data choice: two distinct lines show order and completeness, the empty
-// case guards against a header with nothing under it.
 func TestPrintTransformWarningsListsEachRecord(t *testing.T) {
 	buf := captureLog(t)
 	warnings := []string{"prefix 10.0.0.0/24: namespace 1 not found", "VRF blue: namespace 1 not found"}
@@ -73,14 +62,6 @@ func TestPrintTransformWarningsListsEachRecord(t *testing.T) {
 	}
 }
 
-// TestNotImportedSuffixQualifiesOnlyPartialImports verifies the completion
-// message gains a count only when records were left out.
-//
-// Why it matters: the shellspec suites match the plain success line, and a
-// partial import must not read as a clean one.
-// Inputs: counts 0 and 3. Outputs: an empty suffix, then one naming three
-// records and pointing at the warnings.
-// Data choice: zero is the common path; three shows the count is substituted.
 func TestNotImportedSuffixQualifiesOnlyPartialImports(t *testing.T) {
 	if got := notImportedSuffix(0); got != "" {
 		t.Errorf("notImportedSuffix(0) = %q, want empty", got)

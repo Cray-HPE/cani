@@ -58,20 +58,6 @@ func (s *cabledNautobot) handler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// TestDryRunSkipsPlannedCableWhoseRealEndIsCabled verifies that a dry run
-// previewing a cable between a planned device and one already in Nautobot
-// still applies the real run's "interface already cabled" check to the
-// existing end, counting the cable as conflicted rather than created.
-//
-// Why it matters: the planned-device preview answers before the interface
-// lookups, so without this check a dry run promised to create a cable the
-// real run would skip, and the two runs disagreed on the plan.
-// Inputs: a fake Nautobot holding rt-switch-1 whose eth0 carries a cable; a
-// planned rt-node-1 cabled to it; dry run on.
-// Outputs: no error, CablesConflicted 1, CablesCreated 0, no writes.
-// Data choice: only one end is planned, so the preview path runs and the
-// other end has a real interface to check; a cable on it is the conflict the
-// real run reports.
 func TestDryRunSkipsPlannedCableWhoseRealEndIsCabled(t *testing.T) {
 	server := &cabledNautobot{deviceName: "rt-switch-1"}
 	e, cleanup := newExporterWithServer(t, server.handler)
@@ -101,20 +87,6 @@ func TestDryRunSkipsPlannedCableWhoseRealEndIsCabled(t *testing.T) {
 	}
 }
 
-// TestDryRunPreviewsCableBetweenPlannedDevices verifies that a dry run
-// previews a cable whose ends are devices the run has only planned, while a
-// real run against the same empty Nautobot still reports the missing device.
-//
-// Why it matters: planned devices have no Nautobot ID, so the cable phase
-// used to fail every dry run into an empty Nautobot with exit 1 even though
-// everything else was previewed correctly.
-// Inputs: an empty fake Nautobot; two devices joined by one cable; the
-// device-ID map empty as it is after a dry-run device phase.
-// Outputs: with the devices planned under dry run, no error and one cable
-// counted as created; without dry run, the "cannot find Nautobot device ID"
-// error and no cable counted.
-// Data choice: the same cable and inventory in both runs isolate the planned
-// check as the only difference.
 func TestDryRunPreviewsCableBetweenPlannedDevices(t *testing.T) {
 	server := &emptyNautobot{}
 	e, cleanup := newExporterWithServer(t, server.handler)

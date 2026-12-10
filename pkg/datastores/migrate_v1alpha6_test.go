@@ -32,21 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMigrateV1Alpha6StampsNamespaceScope verifies the v1alpha6-to-v1alpha7
-// migration defaults omitted scope to Global, folds a uniquely resolvable
-// legacy VRF name into VRF memberships, and preserves anything it cannot
-// resolve or deduplicate.
-//
-// Why it matters: legacy single-namespace inventories must keep their meaning
-// (Global) and their object UUIDs, while ambiguous VRF names and duplicate
-// CIDRs are reported for explicit resolution instead of being guessed away.
-// Inputs: a VRF and two prefixes without a namespace, one prefix naming the
-// unique VRF "blue", one naming "red" which exists twice, plus a tenant-a VRF
-// that must keep its name. Outputs: Global stamped only where blank, blue
-// folded into VRFs with the name cleared, red retained as a name, both
-// duplicate prefixes still present, and the v1alpha7 schema version.
-// Data choice: the duplicate CIDR pair and the ambiguous VRF pair are the two
-// legacy shapes the ticket forbids collapsing.
 func TestMigrateV1Alpha6StampsNamespaceScope(t *testing.T) {
 	blue, redOne, redTwo, tenant := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	pBlue, pRed := uuid.New(), uuid.New()
@@ -86,14 +71,6 @@ func TestMigrateV1Alpha6StampsNamespaceScope(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha6IsIdempotent verifies re-running the migration on an
-// already scoped prefix neither duplicates the membership nor changes scope.
-//
-// Why it matters: the legacy chain applies every generation in order, so a
-// prefix that already carries the membership must not accumulate copies.
-// Inputs: a Global prefix whose VRFs already contain "blue" while the legacy
-// name is still set. Outputs: one membership and a cleared name.
-// Data choice: the pre-populated membership isolates the duplicate guard.
 func TestMigrateV1Alpha6IsIdempotent(t *testing.T) {
 	blue, prefixID := uuid.New(), uuid.New()
 	inv := devicetypes.NewInventory()

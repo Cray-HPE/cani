@@ -42,11 +42,6 @@ import (
 
 // ---------- GetNestedValue ----------
 
-// TestGetNestedValueReturnsDeepKey verifies nested provider map values are found.
-//
-// Why it matters: provider code reads config through this helper instead of raw maps.
-// Inputs: a provider with top-level and nested import settings. Outputs: found values with ok=true.
-// Data choice: string values make exact key traversal failures easy to diagnose.
 func TestGetNestedValueReturnsDeepKey(t *testing.T) {
 	// Save and restore global singleton.
 	orig := Cfg
@@ -82,11 +77,6 @@ func TestGetNestedValueReturnsDeepKey(t *testing.T) {
 	}
 }
 
-// TestGetNestedValueMissingProvider verifies missing providers, keys, and globals return false.
-//
-// Why it matters: callers rely on absent config paths falling back without panics.
-// Inputs: empty, partial, and nil global configs. Outputs: ok=false for every missing lookup.
-// Data choice: a single known provider isolates missing-key behavior from provider lookup behavior.
 func TestGetNestedValueMissingProvider(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -118,11 +108,6 @@ func TestGetNestedValueMissingProvider(t *testing.T) {
 
 // ---------- GetNestedString ----------
 
-// TestGetNestedStringReturnsValue verifies string lookups return configured values.
-//
-// Why it matters: provider defaults should only be used when a string setting is absent or invalid.
-// Inputs: top-level and nested string settings. Outputs: the exact configured strings.
-// Data choice: Nautobot-shaped keys mirror real provider configuration paths.
 func TestGetNestedStringReturnsValue(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -151,11 +136,6 @@ func TestGetNestedStringReturnsValue(t *testing.T) {
 	}
 }
 
-// TestGetNestedStringReturnsFallback verifies missing or non-string values use the fallback.
-//
-// Why it matters: config consumers need stable defaults when YAML contains unexpected types.
-// Inputs: a missing key, an integer value, and an unknown provider. Outputs: the supplied fallback.
-// Data choice: an integer exercises the type guard without relying on YAML decoding.
 func TestGetNestedStringReturnsFallback(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -189,11 +169,6 @@ func TestGetNestedStringReturnsFallback(t *testing.T) {
 
 // ---------- GetNestedInt ----------
 
-// TestGetNestedIntReturnsValue verifies integer lookups accept int and JSON-style float64 values.
-//
-// Why it matters: config values may come from multiple decoders before callers request integers.
-// Inputs: int and float64 provider settings. Outputs: integer values returned without fallback.
-// Data choice: port and timeout names represent common numeric config fields.
 func TestGetNestedIntReturnsValue(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -219,11 +194,6 @@ func TestGetNestedIntReturnsValue(t *testing.T) {
 	}
 }
 
-// TestGetNestedIntReturnsFallback verifies missing or non-numeric values use the fallback.
-//
-// Why it matters: callers should not treat malformed numeric config as a real value.
-// Inputs: a string value and a missing key. Outputs: the supplied integer fallback.
-// Data choice: a host string is a realistic wrong type for an integer accessor.
 func TestGetNestedIntReturnsFallback(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -251,11 +221,6 @@ func TestGetNestedIntReturnsFallback(t *testing.T) {
 
 // ---------- Load ----------
 
-// TestLoadInvalidYAML verifies invalid YAML returns an error from Load.
-//
-// Why it matters: malformed config files must fail clearly before mutating global config state further.
-// Inputs: a temporary file containing invalid YAML. Outputs: a non-nil Load error.
-// Data choice: mixed punctuation and indentation creates a parser-level failure.
 func TestLoadInvalidYAML(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -273,11 +238,6 @@ func TestLoadInvalidYAML(t *testing.T) {
 	}
 }
 
-// TestLoadCreatesDefaultConfig verifies missing config files are created with defaults.
-//
-// Why it matters: first-run CLI behavior depends on Load being able to bootstrap configuration.
-// Inputs: a path that does not exist in a temporary directory. Outputs: a file and populated Cfg.
-// Data choice: an empty temp directory isolates creation from any user config on disk.
 func TestLoadCreatesDefaultConfig(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -305,16 +265,6 @@ func TestLoadCreatesDefaultConfig(t *testing.T) {
 	}
 }
 
-// TestSaveLeavesTheDatastoreOutOfTheFile verifies neither creating a config
-// nor saving it again writes a datastore key.
-//
-// Why it matters: the default datastore depends on the home directory and the
-// environment. Writing it into the file made every generated config specific
-// to one user and machine.
-// Inputs: a missing config path, then the default a command settles in memory
-// after loading. Outputs: a file with no datastore key both times.
-// Data choice: the second Save mirrors setupDomain, which may save again after
-// it has settled the datastore.
 func TestSaveLeavesTheDatastoreOutOfTheFile(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -350,12 +300,6 @@ type commentTagFixture struct {
 	Inline  string `yaml:",inline" line_comment:"inline line"`
 }
 
-// TestExtractCommentsReadsYAMLCommentTags verifies comment tags are extracted
-// only for YAML fields that have a concrete key and at least one comment.
-//
-// Why it matters: Save relies on this metadata to restore comments while preserving user YAML.
-// Inputs: a struct with commented, ignored, plain, and inline-style YAML fields. Outputs: one FieldComment entry.
-// Data choice: the fields cover the tag forms accepted or skipped by config structs.
 func TestExtractCommentsReadsYAMLCommentTags(t *testing.T) {
 	comments := extractComments(&commentTagFixture{})
 
@@ -383,12 +327,6 @@ func TestExtractCommentsReadsYAMLCommentTags(t *testing.T) {
 	}
 }
 
-// TestApplyCommentsKeepsLineCommentsOffNestedNodes verifies line comments are
-// not attached to populated mapping or sequence nodes.
-//
-// Why it matters: yaml.v3 can misplace nested-node line comments and produce confusing or malformed config output.
-// Inputs: scalar, empty mapping, populated mapping, and sequence YAML nodes with comment metadata. Outputs: safe node comments and parseable YAML.
-// Data choice: the node shapes match config scalars and provider import/export sections.
 func TestApplyCommentsKeepsLineCommentsOffNestedNodes(t *testing.T) {
 	mapNode := &yaml.Node{Kind: yaml.MappingNode, Tag: tagMap, Content: []*yaml.Node{
 		{Kind: yaml.ScalarNode, Tag: tagStr, Value: "scalar"},

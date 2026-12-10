@@ -32,19 +32,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
 )
 
-// TestUpdateDeviceRenamesDevice verifies that "update device <name> --name"
-// renames the resolved device, leaves its placement untouched, and persists
-// exactly once.
-//
-// Why it matters: update must mutate only the fields the user named. Silently
-// clearing placement or parentage would corrupt the rack view for every
-// provider, since all of them share this code path.
-// Inputs: an inventory with one rack and a device "cn-01" at U10, and a
-// --name flag renaming it.
-// Outputs: a nil error, one Save call, the new name, and an unchanged rack
-// parent and position.
-// Data choice: asserting on the untouched fields alongside the changed one is
-// what makes this a regression test rather than a smoke test.
 func TestUpdateDeviceRenamesDevice(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	deviceID := cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -73,15 +60,6 @@ func TestUpdateDeviceRenamesDevice(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceRejectsUnknownName verifies an unresolvable device name
-// fails without persisting.
-//
-// Why it matters: update loads, mutates, then saves; a failed resolution must
-// abort before the save so a no-op does not rewrite the datastore.
-// Inputs: an inventory holding one device, and a name that does not match it.
-// Outputs: a non-nil error and zero Save calls.
-// Data choice: mirrors the remove-command failure case so both destructive
-// verbs are held to the same standard.
 func TestUpdateDeviceRejectsUnknownName(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -96,16 +74,6 @@ func TestUpdateDeviceRejectsUnknownName(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceMovesToNewPosition verifies --position relocates a device
-// within its rack.
-//
-// Why it matters: moving hardware is a routine operation, and the rack's
-// occupancy index has to follow the device or the old slot stays falsely
-// occupied and blocks future adds.
-// Inputs: an inventory with a device at U10 and a --position flag naming U20.
-// Outputs: a nil error, one Save call, the device at U20, and U10 free.
-// Data choice: a distant target slot avoids any overlap between the old and new
-// footprints, so a stale index cannot masquerade as a correct one.
 func TestUpdateDeviceMovesToNewPosition(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	deviceID := cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -130,16 +98,6 @@ func TestUpdateDeviceMovesToNewPosition(t *testing.T) {
 	}
 }
 
-// TestUpdateIsProviderAgnostic verifies update works with no provider
-// registered.
-//
-// Why it matters: update is the verb most likely to acquire provider coupling,
-// since providers may contribute extra device flags. This pins the requirement
-// that the base update path still functions with an empty registry.
-// Inputs: the registry as it stands during this package's tests, plus a rename.
-// Outputs: an empty provider registry and a successful update.
-// Data choice: pairing the registry assertion with a real update proves the
-// verb genuinely runs without providers rather than merely importing none.
 func TestUpdateIsProviderAgnostic(t *testing.T) {
 	cmdtest.RequireNoProviders(t)
 
@@ -155,17 +113,6 @@ func TestUpdateIsProviderAgnostic(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceSetsAndClearsPlatform verifies --platform and
-// --set platform= set a device's platform, and an empty --platform clears it.
-//
-// Why it matters: the platform is what the Nautobot export sends a switch's
-// driver selection by; an operator must be able to correct it, or remove one
-// a device type supplied, without re-adding the device.
-// Inputs: a device with no platform, then --platform "Cumulus Linux",
-// --set platform=AOS-CX and --platform "" in turn.
-// Outputs: "Cumulus Linux", then "AOS-CX", then no platform.
-// Data choice: three runs over one device show each form replaces the value
-// the run before it left.
 func TestUpdateDeviceSetsAndClearsPlatform(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	deviceID := cmdtest.AddDevice(inventory, rackID, "sw-01", 10)

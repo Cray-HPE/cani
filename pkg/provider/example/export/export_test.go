@@ -10,16 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestExport verifies Export renders the top-level inventory banner, available
-// device-only content, and the summary line for populated and empty inventories.
-//
-// Why it matters: Export is the example provider's operator-facing output path,
-// so it must always produce a readable summary and render standalone devices when
-// no location or rack hierarchy exists.
-// Inputs: an inventory with one standalone device and an empty inventory.
-// Outputs: nil errors and stdout containing the expected summary lines.
-// Data choice: the device-only case forces Export's final content branch, while
-// the empty case proves the summary still renders without inventory objects.
 func TestExport(t *testing.T) {
 	deviceID := uuid.New()
 
@@ -59,15 +49,6 @@ func TestExport(t *testing.T) {
 	}
 }
 
-// TestPrintLocation verifies printLocation renders a location line and returns
-// silently for nil locations.
-//
-// Why it matters: location rendering is recursive, so the base line and nil guard
-// must be stable before children and racks are walked.
-// Inputs: a simple site location and a nil location. Outputs: the rendered line
-// or no stdout.
-// Data choice: a single site location isolates the direct format, while nil
-// exercises the defensive early return.
 func TestPrintLocation(t *testing.T) {
 	tests := []struct {
 		testName string
@@ -104,15 +85,6 @@ func TestPrintLocation(t *testing.T) {
 
 }
 
-// TestPrintRack verifies printRack renders the rack frame and returns silently
-// for a nil rack.
-//
-// Why it matters: rack output is the frame around device placement, and nil rack
-// references can appear when parent relationships are incomplete.
-// Inputs: a 42U rack with no devices and a nil rack. Outputs: the rack frame or
-// no stdout.
-// Data choice: an empty 42U rack isolates frame rendering without cable/device
-// noise, while nil exercises the defensive branch.
 func TestPrintRack(t *testing.T) {
 	tests := []struct {
 		testName string
@@ -148,15 +120,6 @@ func TestPrintRack(t *testing.T) {
 	}
 }
 
-// TestPrintRackCables verifies printRackCables renders a rack cable with a known
-// A endpoint and unknown B endpoint, and prints nothing when no cables exist.
-//
-// Why it matters: partially resolved cables are still useful in the export, but
-// an inventory with no cables should not emit an empty Cables section.
-// Inputs: a rack with one device/interface and one cable terminating at that
-// interface, plus an empty rack/inventory. Outputs: a cable line or no stdout.
-// Data choice: one missing B termination proves the unknown fallback text, while
-// an empty inventory isolates the no-cables guard.
 func TestPrintRackCables(t *testing.T) {
 	deviceID := uuid.New()
 	ifaceID := uuid.New()
@@ -211,15 +174,6 @@ func TestPrintRackCables(t *testing.T) {
 	}
 }
 
-// TestPrintDevice verifies printDevice renders a device line and returns
-// silently for a nil device.
-//
-// Why it matters: devices are the common leaf export item, and nil child
-// references must not break recursive rendering.
-// Inputs: one modeled server device and a nil device. Outputs: the rendered line
-// or no stdout.
-// Data choice: the server has Name, Type, and Model populated to prove the full
-// line format, while nil isolates the guard branch.
 func TestPrintDevice(t *testing.T) {
 	tests := []struct {
 		testName string
@@ -256,15 +210,6 @@ func TestPrintDevice(t *testing.T) {
 	}
 }
 
-// TestPrintModule verifies printModule renders a module line and returns
-// silently for nil modules.
-//
-// Why it matters: module output identifies hardware installed inside devices,
-// and nil module references should not interrupt device rendering.
-// Inputs: one GPU module with bay and slug fields plus a nil module. Outputs:
-// the rendered line or no stdout.
-// Data choice: Name, ModuleBayName, and Slug are the exact fields printModule
-// formats, and nil exercises the guard branch.
 func TestPrintModule(t *testing.T) {
 	tests := []struct {
 		testName string
@@ -301,15 +246,6 @@ func TestPrintModule(t *testing.T) {
 	}
 }
 
-// TestGetDeviceName verifies getDeviceName returns the inventory device name
-// when the ID is present.
-//
-// Why it matters: cable and hierarchy renderers need stable human-readable names
-// for referenced device UUIDs.
-// Inputs: an inventory with one device keyed by UUID. Outputs: that device's
-// Name field.
-// Data choice: a single known device isolates the found branch; the miss branch
-// is covered separately by TestGetDeviceName_NotFound.
 func TestGetDeviceName(t *testing.T) {
 	deviceID := uuid.New()
 	inv := &devicetypes.Inventory{
@@ -347,16 +283,6 @@ func captureStdout(t *testing.T, fn func()) string {
 	return buf.String()
 }
 
-// TestExport_LocationsPath verifies Export walks the location hierarchy when the
-// inventory has locations.
-//
-// Why it matters: locations are the top of the inventory tree, so the
-// location-first branch is the primary rendering path for any real site and must
-// emit the location line plus an accurate summary.
-// Inputs: an inventory with a single location and nothing else. Outputs: stdout
-// containing the location line and the "1 locations" summary.
-// Data choice: exactly one location with zero racks/devices isolates the
-// locations branch from the racks-only and devices-only fallbacks.
 func TestExport_LocationsPath(t *testing.T) {
 	inv := devicetypes.Inventory{
 		Locations: map[uuid.UUID]*devicetypes.CaniLocationType{
@@ -378,16 +304,6 @@ func TestExport_LocationsPath(t *testing.T) {
 	}
 }
 
-// TestExport_RacksOnlyPath verifies Export prints racks directly when there are
-// no locations but racks exist.
-//
-// Why it matters: inventories imported before location data is attached still
-// need a readable layout, so the racks-only fallback must render each rack rather
-// than print nothing.
-// Inputs: an inventory with one rack and no locations. Outputs: stdout containing
-// the rack line and the "1 racks" summary.
-// Data choice: a single 42U rack with no locations forces the else-if racks
-// branch and proves the rack renderer is reached.
 func TestExport_RacksOnlyPath(t *testing.T) {
 	inv := devicetypes.Inventory{
 		Racks: map[uuid.UUID]*devicetypes.CaniRackType{
@@ -409,17 +325,6 @@ func TestExport_RacksOnlyPath(t *testing.T) {
 	}
 }
 
-// TestPrintLocation_ChildrenAndRacks verifies a location renders its child
-// locations and its racks beneath it.
-//
-// Why it matters: the location tree is recursive, so a parent must descend into
-// both nested locations and the racks it directly contains, or whole branches of
-// the inventory would be invisible.
-// Inputs: a parent location referencing one child location and one rack, with
-// both present in the inventory. Outputs: stdout containing the parent, the
-// child, and the rack lines, parent first.
-// Data choice: one child plus one rack exercises both child loops at once while
-// keeping the expected order unambiguous.
 func TestPrintLocation_ChildrenAndRacks(t *testing.T) {
 	childLocID := uuid.New()
 	rackID := uuid.New()
@@ -450,20 +355,6 @@ func TestPrintLocation_ChildrenAndRacks(t *testing.T) {
 	}
 }
 
-// TestPrintRack_DevicesSorted verifies devices in a rack are printed top-to-bottom
-// by U-position, using the occupied-slot map when present and the device's
-// RackPosition as a fallback.
-//
-// Why it matters: a rack diagram is only correct if higher U-numbers print first
-// and both the slot-map and fallback position sources agree, otherwise operators
-// read the physical layout upside down or with gaps.
-// Inputs: a rack with a 2U device pinned at U20 via OccupiedSlots and a 1U device
-// at RackPosition 10, listed bottom-first to force a sort. Outputs: stdout with
-// the U20 device before the U10 device, the correct U ranges, and a "device"
-// hardware-type fallback for the untyped node.
-// Data choice: one slot-mapped multi-U device and one fallback single-U device
-// cover both the start-U branches, both U-range formats, and the empty-Type
-// fallback in a single render.
 func TestPrintRack_DevicesSorted(t *testing.T) {
 	topID := uuid.New()
 	botID := uuid.New()
@@ -494,17 +385,6 @@ func TestPrintRack_DevicesSorted(t *testing.T) {
 	}
 }
 
-// TestPrintDevice_ChildrenAndModules verifies a device renders its child devices
-// and its modules, and falls back to a generic type label when Type is empty.
-//
-// Why it matters: chassis-style hardware nests blades and modules, so the device
-// renderer must recurse into children and list modules or composed systems would
-// appear empty.
-// Inputs: a parent device with an empty Type referencing one child device, plus a
-// module whose ParentDevice is the parent. Outputs: stdout containing the parent
-// (typed "device"), the child, and the module, parent first.
-// Data choice: an untyped parent with exactly one child and one module exercises
-// the children loop, the module loop, and the hardware-type fallback together.
 func TestPrintDevice_ChildrenAndModules(t *testing.T) {
 	parentID := uuid.New()
 	childID := uuid.New()
@@ -530,18 +410,6 @@ func TestPrintDevice_ChildrenAndModules(t *testing.T) {
 	}
 }
 
-// TestPrintRackCables_EdgeCases verifies the two remaining cable branches: both
-// endpoints resolving to named devices, and cables that exist but touch no device
-// in this rack.
-//
-// Why it matters: a cable list must name both ends when known and stay silent
-// when no cable belongs to the rack, so operators are not shown phantom or
-// half-resolved links.
-// Inputs: (1) a rack holding both cable endpoints with named interfaces; (2) a
-// rack holding an unrelated device while the only cable joins two other devices.
-// Outputs: (1) a fully named "A:port ══ B:port" line; (2) no output at all.
-// Data choice: two fully resolved endpoints prove the deviceB/ifaceB branches,
-// and a cable wholly outside the rack proves the empty-rackCables early return.
 func TestPrintRackCables_EdgeCases(t *testing.T) {
 	t.Run("both endpoints resolve", func(t *testing.T) {
 		devAID, devBID := uuid.New(), uuid.New()
@@ -596,16 +464,6 @@ func TestPrintRackCables_EdgeCases(t *testing.T) {
 	})
 }
 
-// TestGetDeviceName_NotFound verifies getDeviceName falls back to the truncated
-// UUID when the device is absent from the inventory.
-//
-// Why it matters: callers render a label for every referenced ID, so a missing
-// device must still yield a stable, human-scannable token instead of an empty
-// string or panic.
-// Inputs: an empty device map and a random UUID. Outputs: the first eight
-// characters of that UUID's string form.
-// Data choice: an empty map guarantees the lookup misses, isolating the fallback
-// branch from the already-tested found path.
 func TestGetDeviceName_NotFound(t *testing.T) {
 	id := uuid.New()
 	inv := &devicetypes.Inventory{Devices: map[uuid.UUID]*devicetypes.CaniDeviceType{}}

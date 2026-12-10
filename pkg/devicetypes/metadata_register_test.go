@@ -33,23 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestRegisterMetadata_GivesAStoredNameMoreContentTypes verifies that
-// registering a name the catalog holds adds the content types it lacks,
-// keeps what the entry had, and says whether anything changed.
-//
-// Why it matters: a role or status is refused for a kind of object it is
-// not registered for, so there has to be a way to register it for one
-// more. An entry of that name used to be left as it was, which made a
-// role Nautobot has for devices unusable on a rack: the sheet row and the
-// command that register it were both ignored.
-// Inputs: the role Compute, stored with a colour for the content types of
-// each case, registered again with other content types and another colour.
-// Outputs: the outcome and the content types the entry then lists; the
-// colour is the stored one in every case.
-// Data choice: a stored entry with no content types applies to every kind
-// already; an incoming one with none is a sheet's role row that states the
-// name alone, which must not widen the role; "rack" is dcim.rack spelt the
-// short way; a blank content type is not one.
 func TestRegisterMetadata_GivesAStoredNameMoreContentTypes(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -86,24 +69,6 @@ func TestRegisterMetadata_GivesAStoredNameMoreContentTypes(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_RegistersAStoredRoleForAnotherKind verifies a
-// merge accepts a role on a kind of object the inventory did not register it
-// for when the result registers it for that kind, and refuses it, with what
-// was refused, when the result does not.
-//
-// Why it matters: an inventory imported from Nautobot holds each role for
-// the kinds Nautobot lists. A sheet that gives such a role to a rack, with
-// the role row that registers it, was refused by the merge although the
-// sheet's own check had accepted it, and nothing the operator could write
-// got it in.
-// Inputs: an inventory whose catalog registers Compute for devices and
-// Storage for racks; a result with a rack of role Compute, once with a
-// catalog entry that registers Compute for racks and once without.
-// Outputs: with the entry, no error and Compute registered for devices and
-// racks; without it, a refusal that carries the role, the name and the
-// content type.
-// Data choice: Storage is registered for racks so that the catalog rules on
-// rack roles at all; without it any rack role would be accepted as new.
 func TestMergeTransformResult_RegistersAStoredRoleForAnotherKind(t *testing.T) {
 	// Arrange.
 	catalog := func() *Inventory {

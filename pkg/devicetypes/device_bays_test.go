@@ -59,13 +59,6 @@ func addChild(t *testing.T, inv *Inventory, parentID uuid.UUID, slug, bay string
 	return child
 }
 
-// TestInstallInBayAutoAssigns verifies children fill bays in order, respect
-// allowed slugs, and clear their own rack placement.
-//
-// Why it matters: scripts add half-width switches without naming bays, and
-// each must land in a distinct bay that permits it. Inputs: an unrestricted
-// "sw-a" and a restricted-bay "sw-b". Outputs: Bay 1 then Bay 2, parent set,
-// rack position and face cleared.
 func TestInstallInBayAutoAssigns(t *testing.T) {
 	inv, chassis := bayInventory()
 	a := addChild(t, inv, chassis.ID, "sw-a", "")
@@ -78,11 +71,6 @@ func TestInstallInBayAutoAssigns(t *testing.T) {
 	}
 }
 
-// TestInstallInBayErrors verifies the rejections: unknown bay, occupied bay,
-// disallowed slug, full chassis, and a parent without bays.
-//
-// Why it matters: these are the mistakes Nautobot would otherwise reject at
-// export time, far from the command that caused them.
 func TestInstallInBayErrors(t *testing.T) {
 	inv, chassis := bayInventory()
 	addChild(t, inv, chassis.ID, "sw-a", "bay 1") // case-insensitive match
@@ -110,12 +98,6 @@ func TestInstallInBayErrors(t *testing.T) {
 	}
 }
 
-// TestInstallInBayRespectsPending verifies devices not yet in the inventory
-// still reserve their bays.
-//
-// Why it matters: "add device --qty 2" builds both children before saving, so
-// the second must not be assigned the first one's bay. Inputs: a pending child
-// in Bay 1. Outputs: the next child gets Bay 2.
 func TestInstallInBayRespectsPending(t *testing.T) {
 	inv, chassis := bayInventory()
 	first := &CaniDeviceType{ID: uuid.New(), Slug: "sw-b"}
@@ -266,11 +248,6 @@ func TestExpandChildrenSetsParentBay(t *testing.T) {
 	}
 }
 
-// TestMergePropertiesParentBay verifies a merge takes a non-empty incoming
-// bay but keeps the existing bay when the incoming device has none.
-//
-// Why it matters: Nautobot import supplies bays and must update them, while
-// providers that know nothing about bays must not wipe a user's assignment.
 func TestMergePropertiesParentBay(t *testing.T) {
 	existing := &CaniDeviceType{ParentBay: "Bay 1"}
 	if existing.MergeProperties(&CaniDeviceType{}) || existing.ParentBay != "Bay 1" {
@@ -281,14 +258,6 @@ func TestMergePropertiesParentBay(t *testing.T) {
 	}
 }
 
-// TestInstallInBayUsesLibraryBays verifies a parent instance saved without
-// bay specs falls back to its library device type's bays.
-//
-// Why it matters: inventories created before bays were tracked, or imported
-// from providers that don't copy bay specs, still need bay validation.
-// Inputs: a parent carrying only the slug of a library type with bays, and
-// one with an unknown slug. Outputs: the library's first bay is assigned and
-// HasDeviceBays is true; the unknown slug has no bays.
 func TestInstallInBayUsesLibraryBays(t *testing.T) {
 	slug, bay := libraryTypeWithFreeBay(t)
 	inv := NewInventory()

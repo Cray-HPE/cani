@@ -32,13 +32,6 @@ import (
 	"testing"
 )
 
-// TestLoadFromGitRepoWithoutCloneLeavesNoCacheDir verifies that loading a
-// types repo with cloning disabled and no existing checkout creates nothing.
-//
-// Why it matters: the loader used to write an empty types cache into the
-// repo's cache directory in that case, and a later run with cloning enabled
-// then failed with "git clone ... exit status 128" because git refuses a
-// non-empty target directory.
 func TestLoadFromGitRepoWithoutCloneLeavesNoCacheDir(t *testing.T) {
 	reposDir := t.TempDir()
 	repo := "https://example.invalid/acme/library.git"
@@ -51,13 +44,6 @@ func TestLoadFromGitRepoWithoutCloneLeavesNoCacheDir(t *testing.T) {
 	}
 }
 
-// TestLoadFromGitRepoNeedsADirectoryForClones verifies a repository cannot be
-// loaded when the caller named no directory to keep clones in.
-//
-// Why it matters: this package no longer picks a directory under the home
-// directory itself. Falling back to one would bring back the path decision the
-// command layer now makes, and an empty directory would clone into the working
-// directory.
 func TestLoadFromGitRepoNeedsADirectoryForClones(t *testing.T) {
 	repo := "https://example.invalid/acme/library.git"
 

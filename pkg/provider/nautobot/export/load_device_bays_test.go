@@ -92,13 +92,6 @@ func bayExportInventory() (*devicetypes.Inventory, map[string]uuid.UUID, uuid.UU
 	return inv, map[string]uuid.UUID{"chassis-15": uuid.New(), "leaf-001": childNID}, childNID
 }
 
-// TestLoadDeviceBaysInstallsChild verifies an existing empty bay is patched
-// with the child, and a missing bay is created first.
-//
-// Why it matters: this is how half-width switches end up inside their chassis
-// in Nautobot instead of floating in the rack. Inputs: a chassis/child pair,
-// with the bay present and then absent. Outputs: one PATCH naming the child,
-// plus one POST only when the bay was absent.
 func TestLoadDeviceBaysInstallsChild(t *testing.T) {
 	for _, bayExists := range []bool{true, false} {
 		srv := &bayServer{}
@@ -125,11 +118,6 @@ func TestLoadDeviceBaysInstallsChild(t *testing.T) {
 	}
 }
 
-// TestLoadDeviceBaysOccupied verifies a bay already holding the child is
-// skipped and a bay holding another device is reported.
-//
-// Why it matters: re-exports must be idempotent, and silently replacing a
-// different installed device would corrupt Nautobot.
 func TestLoadDeviceBaysOccupied(t *testing.T) {
 	inv, ids, childNID := bayExportInventory()
 	other := uuid.New()
@@ -149,11 +137,6 @@ func TestLoadDeviceBaysOccupied(t *testing.T) {
 	}
 }
 
-// TestLoadDeviceBaysSkipsUnexported verifies children whose parent or self
-// has no Nautobot ID make no API calls.
-//
-// Why it matters: a failed device create is already reported; a second error
-// from the bay phase would only add noise.
 func TestLoadDeviceBaysSkipsUnexported(t *testing.T) {
 	srv := &bayServer{}
 	e, done := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {

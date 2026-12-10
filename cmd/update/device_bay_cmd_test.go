@@ -32,15 +32,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
 )
 
-// TestUpdateDeviceInstallsAndMovesBays verifies --parent into a chassis picks
-// a bay, --bay alone moves within the chassis, and --parent to a rack clears
-// the bay.
-//
-// Why it matters: this is how scripts place existing switches into a chassis
-// and later rearrange them; a stale bay after leaving the chassis would make
-// export install the device somewhere it no longer is. Inputs: a rack-mounted
-// device moved into a two-bay chassis, then to Bay 2, then back to the rack.
-// Outputs: Bay 1, Bay 2, then no bay with the rack as parent.
 func TestUpdateDeviceInstallsAndMovesBays(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	chassisID := cmdtest.AddChassisWithBays(inventory, rackID, "chassis-15", 15, "Bay 1", "Bay 2")
@@ -69,12 +60,6 @@ func TestUpdateDeviceInstallsAndMovesBays(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceBayErrors verifies --bay without a bay-capable parent and an
-// occupied bay are rejected without saving.
-//
-// Why it matters: a rejected move must leave the inventory as it was. Inputs:
-// --bay on a rack-mounted device, and --bay naming a sibling's bay. Outputs:
-// an error and zero saves for each.
 func TestUpdateDeviceBayErrors(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	chassisID := cmdtest.AddChassisWithBays(inventory, rackID, "chassis-15", 15, "Bay 1", "Bay 2")

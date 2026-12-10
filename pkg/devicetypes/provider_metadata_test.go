@@ -207,17 +207,6 @@ func TestMergePropertiesWithMetadata(t *testing.T) {
 	}
 }
 
-// TestGetImportSource verifies GetImportSource returns the stored string,
-// empty when the provider sub-map is absent, and empty when the value is not a
-// string.
-//
-// Why it matters: import_source records provenance used during reconciliation;
-// callers rely on a clean empty string (never a panic) for missing or
-// malformed values.
-// Inputs: a meta with redfish.import_source set to a string, a query for an
-// absent "csm" provider, and a meta whose import_source is an int. Outputs: the
-// string, "", and "" respectively. Data choice: the int value forces the failed
-// string type-assertion branch distinct from the missing-sub-map branch.
 func TestGetImportSource(t *testing.T) {
 	good := &ObjectMeta{ProviderMetadata: map[string]any{
 		"redfish": map[string]any{"import_source": "inv.json"},
@@ -237,18 +226,6 @@ func TestGetImportSource(t *testing.T) {
 	}
 }
 
-// TestProviderMetadataEdgeCases verifies the sub-map accessors and mutators
-// handle nil receivers, absent keys, non-map values, and lazy creation.
-//
-// Why it matters: provider metadata is read and written on partially populated
-// objects throughout import/merge; every accessor must degrade to a safe empty
-// result and every mutator must create or replace storage without panicking.
-// Inputs: a nil *ObjectMeta, an empty meta, and a meta mixing a scalar key with
-// a real sub-map, exercised through GetProviderSubMap and SetProviderMeta.
-// Outputs: (nil,false) for invalid reads, and freshly created/replaced
-// sub-maps for writes. Data choice: a scalar stored where a provider sub-map
-// is expected forces the non-map type-assertion and replace branches that
-// map-only fixtures never reach.
 func TestProviderMetadataEdgeCases(t *testing.T) {
 	var nilMeta *ObjectMeta
 	if sub, ok := nilMeta.GetProviderSubMap("redfish"); ok || sub != nil {

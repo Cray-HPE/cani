@@ -34,15 +34,6 @@ import (
 
 // ---------- MapToPatchRequest additional branches ----------
 
-// TestMapToPatchRequestSerial verifies MapToPatchRequest copies a device's
-// Serial into the patch request as a non-nil pointer.
-//
-// Why it matters: PATCH updates an existing Nautobot device; serial numbers
-// must survive the mapping so inventory stays accurate on re-sync.
-// Inputs: a fully cached mapper and a CaniDeviceType with Serial "SN123456".
-// Outputs: a patch request whose *Serial equals "SN123456".
-// Data choice: device-type/location/status/role are all pre-cached so mapping
-// succeeds and the test isolates the Serial field.
 func TestMapToPatchRequestSerial(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -83,15 +74,6 @@ func TestMapToPatchRequestSerial(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestAssetTag verifies MapToPatchRequest copies a device's
-// AssetTag into the patch request as a non-nil pointer.
-//
-// Why it matters: PATCH updates an existing Nautobot device; asset tags must
-// survive the mapping so inventory stays accurate on re-sync.
-// Inputs: a fully cached mapper and a device with AssetTag "ASSET-001".
-// Outputs: a patch request whose *AssetTag equals "ASSET-001".
-// Data choice: all FK caches are pre-seeded so mapping succeeds and the test
-// isolates the AssetTag field.
 func TestMapToPatchRequestAssetTag(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -132,15 +114,6 @@ func TestMapToPatchRequestAssetTag(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestComments verifies MapToPatchRequest copies a device's
-// Comments into the patch request as a non-nil pointer.
-//
-// Why it matters: free-form comments carry operator context that must be
-// preserved when patching an existing Nautobot device.
-// Inputs: a mapper with empty opts and a device carrying only Comments.
-// Outputs: a patch request whose *Comments matches the input.
-// Data choice: omitting a slug/defaults keeps the test on the comment-copy
-// branch with no FK resolution needed.
 func TestMapToPatchRequestComments(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -159,16 +132,6 @@ func TestMapToPatchRequestComments(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestNoSlugSkipsDeviceType verifies that an empty Slug makes
-// MapToPatchRequest leave DeviceType nil instead of resolving one.
-//
-// Why it matters: a PATCH should only touch the device type when the caller
-// supplies one; otherwise the existing Nautobot device type must be left
-// untouched.
-// Inputs: a device with Name set but Slug "". Outputs: a patch request whose
-// DeviceType pointer is nil.
-// Data choice: an empty slug directly exercises the skip branch without needing
-// a populated device-type cache.
 func TestMapToPatchRequestNoSlugSkipsDeviceType(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -189,14 +152,6 @@ func TestMapToPatchRequestNoSlugSkipsDeviceType(t *testing.T) {
 
 // ---------- MapToPatchRequest with serial, asset tag, comments, custom fields ----------
 
-// TestMapToPatchRequestSerialAssetComments verifies MapToPatchRequest carries
-// Serial, AssetTag, Comments, and custom fields into the patch body.
-//
-// Why it matters: an in-place update of an existing Nautobot device must
-// propagate edits to these tracking fields, not just structural ones.
-// Inputs: a resolvable device with serial/asset/comments and a custom_key
-// custom field. Outputs: a patch request mirroring all four values.
-// Data choice: distinct "PATCH" sentinel strings make a dropped field obvious.
 func TestMapToPatchRequestSerialAssetComments(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -253,13 +208,6 @@ func TestMapToPatchRequestSerialAssetComments(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequestNilDevice verifies MapToPatchRequest returns an error when
-// handed a nil device.
-//
-// Why it matters: a nil device must be rejected defensively so the exporter
-// never dereferences it while building an update.
-// Inputs: nil device plus a random target UUID. Outputs: a non-nil error.
-// Data choice: nil is the degenerate input that guards the mapper's entry check.
 func TestMapToPatchRequestNilDevice(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})

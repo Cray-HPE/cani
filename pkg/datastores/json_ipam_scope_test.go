@@ -33,19 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestJSONStoreRoundTripsNamespaceScope verifies Save then Load preserves a
-// prefix's namespace and VRF memberships and an address's intended namespace,
-// and that the reloaded inventory validates without conflicts.
-//
-// Why it matters: these fields are what makes two namespaces distinct on
-// disk; a wrong tag or an omitempty slip would silently fold a tenant back
-// into Global on the next load.
-// Inputs: a tenant-a VRF, a tenant-a 10.0.0.0/24 that belongs to it, and
-// 10.0.0.5/24 added with tenant-a intent. Outputs: the same namespace,
-// membership, and parent after Load, no relationship errors and no
-// unresolved conflicts.
-// Data choice: a non-Global namespace is the value a defaulting bug would
-// erase; the address is added without a parent so its scope must be derived.
 func TestJSONStoreRoundTripsNamespaceScope(t *testing.T) {
 	// Arrange.
 	path := filepath.Join(t.TempDir(), "inventory.json")

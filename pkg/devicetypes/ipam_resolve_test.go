@@ -55,17 +55,6 @@ func prefixResolverFixture() (inv *Inventory, global, tenant, slashed uuid.UUID)
 	return inv, global, tenant, slashed
 }
 
-// TestResolvePrefixReferenceFindsTheRecord verifies a prefix resolves by
-// UUID, by CIDR in the given namespace, and by a namespace-qualified CIDR,
-// including a namespace that itself contains a slash.
-//
-// Why it matters: remove and update act on what this returns.
-// Inputs: the prefix resolver fixture and the references below.
-// Outputs: each reference resolves to its record.
-// Data choice: 10.1.9.9/16 is another spelling of 10.1.0.0/16, the same CIDR
-// in three namespaces leaves the namespace to choose, and org/tenant-b shows
-// the key is the shortest suffix that parses, not whatever follows the first
-// slash.
 func TestResolvePrefixReferenceFindsTheRecord(t *testing.T) {
 	// Arrange.
 	inv, global, tenant, slashed := prefixResolverFixture()
@@ -92,15 +81,6 @@ func TestResolvePrefixReferenceFindsTheRecord(t *testing.T) {
 	}
 }
 
-// TestResolvePrefixReferenceExplainsAFailure verifies a duplicated CIDR is
-// refused with both UUIDs, and a missing CIDR or UUID is reported.
-//
-// Why it matters: resolving a duplicate to either record would change the
-// wrong one, and the error is how the operator learns which UUIDs to use.
-// Inputs: the prefix resolver fixture and the references below.
-// Outputs: each reference fails with the message noted.
-// Data choice: the duplicate pair has fixed UUIDs, so the listed order is
-// known.
 func TestResolvePrefixReferenceExplainsAFailure(t *testing.T) {
 	// Arrange.
 	inv, _, _, _ := prefixResolverFixture()
@@ -121,19 +101,6 @@ func TestResolvePrefixReferenceExplainsAFailure(t *testing.T) {
 	}
 }
 
-// TestResolveIPAddressReference verifies an address resolves by UUID, and by
-// host with or without a mask, qualified by namespace or not, and that an
-// unknown host is an error.
-//
-// Why it matters: operators write addresses as they added them, mask
-// included, while the mask is not part of an address's identity.
-// Inputs: Global 10.0.0.5 under a Global /24 and tenant-a 10.0.0.5 under a
-// tenant-a /24.
-// Outputs: 10.0.0.5 and 10.0.0.5/32 resolve to the Global address,
-// tenant-a/10.0.0.5/24 and the tenant address's UUID to the tenant one, and
-// 10.0.0.6 is not found.
-// Data choice: the same host in two namespaces leaves only the namespace, or
-// the UUID, to tell them apart.
 func TestResolveIPAddressReference(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -161,25 +128,6 @@ func TestResolveIPAddressReference(t *testing.T) {
 	}
 }
 
-// TestQualifyReferenceIsReadBackByTheSplits verifies a reference written
-// for a prefix, an address or a VRF is bare inside the namespace it is
-// written from and qualified outside it, and that the split of its kind
-// reads back the namespace and the value it was written with.
-//
-// Why it matters: a sheet and a change report name an object with this
-// function and find it again with the splits. A reference that read back
-// into another namespace would point a row at the wrong object without an
-// error, since the same CIDR and host exist in both.
-// Inputs: a CIDR, an address with and without its mask and a VRF name, each
-// written from the default namespace and from tenant-a, to an object in the
-// default namespace, in tenant-a and in a namespace whose name has a slash.
-// Outputs: the bare value when the two namespaces are one, with an unset
-// namespace read as the default; "namespace/value" otherwise; and the same
-// namespace and value from the split.
-// Data choice: a CIDR and a masked address have a slash of their own, and
-// "site/a" has one in the namespace, which are the cases a split at the
-// first or the last slash gets wrong. The default namespace written from
-// tenant-a is the one reference that must be qualified with "Global".
 func TestQualifyReferenceIsReadBackByTheSplits(t *testing.T) {
 	// Arrange.
 	splits := map[string]func(namespace, ref string) (string, string){
@@ -205,17 +153,6 @@ func TestQualifyReferenceIsReadBackByTheSplits(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixWithAddressesRemovesWhatARootHolds verifies the cascade
-// removes the addresses a root prefix holds, where RemovePrefix refuses with
-// a recognisable error.
-//
-// Why it matters: the remove command offers the cascade when it sees that
-// error, and the removed addresses must not leave dangling references.
-// Inputs: a root 10.0.0.0/24 holding two addresses, one a device's primary
-// IP.
-// Outputs: RemovePrefix fails with ErrPrefixHoldsAddresses; the cascade
-// reports 2 and leaves no prefix, no address and no primary IP.
-// Data choice: the primary IP shows the addresses go through RemoveIPAddress.
 func TestRemovePrefixWithAddressesRemovesWhatARootHolds(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -242,14 +179,6 @@ func TestRemovePrefixWithAddressesRemovesWhatARootHolds(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixWithAddressesKeepsWhatAParentCanTake verifies the cascade
-// moves a mid-tree prefix's addresses up instead of removing them.
-//
-// Why it matters: the cascade overrides the root refusal only; addresses a
-// parent can hold are kept, as RemovePrefix keeps them.
-// Inputs: 10.0.0.0/16 holding 10.0.0.0/24, which holds 10.0.0.5.
-// Outputs: 0 removed, and the address now under the /16.
-// Data choice: the counterpart of the root case above.
 func TestRemovePrefixWithAddressesKeepsWhatAParentCanTake(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -270,16 +199,6 @@ func TestRemovePrefixWithAddressesKeepsWhatAParentCanTake(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixWithAddressesCascadesUnderAMissingParent verifies a prefix
-// whose parent record is gone is cascaded like a root, not re-parented onto
-// the dangling UUID.
-//
-// Why it matters: the cascade is offered when RemovePrefix refuses, and that
-// refusal treats a missing parent as none; both must agree.
-// Inputs: 10.0.0.0/24 whose Parent is a UUID not in the inventory, holding
-// one address.
-// Outputs: 1 removed; no prefix and no address remain.
-// Data choice: a single address makes the count exact.
 func TestRemovePrefixWithAddressesCascadesUnderAMissingParent(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

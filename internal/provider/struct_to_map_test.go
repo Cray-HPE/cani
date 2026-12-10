@@ -42,16 +42,6 @@ type smSample struct {
 	unexported string   // unexported (skipped)
 }
 
-// TestStructToMapAllNonStruct verifies StructToMapAll returns an empty map for
-// inputs that are not structs (after optional pointer dereferencing).
-//
-// Why it matters: the converter is fed arbitrary provider values during YAML
-// serialization, so a non-struct must yield an empty map rather than panic on a
-// reflect call that assumes struct fields.
-// Inputs: an int value and a nil *smInner pointer. Outputs: an empty map for
-// each. Data choice: a bare scalar and a nil typed pointer cover both the
-// "kind is not struct" return and the pointer path that dereferences to an
-// invalid value.
 func TestStructToMapAllNonStruct(t *testing.T) {
 	if got := StructToMapAll(42); len(got) != 0 {
 		t.Errorf("StructToMapAll(int) = %v, want empty map", got)
@@ -62,22 +52,6 @@ func TestStructToMapAllNonStruct(t *testing.T) {
 	}
 }
 
-// TestStructToMapAll verifies StructToMapAll converts every exported field of a
-// struct (reached via a pointer), honoring yaml tag names, recursing into nested
-// and pointed-to structs, unwrapping scalar pointers, and skipping nil pointers
-// and unexported fields.
-//
-// Why it matters: this function serializes provider option structs into the
-// config map, so each reflection branch — tag parsing, struct recursion, pointer
-// handling, and field-visibility filtering — must behave exactly, or config
-// output would lose or mislabel fields.
-// Inputs: a pointer to a struct populated with a comma-option tag, a "-" tag, an
-// untagged field, a nested struct, a non-nil struct pointer, a non-nil scalar
-// pointer, a nil pointer, and an unexported field. Outputs: a map keyed by the
-// resolved tag/field names with nested structs rendered as sub-maps, the scalar
-// pointer unwrapped, and the nil-pointer and unexported keys absent. Data
-// choice: one struct carrying every field shape exercises all switch arms and
-// both tag-fallback paths in a single deterministic pass.
 func TestStructToMapAll(t *testing.T) {
 	scalar := 7
 	s := smSample{

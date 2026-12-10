@@ -27,17 +27,6 @@ package devicetypes
 
 import "testing"
 
-// TestLocationTypeDefinitionValidate verifies Validate accepts a definition
-// with both Name and Slug and rejects one missing either field.
-//
-// Why it matters: LocationTypeDefinition maps 1:1 to a Nautobot LocationType,
-// so a definition with no name or slug cannot be created upstream and must be
-// caught at load time.
-// Inputs: a complete definition, then ones missing Name and missing Slug.
-// Outputs: nil error for the complete case; a non-nil error for each missing
-// field.
-// Data choice: toggling exactly one required field per case proves each guard
-// is checked independently rather than as a single combined condition.
 func TestLocationTypeDefinitionValidate(t *testing.T) {
 	cases := []struct {
 		name    string

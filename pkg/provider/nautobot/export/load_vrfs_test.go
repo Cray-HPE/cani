@@ -38,16 +38,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLoadVRFs_CreatesWhenMissing verifies a VRF absent from Nautobot is created
-// and cached by name.
-//
-// Why it matters: interface VRF assignment resolves VRFs by name from the cache;
-// a VRF that fails to create (or cache) would silently drop the isolation an
-// interface depends on (e.g. keepalive, LEGACY).
-// Inputs: an inventory with one VRF "LEGACY" and a server whose VRF list is empty
-// and whose create returns 201. Outputs: VRFsCreated=1, a POST issued, and the
-// VRF cached under its name with the new ID.
-// Data choice: "LEGACY" with an RD mirrors the real legacy CSM routing VRF.
 func TestLoadVRFs_CreatesWhenMissing(t *testing.T) {
 	vrfNID := uuid.New()
 	posted := false
@@ -93,14 +83,6 @@ func TestLoadVRFs_CreatesWhenMissing(t *testing.T) {
 	}
 }
 
-// TestLoadVRFs_SkipsExisting verifies an already-present VRF is reused, not
-// recreated.
-//
-// Why it matters: re-running an export must be idempotent; recreating a VRF would
-// either duplicate it or error, breaking repeat syncs.
-// Inputs: a server whose VRF list returns one match and which fails the test on
-// any POST. Outputs: VRFsSkipped=1 and the existing VRF cached by name.
-// Data choice: erroring on POST makes the no-recreate guarantee explicit.
 func TestLoadVRFs_SkipsExisting(t *testing.T) {
 	vrfNID := uuid.New()
 	handler := func(w http.ResponseWriter, r *http.Request) {
@@ -139,15 +121,6 @@ func TestLoadVRFs_SkipsExisting(t *testing.T) {
 	}
 }
 
-// TestBuildInterfaceEnrichment_AssignsVRF verifies a cached VRF is attached to
-// the interface enrichment PATCH.
-//
-// Why it matters: placing an interface in a VRF (e.g. the LEGACY upstream or the
-// keepalive link) is how per-tenant routing isolation reaches Nautobot; dropping
-// it would merge the interface into the default routing table.
-// Inputs: an interface spec naming VRF "LEGACY" with that VRF pre-cached.
-// Outputs: changed=true and a payload containing the VRF UUID.
-// Data choice: a pre-cached VRF isolates the enrichment wiring from VRF creation.
 func TestBuildInterfaceEnrichment_AssignsVRF(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -175,17 +148,6 @@ func TestBuildInterfaceEnrichment_AssignsVRF(t *testing.T) {
 	}
 }
 
-// TestEnsureVRFDeviceAssignment_CreatesWhenMissing verifies a VRF not yet
-// assigned to a device is linked via a vrf-device-assignment create.
-//
-// Why it matters: Nautobot rejects an interface VRF assignment ("VRF must be
-// assigned to same Device") unless the VRF↔device link exists first; creating it
-// on demand is what lets interface VRF enrichment succeed.
-// Inputs: a cached VRF "LEGACY", a device UUID, and a server whose assignment
-// list is empty and whose create returns 201. Outputs: no error and exactly one
-// assignment POST.
-// Data choice: an empty list drives the create branch; a POST flag proves the
-// link is created.
 func TestEnsureVRFDeviceAssignment_CreatesWhenMissing(t *testing.T) {
 	posted := false
 	handler := func(w http.ResponseWriter, r *http.Request) {
@@ -216,14 +178,6 @@ func TestEnsureVRFDeviceAssignment_CreatesWhenMissing(t *testing.T) {
 	}
 }
 
-// TestEnsureVRFDeviceAssignment_SkipsWhenPresent verifies an existing VRF↔device
-// link is reused rather than duplicated.
-//
-// Why it matters: re-running an export must be idempotent; re-posting an existing
-// assignment would error or duplicate the link.
-// Inputs: a cached VRF and a server whose assignment list returns one match and
-// which fails the test on any POST. Outputs: no error and no POST.
-// Data choice: erroring on POST makes the no-duplicate guarantee explicit.
 func TestEnsureVRFDeviceAssignment_SkipsWhenPresent(t *testing.T) {
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -247,18 +201,6 @@ func TestEnsureVRFDeviceAssignment_SkipsWhenPresent(t *testing.T) {
 	}
 }
 
-// TestVRFRequest_LeavesOffAStatusVRFsMayNotUse verifies that a VRF whose
-// status does not list VRFs is built without the status, and that a warning
-// names both, when create_statuses is off.
-//
-// Why it matters: a status reference Nautobot refuses takes the VRF with it,
-// and a status dropped in silence leaves a VRF that differs from the
-// inventory with nothing to say why.
-// Inputs: a VRF with the status Reserved, which the fake Nautobot lists for
-// dcim.rack alone, with create_statuses off.
-// Outputs: a request with no status, and a warning naming the VRF, the
-// status and ipam.vrf.
-// Data choice: the status exists, so only its content types keep it off.
 func TestVRFRequest_LeavesOffAStatusVRFsMayNotUse(t *testing.T) {
 	// Arrange.
 	e, _, cleanup := statusExporter(t, "Reserved", contentTypeRack)

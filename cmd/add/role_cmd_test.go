@@ -42,19 +42,6 @@ const (
 	roleTestCableSlug  = "hpe-aruba-100g-qsfp28-1m-dac"
 )
 
-// TestAddStampsRoleOnDeviceRackAndModule verifies --role sets the role field
-// of a device, a rack and a module, and that a later add without the flag
-// leaves the role empty.
-//
-// Why it matters: `add` had no way to set a role, so operators wrote it into
-// provider metadata, where one exporter read it back for devices only and
-// nothing else in cani could see it.
-// Inputs: `add device --role LeafSwitch`, `add rack --role StorageRack`, a
-// spare `add module --role Spare`, then `add rack` with no role.
-// Outputs: each item carries its role in the role field; the second rack
-// carries none.
-// Data choice: three nouns with three different roles show the flag is read
-// per command, and the roleless rack shows an unset flag stamps nothing.
 func TestAddStampsRoleOnDeviceRackAndModule(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -107,19 +94,6 @@ func TestAddStampsRoleOnDeviceRackAndModule(t *testing.T) {
 	}
 }
 
-// TestAddBySlugStampsRoleAndRefusesItForACable verifies the bare
-// `add <slug>` form stamps --role on what it resolves to, and refuses the
-// flag for a cable instead of dropping it.
-//
-// Why it matters: the bare form picks the noun from the slug, so a flag that
-// one noun cannot store must fail loudly; a role typed for a cable would
-// otherwise vanish without a word.
-// Inputs: `add <device slug> --name leaf-02 --role LeafSwitch`, then
-// `add <cable slug> --role LeafSwitch`.
-// Outputs: a device with the role; an error naming --role for the cable, no
-// cable and no second save.
-// Data choice: the same role on both commands makes the noun the only
-// difference between the accepted and the refused add.
 func TestAddBySlugStampsRoleAndRefusesItForACable(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -146,20 +120,6 @@ func TestAddBySlugStampsRoleAndRefusesItForACable(t *testing.T) {
 	}
 }
 
-// TestAddRefusesARoleTheCatalogRulesOut verifies `add --role` refuses a role
-// the metadata catalog does not register for that kind of object, and
-// accepts a role where nothing registers any.
-//
-// Why it matters: --role stored whatever was typed, so a misspelt role was
-// kept and the Nautobot export created it there. The catalog is optional,
-// so an inventory without role entries must go on accepting any role.
-// Inputs: a catalog that registers ComputeNode for devices; `add device
-// --role ComptueNode`, `add device --role ComputeNode`, and `add rack --role
-// Storge`.
-// Outputs: the first is refused with the registered role as a suggestion
-// and saves nothing; the other two are added with their roles.
-// Data choice: racks have no registered role, so the misspelt rack role
-// shows the check asks only where there is a catalog to ask.
 func TestAddRefusesARoleTheCatalogRulesOut(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")

@@ -143,19 +143,6 @@ func stressWriteConfigFile(path string, root *yaml.Node, writers, iterations int
 	return nil
 }
 
-// TestWriteConfigFileAtomicUnderConcurrency verifies writeConfigFile replaces the
-// config atomically so a concurrent reader never observes a half-written file.
-//
-// Why it matters: setupDomain Loads then Saves the config on every cani
-// invocation, so a shell pipeline like `cani export | ... | cani import` runs two
-// processes that read and rewrite the same cani.yml at once. A non-atomic
-// (O_TRUNC + stream) write let a reader see a truncated file, surfacing as
-// "yaml: line N: could not find expected ':'" and a flaky CI failure.
-// Inputs: four writer goroutines rewriting a 50-key document while the main
-// goroutine continuously reads and parses it. Outputs: every read yields a
-// complete, 50-key document and no temp files are left behind.
-// Data choice: 50 keys makes any partial write large enough to reliably parse
-// as incomplete, so this test fails against the old streaming implementation.
 func TestWriteConfigFileAtomicUnderConcurrency(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "cani.yml")

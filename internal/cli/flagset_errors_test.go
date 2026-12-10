@@ -32,17 +32,6 @@ import (
 	"testing"
 )
 
-// TestSetErrorNamesTheFlag verifies that a value a flag refuses is reported
-// together with the flag it was given to, on both parse paths.
-//
-// Why it matters: a Value only sees its input, so without this wrapping an
-// int flag fed "abc" surfaced as a bare "strconv.Atoi: parsing ..." line and
-// the user had to guess which of a dozen flags was meant.
-// Inputs: an int flag "position" parsed as "--position abc", "--position=abc"
-// and "-p abc", plus a direct FlagSet.Set call.
-// Outputs: every error names the value and "--position" and still wraps the
-// strconv error so callers can inspect the cause.
-// Data choice: "abc" is the shortest input strconv rejects.
 func TestSetErrorNamesTheFlag(t *testing.T) {
 	cases := []struct {
 		name string
@@ -89,14 +78,6 @@ func assertNamedValueError(t *testing.T, err error, value, flag string) {
 	}
 }
 
-// TestSetErrorLeavesFlagUnchanged verifies a rejected value does not mark the
-// flag as set.
-//
-// Why it matters: callers use Changed to decide whether to apply a partial
-// update; a refused value must not look like a user-supplied one.
-// Inputs: an int flag fed "abc" through FlagSet.Set.
-// Outputs: Set returns an error and Changed reports false.
-// Data choice: a single flag isolates the Changed bookkeeping from parsing.
 func TestSetErrorLeavesFlagUnchanged(t *testing.T) {
 	// Arrange.
 	fs := &FlagSet{}

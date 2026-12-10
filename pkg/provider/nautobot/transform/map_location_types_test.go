@@ -36,17 +36,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLocationTypeKeyResolvesRegistryNamesAndSlugs verifies LocationTypeKey
-// maps a Nautobot location type name back to the registered cani key by
-// display name or slug, case-insensitively, and slugifies unknown names.
-//
-// Why it matters: export writes the definition's display name ("Data Center")
-// for the key ("dc"); import must reverse it or a re-export cannot resolve the
-// type and the datastore holds an API URL instead of a key.
-// Inputs: "Data Center", "DC", "section", "Campus Building". Outputs: "dc",
-// "dc", "section", "campus-building".
-// Data choice: the bundled dc/section definitions cover both match branches;
-// the unknown two-word name covers the slug fallback.
 func TestLocationTypeKeyResolvesRegistryNamesAndSlugs(t *testing.T) {
 	cases := map[string]string{
 		"Data Center":     "dc",
@@ -61,14 +50,6 @@ func TestLocationTypeKeyResolvesRegistryNamesAndSlugs(t *testing.T) {
 	}
 }
 
-// TestBuildLocationTypeKeyMapKeysByNautobotID verifies BuildLocationTypeKeyMap
-// keys resolved cani keys by the Nautobot UUID and ignores entries without one.
-//
-// Why it matters: MapLocations resolves each location's LocationType reference
-// through this map; a wrong key or a nil-ID crash would break every import.
-// Inputs: two location types with IDs ("Data Center", "Level") and one with a
-// nil ID. Outputs: a two-entry map with "dc" and "level".
-// Data choice: the nil-ID entry models a malformed API object.
 func TestBuildLocationTypeKeyMapKeysByNautobotID(t *testing.T) {
 	dcID := openapi_types.UUID(uuid.New())
 	levelID := openapi_types.UUID(uuid.New())
@@ -85,23 +66,6 @@ func TestBuildLocationTypeKeyMapKeysByNautobotID(t *testing.T) {
 	}
 }
 
-// TestRecordLocationContents_TakesWhatTheNautobotTypeHolds verifies an
-// imported location records the content types of its Nautobot location
-// type, unless the type holds the hardware cani's definition of it holds.
-//
-// Why it matters: the inventory refuses hardware at a location that does
-// not hold it. Nautobot decides that per location type, and its types need
-// not agree with cani's library: without the type's own list an import
-// would refuse a spare that Nautobot stores at a data center. A type that
-// agrees with the library records nothing, so that a list the inventory
-// keeps for one of its locations is not overwritten by every import.
-// Inputs: a "Data Center" type that also holds modules, a "Level" type that
-// holds what the library's level holds plus VLANs, and a "Region" type the
-// library does not define that holds VLANs only; one location of each.
-// Outputs: the data center and the region record their type's list,
-// sorted; the level records nothing.
-// Data choice: the level lists an IPAM type besides its hardware, which
-// must not count as a difference from the library.
 func TestRecordLocationContents_TakesWhatTheNautobotTypeHolds(t *testing.T) {
 	// Arrange.
 	types := map[string][]string{

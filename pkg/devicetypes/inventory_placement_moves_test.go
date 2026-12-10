@@ -58,20 +58,6 @@ func placementOf(mod *CaniModuleType) string {
 	return parent + " " + mod.ModuleBayName + " " + location + " " + mod.Interfaces[0].Name
 }
 
-// TestPlaceModuleMovesPlacementAsOneUnit verifies PlaceModule installs a spare
-// into a declared bay, moves an installed module between bays, and stores an
-// installed module at a location, each time replacing the whole placement and
-// resolving the port names the new bay gives the module.
-//
-// Why it matters: a module that keeps its old location when installed, or its
-// old bay when stored, fails placement validation and is refused by export;
-// the port names must follow the bay as they do for `add module`.
-// Inputs: a templated module stored at the site, placed into "SLOT2", then
-// into "slot1", then back at the site.
-// Outputs: installed in "slot2" (declared spelling) with port "p2" and no
-// location; then "slot1" with "p1"; then a spare with no bay and port "p1".
-// Data choice: the upper-case bay proves the parent's spelling is stored, and
-// the positioned bays make the port name a witness of the move.
 func TestPlaceModuleMovesPlacementAsOneUnit(t *testing.T) {
 	inv, chassis, site := positionedChassis()
 	mod := templatedModule("nic")
@@ -100,20 +86,6 @@ func TestPlaceModuleMovesPlacementAsOneUnit(t *testing.T) {
 	}
 }
 
-// TestPlaceModuleRefusesAndRestores verifies every placement PlaceModule
-// rejects leaves the module exactly where it was, including the port names
-// an attempted bay would have given it.
-//
-// Why it matters: a half-applied move would leave the datastore both
-// installed and stored, or with ports named for a bay the module is not in.
-// Inputs: a spare at the site, placed into: an undeclared bay, an occupied
-// bay, both a device and a location, neither, an unknown device, no bay on a
-// parent that declares bays, an unknown location, and a location whose types
-// exclude modules; plus an unknown module ID.
-// Outputs: an error naming each rule, and the spare unchanged after each.
-// Data choice: the occupied bay is the one case refused only after the
-// placement is applied, so it proves the snapshot restore rather than the
-// up-front checks.
 func TestPlaceModuleRefusesAndRestores(t *testing.T) {
 	inv, chassis, site := positionedChassis()
 	racksOnly := uuid.New()
@@ -160,19 +132,6 @@ func TestPlaceModuleRefusesAndRestores(t *testing.T) {
 	}
 }
 
-// TestSwapModulesExchangesPlacements verifies SwapModules installs the spare
-// in the outgoing module's bay and stores the outgoing module at the parent's
-// location by default or at a named location, with port names following.
-//
-// Why it matters: this is the model behind `swap module`, the one-step
-// replacement of a failed part by a spare the reviewer asked for.
-// Inputs: a templated module in slot1 and a templated spare at the site;
-// swapped with no location, then swapped back into a second location.
-// Outputs: the spare in slot1 with port "p1" and no location, the outgoing
-// module at the site with no bay and port "p1"; after the second swap the
-// roles reverse and the stored module sits at the named location.
-// Data choice: the second swap reuses the pair in reverse, proving a stored
-// module is a valid spare for the next swap.
 func TestSwapModulesExchangesPlacements(t *testing.T) {
 	inv, chassis, site := positionedChassis()
 	stock := uuid.New()
@@ -208,21 +167,6 @@ func TestSwapModulesExchangesPlacements(t *testing.T) {
 	}
 }
 
-// TestSwapModulesRefusesInvalidPairs verifies the pair and target checks, and
-// that a swap the rebuilt inventory refuses restores both modules.
-//
-// Why it matters: a swap must never install a spare into a bay named after the
-// module it replaces, mix hardware types silently, or leave one module moved
-// when the other is refused.
-// Inputs: against the fixture, swaps of: the same module twice, a spare as the
-// installed side, an installed module as the spare side, a GPU spare for a NIC,
-// an outgoing module with no named bay, a parent with no location and no
-// --location, a location that excludes modules; and a swap into a bay a
-// third module also claims.
-// Outputs: an error naming each rule; for the contested bay, both modules
-// unchanged afterwards.
-// Data choice: the contested bay is the one refusal that happens after the
-// placements are applied, so it exercises the two-module restore.
 func TestSwapModulesRefusesInvalidPairs(t *testing.T) {
 	inv, chassis, site := positionedChassis()
 	racksOnly := uuid.New()
@@ -314,21 +258,6 @@ func cabledSwapFixture(t *testing.T) (inv *Inventory, installed, spare *CaniModu
 	return inv, installed, spare, byModule, byDevice
 }
 
-// TestSwapModulesKeepsCablesOnTheBay verifies SwapModules re-terminates the
-// cables on the outgoing module's ports at the spare's same-named ports, for
-// an end that names the module and for one that names the parent device,
-// and that the rebuilt inventory accepts the result.
-//
-// Why it matters: a cable addressed through the parent device kept the old
-// module's interface after the swap, so relationship validation refused the
-// swap and rolled it back; a cable that stays in the bay models the card
-// replacement the command performs and keeps the stored module exportable.
-// Inputs: the cabled fixture, swapped once.
-// Outputs: both A ends resolve to the spare's "p1"; the module-owned end is
-// owned by the spare, the device-addressed end still names the chassis and
-// "p1"; the outgoing module has no cables; no relationship errors.
-// Data choice: one cable of each owner form on the same port proves both
-// forms move the same way.
 func TestSwapModulesKeepsCablesOnTheBay(t *testing.T) {
 	inv, installed, spare, byModule, byDevice := cabledSwapFixture(t)
 	chassis := installed.ParentDevice
@@ -354,20 +283,6 @@ func TestSwapModulesKeepsCablesOnTheBay(t *testing.T) {
 	}
 }
 
-// TestSwapModulesRestoresCablesWhenRefused verifies a swap refused after the
-// placements are applied, and one refused because the spare lacks a cabled
-// port, leave every cable end exactly as it was.
-//
-// Why it matters: a rolled-back swap that left a cable pointing at the
-// spare's interface would fail validation on the next load.
-// Inputs: the cabled fixture with a rival module claiming slot1 (refused by
-// the rebuilt inventory), then with the rival removed and the spare's only
-// port renamed so no port matches the cabled "p1".
-// Outputs: an "already occupied" error, then a "has no port" error; after
-// each, both cables still name the outgoing module's "p1" interface and the
-// outgoing module is still installed.
-// Data choice: the two refusals happen on either side of the cable edit, so
-// both the pre-edit and the post-edit rollback paths are exercised.
 func TestSwapModulesRestoresCablesWhenRefused(t *testing.T) {
 	inv, installed, spare, byModule, byDevice := cabledSwapFixture(t)
 	chassis, port := installed.ParentDevice, installed.Interfaces[0].ID

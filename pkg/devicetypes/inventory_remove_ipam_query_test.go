@@ -35,18 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestCanRemovePrefixReportsWhatRemovePrefixWouldRefuse verifies the check
-// gives the same answer as the removal without performing it.
-//
-// Why it matters: a caller that names a removal as a remedy, such as an import
-// conflict message, must know whether the plain removal will be refused so it
-// can name the cascade instead; the check must not itself change anything.
-// Inputs: a root 10.0.0.0/16 holding 10.0.0.5, a child 10.0.1.0/24 holding
-// nothing, and a random UUID.
-// Outputs: ErrPrefixHoldsAddresses for the root, nil for the child, a not-found
-// error for the UUID; both prefixes and the address are still present.
-// Data choice: the child shows the refusal is about parentless addresses, not
-// about holding addresses at all.
 func TestCanRemovePrefixReportsWhatRemovePrefixWouldRefuse(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -75,18 +63,6 @@ func TestCanRemovePrefixReportsWhatRemovePrefixWouldRefuse(t *testing.T) {
 	}
 }
 
-// TestInterfacesNamingVRFListsBareAndQualifiedReferences verifies the query
-// finds the interfaces whose VRF setting names a VRF, written bare or as
-// namespace/name, and ignores other names.
-//
-// Why it matters: RemoveVRF leaves interface VRF names in place, so what still
-// refers to a removed VRF is only known through this query; export later
-// resolves or skips those names silently.
-// Inputs: VRF blue in tenant-a; indexed interfaces naming "blue",
-// "tenant-a/blue", "green" and nothing.
-// Outputs: the two blue interfaces in ID order; the others absent.
-// Data choice: the qualified spelling is the one export's reference grammar
-// accepts, so both spellings must count.
 func TestInterfacesNamingVRFListsBareAndQualifiedReferences(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

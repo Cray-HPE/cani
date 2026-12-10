@@ -107,19 +107,6 @@ func newAssignmentFixture(t *testing.T, assignStatus int) (*Exporter, *assignmen
 	return e, f, cleanup
 }
 
-// TestLoadIPAddresses_ReExportCreatesOnlyTheMissingAssignment verifies that
-// an address Nautobot already holds is read for its assignments first: the
-// one already present is skipped, the missing one is created.
-//
-// Why it matters: the assignment table is not change-logged, so a duplicate
-// POST on every re-export would never show in the round-trip ledger; reading
-// first is what makes a repeated export duplicate nothing.
-// Inputs: an existing address assigned remotely to eth0 and locally to eth0
-// and eth1.
-// Outputs: one assignment POST, IPAssignmentsSkipped == 1,
-// IPAssignmentsCreated == 1, no errors.
-// Data choice: one present and one missing port on the same address make
-// "skip all" and "create all" both fail the assertions.
 func TestLoadIPAddresses_ReExportCreatesOnlyTheMissingAssignment(t *testing.T) {
 	e, f, cleanup := newAssignmentFixture(t, http.StatusCreated)
 	defer cleanup()
@@ -140,17 +127,6 @@ func TestLoadIPAddresses_ReExportCreatesOnlyTheMissingAssignment(t *testing.T) {
 	}
 }
 
-// TestLoadIPAddresses_DryRunReportsOnlyTheMissingAssignment verifies that a
-// dry run against an existing address consults the same list and plans
-// only the assignment Nautobot lacks, without a POST.
-//
-// Why it matters: the preview must say what the real run would do; an
-// existing assignment is not "would assign", and nothing may be written.
-// Inputs: the fixture with DryRun set.
-// Outputs: zero POSTs, IPAssignmentsSkipped == 1, IPAssignmentsCreated == 1
-// (the planned one).
-// Data choice: same fixture as the real run so the two counts can be
-// compared directly.
 func TestLoadIPAddresses_DryRunReportsOnlyTheMissingAssignment(t *testing.T) {
 	e, f, cleanup := newAssignmentFixture(t, http.StatusCreated)
 	defer cleanup()
@@ -169,16 +145,6 @@ func TestLoadIPAddresses_DryRunReportsOnlyTheMissingAssignment(t *testing.T) {
 	}
 }
 
-// TestLoadIPAddresses_RejectedAssignmentIsAnError verifies that a 400 from
-// the assignment POST is recorded as an error rather than read as "already
-// assigned".
-//
-// Why it matters: before the read-first check every 400 was taken for an
-// existing assignment, which hid malformed references and real refusals.
-// Inputs: the fixture with the POST answering 400.
-// Outputs: one error naming the address and port; IPAssignmentsCreated == 0.
-// Data choice: the body is Nautobot's wording for a join row without a valid
-// interface, the case the old shortcut misread.
 func TestLoadIPAddresses_RejectedAssignmentIsAnError(t *testing.T) {
 	e, f, cleanup := newAssignmentFixture(t, http.StatusBadRequest)
 	defer cleanup()

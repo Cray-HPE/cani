@@ -16,21 +16,6 @@ func mustMergeModules(t *testing.T, inv *Inventory, incoming map[uuid.UUID]*Cani
 	}
 }
 
-// TestMergeModules verifies MergeModules resolves incoming modules by UUID
-// match, then name match, then insert, while skipping nil and invalid
-// modules; an unnamed module without identity is a module like any other and
-// is inserted.
-//
-// Why it matters: module re-import must converge without duplicates and must
-// reject modules whose slug is absent from the library, since those cannot be
-// rendered downstream; a module needs no name, as in Nautobot.
-// Inputs: an inventory with a "nic-0" module, then a merge containing a
-// UUID-matched update, a name-matched "nic-0", a new "nic-1", a nil, an unnamed
-// module, and one with an unregistered slug. Outputs: the UUID and name matches
-// folded in, "nic-1" and the unnamed module inserted, and the two invalid
-// entries skipped.
-// Data choice: the unregistered-slug entry drives the Validate()-failure skip
-// branch that a simpler test would miss.
 func TestMergeModules(t *testing.T) {
 	inv := NewInventory()
 	devID := uuid.New()
@@ -66,21 +51,6 @@ func TestMergeModules(t *testing.T) {
 	}
 }
 
-// TestMergeModulesMatchesByIdentity verifies MergeModules folds an incoming
-// module into the existing one that shares its identity, Nautobot's rule:
-// the same serial on the same hardware type, or the same asset tag; and that
-// neither a shared serial on another type nor two blank names is a match.
-//
-// Why it matters: spares are authored without names, so a re-import or a
-// second authoring of the same card must converge on identity, and two
-// unnamed cards must never be folded into one because their names agree.
-// Inputs: an unnamed spare of type "nic" with serial SN-1 and asset tag AT-1;
-// merges of: same type and serial, same asset tag without a serial, same
-// serial on another type, and two unnamed modules with no identity.
-// Outputs: the first two fold in (status updated), the last three are inserted.
-// Data choice: the asset-tag case carries no serial, proving either identity
-// value alone is enough; the other-type case proves a serial is scoped to
-// its hardware type, as Nautobot's uniqueness rule is.
 func TestMergeModulesMatchesByIdentity(t *testing.T) {
 	inv := NewInventory()
 	spare := uuid.New()
@@ -111,20 +81,6 @@ func TestMergeModulesMatchesByIdentity(t *testing.T) {
 	}
 }
 
-// TestMergeModulesMatchesSerialWhenOneTypeIsUnknown verifies a module that
-// records no hardware type folds into the existing module of its serial,
-// while a module of another recorded type with the same serial does not.
-//
-// Why it matters: Nautobot's module type reference carries no model, so an
-// imported module has no type key; requiring equal keys made the import of a
-// card authored in cani a duplicate rather than the same card, and
-// contradicted the swap rule, which compares types only when both record one.
-// Inputs: an authored spare of model "nic" with serial SN-1; merges of a
-// typeless module with serial sn-1 and of an "hba" with serial SN-1.
-// Outputs: the first folds in (status updated, one module), the second is
-// inserted (two modules).
-// Data choice: the lower-case serial proves the comparison stays
-// case-insensitive on the path that no longer compares types.
 func TestMergeModulesMatchesSerialWhenOneTypeIsUnknown(t *testing.T) {
 	inv := NewInventory()
 	spare := uuid.New()
@@ -146,21 +102,6 @@ func TestMergeModulesMatchesSerialWhenOneTypeIsUnknown(t *testing.T) {
 	}
 }
 
-// TestMergeModulesRefusesAmbiguousIdentity verifies an incoming module whose
-// serial names one existing module and whose asset tag names another is
-// refused with an error naming all three, and that nothing is merged or
-// inserted, through MergeModules and through MergeTransformResult.
-//
-// Why it matters: folding the module into either record would copy both
-// identifiers onto it and leave two records claiming one identity, with the
-// winner chosen by map iteration order; the merge must refuse what it cannot
-// decide, as the IPAM merges do.
-// Inputs: existing A (serial SN-1) and B (asset tag AT-9), both "nic"; an
-// incoming "nic" with SN-1 and AT-9, merged directly and as a transform
-// result. Outputs: an error naming A, B and the incoming label each time;
-// A and B unchanged; still two modules.
-// Data choice: each existing module carries only one identifier so that only
-// the incoming module ties them together.
 func TestMergeModulesRefusesAmbiguousIdentity(t *testing.T) {
 	inv := NewInventory()
 	a, b := uuid.New(), uuid.New()

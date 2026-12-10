@@ -45,18 +45,6 @@ func fromJSON[T any](t *testing.T, raw map[string]any) T {
 	return out
 }
 
-// TestApplyDevicePlatforms verifies each imported device takes the name of
-// the platform it records in Nautobot, and that a device without one, or on
-// a platform the fetch did not return, is left without.
-//
-// Why it matters: an import that drops the platform makes the next export
-// send none, so a round trip loses what Fabric Lifecycle requires of a
-// switch.
-// Inputs: three Nautobot devices, on Cumulus Linux, on no platform, and on a
-// platform missing from the platform list.
-// Outputs: one device set, to "Cumulus Linux", and the other two empty.
-// Data choice: the missing platform shows a reference is never named by its
-// URL.
 func TestApplyDevicePlatforms(t *testing.T) {
 	cumulusNB, unknownNB := uuid.New(), uuid.New()
 	leafNB, serverNB, strayNB := uuid.New(), uuid.New(), uuid.New()

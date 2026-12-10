@@ -432,16 +432,6 @@ func TestClassifyNode_CmConfigCompute(t *testing.T) {
 	}
 }
 
-// TestApplyDeviceDefaultsFillsAnEmptyPlatformOnly verifies a matched library
-// type's platform is copied onto an HPCM device that has none and does not
-// replace one the device has.
-//
-// Why it matters: an HPCM-imported switch takes its platform from its library
-// type, as one added by hand does, so the Nautobot export can send it.
-// Inputs: a library type with platform "AOS-CX"; a device without a platform
-// and one with "Custom OS". Outputs: "AOS-CX" and "Custom OS".
-// Data choice: "Custom OS" is not the library's platform, so keeping it proves
-// the device's value won.
 func TestApplyDeviceDefaultsFillsAnEmptyPlatformOnly(t *testing.T) {
 	lib := devicetypes.CaniDeviceType{Slug: "sw-x", Platform: "AOS-CX"}
 

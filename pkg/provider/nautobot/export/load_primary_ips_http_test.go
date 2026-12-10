@@ -87,18 +87,6 @@ func TestLoadPrimaryIPs_SkipsWhenAlreadySet(t *testing.T) {
 	}
 }
 
-// TestLoadPrimaryIPs_DryRunDoesNotPatch verifies a dry run previews a primary
-// IP the same run planned without patching the device.
-//
-// Why it matters: a dry run records no external IDs, so the primary-IP phase
-// must resolve a planned address from the IDs the IP phase returned, or the
-// preview would report the address as missing.
-// Inputs: a device with a Nautobot ID and a primary IPv4 whose address carries
-// no external ID but is in the per-run map; a server whose device has no
-// primary IP set. Outputs: one device GET (the comparison happened) and no
-// PATCH.
-// Data choice: an address known only through the map is exactly what a dry run
-// produces for an address it would create.
 func TestLoadPrimaryIPs_DryRunDoesNotPatch(t *testing.T) {
 	deviceID := uuid.New()
 	ipID := uuid.New()

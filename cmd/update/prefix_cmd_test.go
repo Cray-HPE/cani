@@ -50,16 +50,6 @@ func legacyPrefixInventory(legacy string, vrfNames ...string) (*devicetypes.Inve
 	return inventory, prefix, vrfs
 }
 
-// TestUpdatePrefixAddsAVRFAndClearsTheLegacyName verifies --vrf adds the
-// membership and clears the legacy VRF name it replaces.
-//
-// Why it matters: the legacy name is reported on every change and fails each
-// export until memberships are set, and there was no command to set them.
-// Inputs: tenant-a 10.0.0.0/24 with legacy name red and two tenant-a VRFs
-// named red; "tenant-a/10.0.0.0/24 --vrf <first red's UUID>".
-// Outputs: one save, the first red as the only membership, no legacy name.
-// Data choice: two VRFs named red are why the legacy name never migrated, so
-// only the UUID can choose.
 func TestUpdatePrefixAddsAVRFAndClearsTheLegacyName(t *testing.T) {
 	// Arrange.
 	inventory, prefix, vrfs := legacyPrefixInventory("red", "red", "red")
@@ -78,15 +68,6 @@ func TestUpdatePrefixAddsAVRFAndClearsTheLegacyName(t *testing.T) {
 	}
 }
 
-// TestUpdatePrefixRemoveVRFClearsALegacyName verifies --remove-vrf removes a
-// membership by name and clears a legacy name that matches no VRF.
-//
-// Why it matters: a stale legacy name has no VRF to resolve to, so naming it
-// is the only way to clear it.
-// Inputs: tenant-a 10.0.0.0/24 in VRF blue with legacy name stale;
-// "--remove-vrf stale --remove-vrf blue".
-// Outputs: one save, no memberships and no legacy name.
-// Data choice: stale exists nowhere, so resolving it as a VRF would fail.
 func TestUpdatePrefixRemoveVRFClearsALegacyName(t *testing.T) {
 	// Arrange.
 	inventory, prefix, vrfs := legacyPrefixInventory("stale", "blue")
@@ -105,18 +86,6 @@ func TestUpdatePrefixRemoveVRFClearsALegacyName(t *testing.T) {
 	}
 }
 
-// TestUpdatePrefixRemoveVRFDropsAMembershipWhoseVRFIsGone verifies
-// --remove-vrf <uuid> drops a membership even when no VRF has that UUID any
-// more, so the prefix can be saved again.
-//
-// Why it matters: a dangling membership fails relationship validation, which
-// refuses every save of the inventory; if the only remedy first resolved the
-// UUID to a VRF, the operator could never clear it from the CLI.
-// Inputs: tenant-a 10.0.0.0/24 whose only membership names a UUID with no
-// VRF; "--remove-vrf <that uuid>".
-// Outputs: one save and no memberships.
-// Data choice: no VRF exists at all, so a lookup of the UUID must fail and
-// only the model's remove-by-ID path can succeed.
 func TestUpdatePrefixRemoveVRFDropsAMembershipWhoseVRFIsGone(t *testing.T) {
 	// Arrange.
 	inventory, prefix, _ := legacyPrefixInventory("")
@@ -136,15 +105,6 @@ func TestUpdatePrefixRemoveVRFDropsAMembershipWhoseVRFIsGone(t *testing.T) {
 	}
 }
 
-// TestUpdatePrefixRejectsAVRFFromAnotherNamespace verifies a VRF outside the
-// prefix's namespace is refused and nothing is saved.
-//
-// Why it matters: Nautobot rejects a VRF assignment across namespaces, so the
-// membership could never be exported.
-// Inputs: tenant-a 10.0.0.0/24 and a Global VRF blue given by UUID.
-// Outputs: an error naming both namespaces and no save.
-// Data choice: a UUID bypasses the namespace-scoped name lookup, leaving the
-// model's check as the only guard.
 func TestUpdatePrefixRejectsAVRFFromAnotherNamespace(t *testing.T) {
 	// Arrange.
 	inventory, _, _ := legacyPrefixInventory("")
@@ -161,14 +121,6 @@ func TestUpdatePrefixRejectsAVRFFromAnotherNamespace(t *testing.T) {
 	}
 }
 
-// TestUpdatePrefixSetsTheDescription verifies --description alone is a change
-// that is saved.
-//
-// Why it matters: the change check must count every flag, or a description
-// update fails as "no changes specified".
-// Inputs: tenant-a 10.0.0.0/24 and --description Management.
-// Outputs: one save and the new description.
-// Data choice: no VRF flags, so the description is the only change.
 func TestUpdatePrefixSetsTheDescription(t *testing.T) {
 	// Arrange.
 	inventory, prefix, _ := legacyPrefixInventory("")
@@ -184,14 +136,6 @@ func TestUpdatePrefixSetsTheDescription(t *testing.T) {
 	}
 }
 
-// TestUpdatePrefixWithoutChangesFails verifies a call that changes nothing
-// fails rather than rewriting the datastore.
-//
-// Why it matters: the other update commands behave this way, and a silent
-// success hides a mistyped flag.
-// Inputs: tenant-a 10.0.0.0/24 and no flags.
-// Outputs: "no changes specified" and no save.
-// Data choice: the prefix resolves, so only the empty change set can fail.
 func TestUpdatePrefixWithoutChangesFails(t *testing.T) {
 	// Arrange.
 	inventory, _, _ := legacyPrefixInventory("")

@@ -31,16 +31,6 @@ import (
 	"testing"
 )
 
-// TestDeriveSlugMatchesNautobotImporter verifies deriveSlug reproduces the
-// Nautobot devicetype-library importer rule re.sub(r'\W+', '-', name.lower()).
-//
-// Why it matters: libraries such as forge-devicetype-library omit slugs and
-// rely on Nautobot to generate them, so cani must derive identical slugs or
-// the same hardware would be keyed differently in cani and Nautobot.
-// Inputs: manufacturer/model pairs. Outputs: the slug Python produces for the
-// same input. Data choice: expected values were generated with the importer's
-// Python expression and cover dashes, punctuation runs, a trailing non-word
-// character, underscores (kept by \w), and non-ASCII letters.
 func TestDeriveSlugMatchesNautobotImporter(t *testing.T) {
 	cases := []struct{ manufacturer, model, want string }{
 		{"HPE", "Aruba 10000-48Y6C Back-to-Front", "hpe-aruba-10000-48y6c-back-to-front"},
@@ -57,11 +47,6 @@ func TestDeriveSlugMatchesNautobotImporter(t *testing.T) {
 	}
 }
 
-// TestDeriveSlugRequiresManufacturerAndModel verifies deriveSlug returns ""
-// when either input is missing.
-//
-// Why it matters: a slug built from only one field would be ambiguous and
-// could collide across vendors. Inputs: one or both fields empty. Outputs: "".
 func TestDeriveSlugRequiresManufacturerAndModel(t *testing.T) {
 	for _, in := range [][2]string{{"", "M1"}, {"Acme", ""}, {"", ""}} {
 		if got := deriveSlug(in[0], in[1]); got != "" {
@@ -70,13 +55,6 @@ func TestDeriveSlugRequiresManufacturerAndModel(t *testing.T) {
 	}
 }
 
-// TestResolveSlug verifies resolveSlug prefers an explicit slug, falls back to
-// a derived one, and warns only when a partially described type is skipped.
-//
-// Why it matters: explicit slugs in the embedded library must never change,
-// and a file that cannot be loaded should be visible rather than dropped
-// silently. Inputs: explicit, derivable, partial, and empty field sets.
-// Outputs: the resolved slug and whether a warning was logged.
 func TestResolveSlug(t *testing.T) {
 	cases := []struct {
 		name, slug, manufacturer, model, want string
@@ -100,13 +78,6 @@ func TestResolveSlug(t *testing.T) {
 	}
 }
 
-// TestLoadFromDirDerivesMissingSlugs verifies a Nautobot-format library with
-// no slug fields loads its device and module types under derived slugs.
-//
-// Why it matters: this is the forge-devicetype-library layout; before slug
-// derivation every file was skipped. Inputs: a root with device-types/ and
-// module-types/ files lacking slugs. Outputs: both types registered under the
-// Nautobot-derived slug.
 func TestLoadFromDirDerivesMissingSlugs(t *testing.T) {
 	resetRegistries()
 	defer func() { _ = loadAllEmbedded() }()
@@ -128,14 +99,6 @@ func TestLoadFromDirDerivesMissingSlugs(t *testing.T) {
 	}
 }
 
-// TestLoadFromDirCacheIncludesShadowedTypes verifies a directory's cache keeps
-// types that lost registration to an earlier source.
-//
-// Why it matters: a cache built while another library supplied the same slug
-// used to omit that slug, so a later run without the other library could not
-// find it at all. Inputs: two directories defining the same derived slug,
-// loaded in order, then a fresh registry loading only the second directory
-// from its cache. Outputs: the slug resolves to the second directory's type.
 func TestLoadFromDirCacheIncludesShadowedTypes(t *testing.T) {
 	resetRegistries()
 	defer func() { _ = loadAllEmbedded() }()

@@ -55,23 +55,6 @@ func portRefs(ports []Port) []string {
 	return refs
 }
 
-// TestPorts_ListsAModulesPortsUnderItsBay verifies the ports that can be
-// named on a device are its own and then those of the cards in it, each
-// card's qualified by its bay and the cards in bay order; that a card asked
-// for by itself lists its ports unqualified; and that each port is the
-// stored interface itself.
-//
-// Why it matters: two cards in one server each have a "Port 1", and the bay
-// is the only thing that tells them apart. A caller that resolves a name
-// writes what it learns, a MAC or a new UUID, onto the port it was given,
-// which has to be the inventory's own.
-// Inputs: a server with iLO and Port 1 of its own and cards in bays PCIe 2
-// and PCIe 9; the server, the PCIe 9 card and a UUID the inventory does not
-// have. Outputs: the server's two ports, then the two of PCIe 2 before the
-// four of PCIe 9; the card's four names as they are; nothing for the
-// unknown UUID; a MAC written through a listed port is on the stored server.
-// Data choice: the cards are stored in the order 9, 2, so only sorting by
-// bay can list PCIe 2 first.
 func TestPorts_ListsAModulesPortsUnderItsBay(t *testing.T) {
 	inv, server, _, card9 := portInventory()
 
@@ -95,20 +78,6 @@ func TestPorts_ListsAModulesPortsUnderItsBay(t *testing.T) {
 	}
 }
 
-// TestFindPorts_ReadsANameAsWrittenBeforeForgivingIt verifies a name finds
-// the port written that way first: the owner's own port before a card's
-// port of the same name, a card's port named without its bay when only one
-// card has it, and a port by its bay; and that case and spacing are forgiven
-// only when nothing is written that way.
-//
-// Why it matters: names are typed by people reading labels off hardware, so
-// "ilo" has to find iLO, but forgiving must never turn a name that means
-// one port into a choice between two.
-// Inputs: the server of portInventory and one name per rule.
-// Outputs: the one port each name means, by owner and reference.
-// Data choice: the server and both cards have a "Port 1", so "Port 1" as
-// written has to mean the server's own, and "Port 3" exists on the PCIe 9
-// card alone, so it needs no bay.
 func TestFindPorts_ReadsANameAsWrittenBeforeForgivingIt(t *testing.T) {
 	inv, server, card2, card9 := portInventory()
 	tests := []struct {
@@ -134,18 +103,6 @@ func TestFindPorts_ReadsANameAsWrittenBeforeForgivingIt(t *testing.T) {
 	}
 }
 
-// TestFindPorts_ReturnsEveryPortANameCouldMean verifies a name two cards
-// both have comes back as both ports, in bay order, and that a name nothing
-// has, or an owner the inventory does not have, comes back as none.
-//
-// Why it matters: the caller tells "ambiguous" from "no such port" by how
-// many come back, and words its error from the references, so a name must
-// not be settled by picking the first card.
-// Inputs: "Port 2", which both cards have and the server does not; "1/11"
-// on the server; "iLO" on a UUID the inventory does not have.
-// Outputs: PCIe 2/Port 2 and PCIe 9/Port 2; none; none.
-// Data choice: "1/11" is what a slip makes of "1/1/1", and folding must not
-// drop the slashes that keep such names apart.
 func TestFindPorts_ReturnsEveryPortANameCouldMean(t *testing.T) {
 	inv, server, _, _ := portInventory()
 	inv.Devices[server].Interfaces = append(inv.Devices[server].Interfaces, InterfaceSpec{Name: "1/1/1"})

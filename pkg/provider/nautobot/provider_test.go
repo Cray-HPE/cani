@@ -62,14 +62,6 @@ func TestSlug(t *testing.T) {
 	}
 }
 
-// TestClearRawData verifies ClearRawData discards a stored snapshot so the
-// next Transform takes the legacy path until an import stores a new one.
-//
-// Why it matters: a stale snapshot would be re-mapped on a transform-only run.
-// Inputs: a provider holding a snapshot with one location. Outputs: raw is nil
-// after ClearRawData.
-// Data choice: one populated collection is enough to show the whole snapshot
-// goes, since it is held as a single value.
 func TestClearRawData(t *testing.T) {
 	p := New()
 	p.raw = &transform.RawData{Locations: []nautobotapi.Location{{Name: "loc"}}}
@@ -81,14 +73,6 @@ func TestClearRawData(t *testing.T) {
 	}
 }
 
-// TestSetRawData verifies SetRawData stores the import snapshot intact for
-// Transform.
-//
-// Why it matters: every collection the transform maps must arrive unchanged.
-// Inputs: a snapshot with one record in several collections. Outputs: the
-// stored snapshot equals the input.
-// Data choice: named records in distinct collections catch a copy that drops
-// or swaps a field.
 func TestSetRawData(t *testing.T) {
 	p := New()
 

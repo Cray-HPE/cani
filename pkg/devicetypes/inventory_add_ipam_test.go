@@ -40,17 +40,6 @@ func requireAdded(t *testing.T, err error) {
 	}
 }
 
-// TestAddIPAMRejectsANaturalKeyDuplicate verifies adding a prefix, address or
-// VRF whose natural key another record holds fails, naming that record.
-//
-// Why it matters: Nautobot keeps one object per key in a namespace, so the
-// second record could never be exported, and every later import would find
-// the key ambiguous.
-// Inputs: Global 10.0.0.0/24, 10.0.0.5/24 and VRF red; then the prefix
-// 10.0.0.9/24, the address 10.0.0.5/25, and red with Global spelled out.
-// Outputs: an error naming the existing record for each; nothing is added.
-// Data choice: each duplicate is spelled differently from the original, so
-// only the canonical natural key can catch it.
 func TestAddIPAMRejectsANaturalKeyDuplicate(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -85,16 +74,6 @@ func TestAddIPAMRejectsANaturalKeyDuplicate(t *testing.T) {
 	}
 }
 
-// TestAddIPAMAcceptsTheSameKeyElsewhere verifies uniqueness is scoped by
-// namespace and compares VRF names exactly.
-//
-// Why it matters: namespaces exist to hold the same network twice, and
-// Nautobot treats "red" and "Red" as different VRFs.
-// Inputs: Global 10.0.0.0/24, 10.0.0.5/24 and VRF red; then the same prefix,
-// address and VRF in tenant-a, and VRF Red in Global.
-// Outputs: every add succeeds.
-// Data choice: each record repeats a Global key except for its namespace or
-// the case of its name.
 func TestAddIPAMAcceptsTheSameKeyElsewhere(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -122,21 +101,6 @@ func TestAddIPAMAcceptsTheSameKeyElsewhere(t *testing.T) {
 	}
 }
 
-// TestAddPrefixAdoptsWhatItHoldsMostClosely verifies a new prefix becomes the
-// parent of each prefix and address in its namespace that it holds more
-// closely than their current parent, and leaves the rest alone.
-//
-// Why it matters: adding the containing prefix is the fix for an address
-// without a parent, and Nautobot re-parents the same way on create.
-// Inputs: Global 10.0.0.0/8 holding 10.1.2.0/24 (which holds 10.1.2.0/28 and
-// 10.1.2.9), 10.2.0.0/24, 10.1.0.5 and 10.2.0.1; orphans 10.1.3.7 in Global
-// and in tenant-a; a tenant-a root 10.1.5.0/24. Then 10.1.0.0/16 is added in
-// Global.
-// Outputs: the /24, 10.1.0.5 and the Global orphan move to the /16; the /28
-// and 10.1.2.9 keep the closer /24; 10.2.0.0/24 and 10.2.0.1, outside the
-// /16, keep the /8; the tenant-a records keep no parent.
-// Data choice: each record covers one rule: closer, already closer, outside,
-// orphaned, and other namespace.
 func TestAddPrefixAdoptsWhatItHoldsMostClosely(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -185,20 +149,6 @@ func TestAddPrefixAdoptsWhatItHoldsMostClosely(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultAdoptsLikeAddPrefix verifies a prefix a merge
-// inserts re-parents the records it holds, as AddPrefix does, so the tree does
-// not depend on whether a prefix was added or imported.
-//
-// Why it matters: an orphan address is fixed by supplying its containing
-// prefix; an import that brings the prefix must fix it too, and a matched
-// prefix must not disturb anything.
-// Inputs: Global 10.0.0.0/8 holding 10.1.0.5; orphans 10.1.3.7 in Global and
-// in tenant-a; a transform result carrying the same /8 and a new Global
-// 10.1.0.0/16.
-// Outputs: the /16 sits under the /8; 10.1.0.5 and the Global orphan move to
-// it; the tenant-a orphan keeps no parent; the inventory holds two prefixes.
-// Data choice: the records mirror the AddPrefix test so both paths are held
-// to one rule, and the re-sent /8 is a match rather than an insert.
 func TestMergeTransformResultAdoptsLikeAddPrefix(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -237,21 +187,6 @@ func TestMergeTransformResultAdoptsLikeAddPrefix(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultKeepsTheParentsTheBatchCarries verifies a merge
-// adopts only the records it leaves alone: a record the batch re-sends keeps
-// the parent the provider set, even when an inserted prefix holds it more
-// closely.
-//
-// Why it matters: a parent set by the provider is mapped import scope and must
-// survive the merge; only pre-existing records outside the batch follow the
-// local re-parenting rule.
-// Inputs: Global 10.0.0.0/8 holding 10.1.2.0/24 (re-sent by the batch with
-// parent /8) and 10.1.3.0/24 (not in the batch); the batch also inserts
-// 10.1.0.0/16.
-// Outputs: the re-sent /24 stays under the /8; the untouched /24 moves to the
-// /16.
-// Data choice: the two /24s differ only in whether the batch carries them, so
-// that is the only thing that can explain their different parents.
 func TestMergeTransformResultKeepsTheParentsTheBatchCarries(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

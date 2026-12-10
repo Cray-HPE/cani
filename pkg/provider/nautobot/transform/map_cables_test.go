@@ -33,18 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestBuildInterfaceMap verifies BuildInterfaceMap indexes interfaces by UUID to
-// their (device UUID, name), skipping interfaces with a nil Id and recording a
-// nil device UUID when the interface has no device.
-//
-// Why it matters: cable terminations reference interfaces by UUID; MapCables uses
-// this map to resolve each end to a device and port, so a missing interface Id
-// must be skipped and a deviceless interface must still index by name.
-// Inputs: nil, a nil-Id interface, an interface with a device ref, and an
-// interface with no device. Outputs: the UUID->ifaceRef map.
-// Data choice: distinct interface and device UUIDs prove the device link is
-// captured, while the deviceless case proves the nil-device guard yields
-// uuid.Nil rather than panicking.
 func TestBuildInterfaceMap(t *testing.T) {
 	t.Run("empty input returns empty map", func(t *testing.T) {
 		got := BuildInterfaceMap(nil)
@@ -102,20 +90,6 @@ func TestBuildInterfaceMap(t *testing.T) {
 	})
 }
 
-// TestMapCables verifies MapCables converts cables and resolves status plus both
-// terminations to CANI interface IDs and device/port pairs, skipping nil-Id
-// cables and leaving terminations empty when an interface reference is unknown.
-//
-// Why it matters: cables are imported after devices and interfaces; each
-// termination must preserve the imported interface UUID and resolve to the CANI
-// device plus port name, so unresolved references must degrade to empty rather
-// than wire a cable to the wrong device.
-// Inputs: device and interface lookup maps plus cables that are nil-Id, fully
-// resolvable, and reference unknown interfaces. Outputs: the CANI cable map with
-// label, color, type, length/unit, and both termination device/port fields.
-// Data choice: two distinct devices and named interfaces (eth0/eth1) prove each
-// termination resolves to its own end, and unknown UUIDs prove the miss path
-// leaves both termination devices at uuid.Nil.
 func TestMapCables(t *testing.T) {
 	devANBID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	devACaniID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")

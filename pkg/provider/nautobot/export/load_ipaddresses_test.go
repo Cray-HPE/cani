@@ -61,20 +61,6 @@ type sentAssign struct {
 // (PASSING scenario)
 // -----------------------------------------------------------------------------
 
-// TestLoadIPAddresses_CreatesAddressAndAssignsToInterface verifies the full
-// Phase-9 contract: an IP is created with status, parent prefix, and namespace
-// resolved to remote Nautobot IDs (plus type and dns_name), then a separate
-// join record links the new IP to its resolved interface.
-//
-// Why it matters: an IP is only useful in Nautobot when parented to a prefix
-// and bound to its owning interface; this asserts the exact wire payload.
-// Inputs: one device, one interface, one Global parent prefix, one
-// CaniIPAddress (10.0.1.5/24, Host) parented to it.
-// Outputs: one IP POST, one assignment POST, IPAddressesCreated == 1, external
-// ID stamped back onto the inventory record.
-// Data choice: the interface is pre-cached and prefixMap pre-seeded so the
-// assertions isolate payload shape rather than lookup behaviour; the parent
-// prefix is in the inventory because the address's namespace derives from it.
 func TestLoadIPAddresses_CreatesAddressAndAssignsToInterface(t *testing.T) {
 	// Arrange.
 
@@ -213,17 +199,6 @@ func TestLoadIPAddresses_CreatesAddressAndAssignsToInterface(t *testing.T) {
 // loadIPAddresses — input validation (skip nil / empty addresses)
 // -----------------------------------------------------------------------------
 
-// TestLoadIPAddresses_SkipsNilAndEmptyAddresses verifies the loader's guard
-// clauses: a nil record and a record with an empty Address are skipped without
-// issuing any create POST.
-//
-// Why it matters: inventory can contain partially-populated or placeholder IP
-// records; sending them would create invalid objects or 400s, so they must be
-// dropped silently and not counted as created.
-// Inputs: an IPAddresses map with one nil entry and one entry whose Address is
-// "". Outputs: zero POSTs and IPAddressesCreated == 0.
-// Data choice: nil and empty-string are the two distinct shapes the guard
-// clause must catch.
 func TestLoadIPAddresses_SkipsNilAndEmptyAddresses(t *testing.T) {
 	// Arrange.
 
@@ -271,18 +246,6 @@ func TestLoadIPAddresses_SkipsNilAndEmptyAddresses(t *testing.T) {
 // assignIPToInterfaces — guard when the interface is not in inventory
 // -----------------------------------------------------------------------------
 
-// TestAssignIPToInterfaces_SkipsUnknownInterface verifies that an IP whose
-// Interfaces reference is absent from the inventory is ignored gracefully: no
-// join POST is sent, no error is recorded, and nothing panics.
-//
-// Why it matters: dangling interface references can occur when an export is
-// partial or an interface failed earlier; the assignment step must skip them
-// rather than abort the whole IPAM phase.
-// Inputs: a CaniIPAddress referencing a random interface UUID and an empty
-// Interfaces inventory map. Outputs: result.Errors stays empty; the fake
-// server fails the test if any POST arrives.
-// Data choice: an empty inventory map guarantees the lookup miss that drives
-// the skip branch.
 func TestAssignIPToInterfaces_SkipsUnknownInterface(t *testing.T) {
 	// Arrange: the handler fails the test if any assignment POST arrives.
 	handler := func(w http.ResponseWriter, r *http.Request) {

@@ -35,17 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLookupCachedVRF_QualifiesAcrossNamespaces verifies a bare VRF name
-// resolves while unique, becomes an error once a second namespace carries it,
-// and a "namespace/name" reference always resolves exactly.
-//
-// Why it matters: interface specs reference VRFs by name; silently picking one
-// of two same-named VRFs would attach interfaces to the wrong routing table.
-// Inputs: "blue" cached under Global, then also under tenant-a. Outputs: the
-// Global item for the bare name before the second cache, an error mentioning
-// the qualifier after, and the tenant item for "tenant-a/blue".
-// Data choice: caching the second copy mid-test isolates the transition from
-// unique to ambiguous.
 func TestLookupCachedVRF_QualifiesAcrossNamespaces(t *testing.T) {
 	cache := NewLookupCache(nil)
 	globalBlue, tenantBlue := uuid.New(), uuid.New()
@@ -66,17 +55,6 @@ func TestLookupCachedVRF_QualifiesAcrossNamespaces(t *testing.T) {
 	}
 }
 
-// TestLookupVRF_KeepsASlashedNameApartFromAQualifiedOne verifies the cache
-// distinguishes VRF "blue/green" in Global from VRF "green" in a namespace
-// named "Global/blue".
-//
-// Why it matters: both Nautobot names may contain a slash, and the model's
-// reference grammar allows a slashed namespace; a key that joined the two
-// with a slash would make the second overwrite the first.
-// Inputs: the two VRFs cached with distinct IDs. Outputs: LookupVRF returns
-// each one under its own namespace and name.
-// Data choice: the pair is the exact collision a joined "namespace/name" key
-// produces.
 func TestLookupVRF_KeepsASlashedNameApartFromAQualifiedOne(t *testing.T) {
 	// Arrange.
 	cache := NewLookupCache(nil)
@@ -97,14 +75,6 @@ func TestLookupVRF_KeepsASlashedNameApartFromAQualifiedOne(t *testing.T) {
 	}
 }
 
-// TestFindVRF_FiltersByNamespaceAndRejectsMultiple verifies the remote VRF
-// lookup carries the namespace filter and treats several results as an error.
-//
-// Why it matters: taking Results[0] of a name-only query is how a tenant VRF
-// could be reused for another tenant's prefixes.
-// Inputs: a server returning two VRFs for the query. Outputs: an error naming
-// the count, and a request whose query includes name and namespace filters.
-// Data choice: two results is the smallest ambiguous response.
 func TestFindVRF_FiltersByNamespaceAndRejectsMultiple(t *testing.T) {
 	var query string
 	handler := func(w http.ResponseWriter, r *http.Request) {

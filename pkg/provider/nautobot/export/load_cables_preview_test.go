@@ -35,22 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestPreviewPlannedCableTreatsPlannedModuleEndAsPlanned verifies a dry run
-// previews a cable whose port belongs to a module the run only planned, and
-// never filters an interface list on that module's persisted external ID;
-// a module the run neither planned nor found leaves the preview to the
-// create path.
-//
-// Why it matters: a module deleted in Nautobot keeps its external ID in the
-// datastore; Nautobot answers an interface filter on that ID with 400, so the
-// dry run reported cable errors the real run, which re-creates the module
-// first, never produces.
-// Inputs: DryRun on, a server that fails any request filtering on a module,
-// a cable from a planned module's port to a device port; then the same cable
-// with the module unplanned. Outputs: previewed once with CablesCreated 1 and
-// no module-filtered request; not previewed the second time.
-// Data choice: the stale external ID is set on the module so the test fails
-// if the preview ever reads it instead of the run's own record.
 func TestPreviewPlannedCableTreatsPlannedModuleEndAsPlanned(t *testing.T) {
 	var requests []string
 	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {

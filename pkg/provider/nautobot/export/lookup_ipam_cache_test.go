@@ -36,16 +36,6 @@ import (
 
 // ---------- sortPrefixesByLength ----------
 
-// TestSortPrefixesByLength verifies that prefixes are returned sorted by
-// PrefixLen ascending, so wider container prefixes precede narrower ones.
-//
-// Why it matters: Nautobot requires a parent prefix to exist before its
-// children, so export must create /8 before /16 before /24 or the API rejects
-// the child as having no parent.
-// Inputs: a map of three CaniPrefix values (/24, /8, /16) keyed by UUID.
-// Outputs: a slice ordered 8, 16, 24.
-// Data choice: out-of-order insertion with three distinct lengths proves the
-// sort actually reorders rather than preserving map/iteration order.
 func TestSortPrefixesByLength(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()
@@ -73,15 +63,6 @@ func TestSortPrefixesByLength(t *testing.T) {
 	}
 }
 
-// TestSortPrefixesByLengthSkipsNil verifies that nil map entries are dropped
-// and only the non-nil prefix survives in the sorted result.
-//
-// Why it matters: inventory maps can contain nil pointers; dereferencing them
-// while building Nautobot prefix requests would panic mid-export.
-// Inputs: a map with one nil entry and one valid /16 prefix.
-// Outputs: a single-element slice containing only the /16.
-// Data choice: pairing exactly one nil with one valid entry isolates the
-// nil-skip branch while confirming the survivor is carried through.
 func TestSortPrefixesByLengthSkipsNil(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()
@@ -100,14 +81,6 @@ func TestSortPrefixesByLengthSkipsNil(t *testing.T) {
 	}
 }
 
-// TestSortPrefixesByLengthEmpty verifies that an empty input map yields an
-// empty (non-panicking) slice.
-//
-// Why it matters: an inventory with no prefixes must export cleanly rather
-// than erroring, since IPAM data is optional.
-// Inputs: an empty CaniPrefix map. Outputs: a zero-length slice.
-// Data choice: the empty map exercises the boundary where the sort loop never
-// executes, guarding against off-by-one or nil-slice assumptions.
 func TestSortPrefixesByLengthEmpty(t *testing.T) {
 	sorted := sortPrefixesByLength(map[uuid.UUID]*devicetypes.CaniPrefix{})
 	if len(sorted) != 0 {
@@ -117,15 +90,6 @@ func TestSortPrefixesByLengthEmpty(t *testing.T) {
 
 // ---------- mapPrefixType ----------
 
-// TestMapPrefixType verifies the cani-to-Nautobot prefix-type mapping for all
-// known types plus the unknown/empty fallback to Network.
-//
-// Why it matters: Nautobot rejects prefix writes with an invalid type enum, so
-// every cani PrefixType must map to a legal PrefixTypeChoices value.
-// Inputs: container/network/pool plus an unknown and empty PrefixType.
-// Outputs: the matching choice, defaulting to Network.
-// Data choice: the table covers each switch case and both default branches so
-// a forgotten case is caught immediately.
 func TestMapPrefixType(t *testing.T) {
 	tests := []struct {
 		input    devicetypes.PrefixType
@@ -150,15 +114,6 @@ func TestMapPrefixType(t *testing.T) {
 
 // ---------- mapIPAddressType ----------
 
-// TestMapIPAddressType verifies the cani-to-Nautobot IP-address-type mapping
-// for host/DHCP/SLAAC plus the unknown/empty fallback to Host.
-//
-// Why it matters: Nautobot validates the IP address type enum on write, so an
-// unmapped cani type would fail the export of that address.
-// Inputs: host/DHCP/SLAAC plus an unknown and empty IPAddressType.
-// Outputs: the matching choice, defaulting to Host.
-// Data choice: the table hits each switch case and both fallthrough branches,
-// matching mapPrefixType's structure for consistency.
 func TestMapIPAddressType(t *testing.T) {
 	tests := []struct {
 		input    devicetypes.IPAddressType
@@ -183,16 +138,6 @@ func TestMapIPAddressType(t *testing.T) {
 
 // ---------- IPAM cache helpers ----------
 
-// TestCacheVLAN verifies CacheVLAN stores an item under the "vid:location" key
-// in the package-level VLAN cache.
-//
-// Why it matters: VLANs are scoped per location in Nautobot, so caching by VID
-// alone would collide across sites; the composite key keeps resolved IDs
-// correct during export.
-// Inputs: VID 100, location "site-a", and a CachedItem.
-// Outputs: the item retrievable at key "100:site-a".
-// Data choice: the test reads the cache's vlans map directly to confirm the
-// exact composite key format.
 func TestCacheVLAN(t *testing.T) {
 	cache := NewLookupCache(nil)
 	item := &CachedItem{ID: uuid.New(), Name: "VLAN100"}
@@ -206,15 +151,6 @@ func TestCacheVLAN(t *testing.T) {
 	}
 }
 
-// TestCachePrefix verifies CachePrefix stores an item under its CIDR key in the
-// package-level prefix cache.
-//
-// Why it matters: prefixes are looked up by namespace and CIDR while linking IP
-// addresses and child prefixes; a wrong key causes redundant API lookups or
-// mis-parenting across namespaces.
-// Inputs: namespace "Global", CIDR "10.0.0.0/24" and a CachedItem.
-// Outputs: the item retrievable at key "Global/10.0.0.0/24".
-// Data choice: reading the cache's prefixes map confirms the scoped key format.
 func TestCachePrefix(t *testing.T) {
 	cache := NewLookupCache(nil)
 	item := &CachedItem{ID: uuid.New(), Name: "10.0.0.0/24"}
@@ -228,16 +164,6 @@ func TestCachePrefix(t *testing.T) {
 	}
 }
 
-// TestCacheIPAddress verifies CacheIPAddress stores an item under its
-// namespace-and-host key in the package-level IP cache.
-//
-// Why it matters: IP addresses are deduplicated by host within a namespace
-// during export; keying on the masked text would re-create an address whose
-// mask changed, and keying without the namespace would collide across tenants.
-// Inputs: a blank namespace, address "10.0.0.1/32" and a CachedItem.
-// Outputs: the item retrievable at key "Global/10.0.0.1".
-// Data choice: the blank namespace proves the Global default and the /32 proves
-// the mask is stripped.
 func TestCacheIPAddress(t *testing.T) {
 	cache := NewLookupCache(nil)
 	item := &CachedItem{ID: uuid.New(), Name: "10.0.0.1/32"}
@@ -253,15 +179,6 @@ func TestCacheIPAddress(t *testing.T) {
 
 // ---------- LookupVLAN cache hit ----------
 
-// TestLookupVLANCacheHit verifies LookupVLAN returns the cached item (without an
-// API call) when the VID/location key was previously cached.
-//
-// Why it matters: the exporter caches resolved VLANs to avoid redundant Nautobot
-// lookups; a cache hit must short-circuit before touching the (here nil) client.
-// Inputs: a cache seeded via CacheVLAN(100,"DC1",...); then LookupVLAN(100,"DC1").
-// Outputs: the same *CachedItem (matching ID and Name) and a nil error.
-// Data choice: the nil client guarantees any miss would attempt an API call, so
-// a clean return proves the cache path was taken.
 func TestLookupVLANCacheHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	vlanID := uuid.New()
@@ -282,15 +199,6 @@ func TestLookupVLANCacheHit(t *testing.T) {
 	}
 }
 
-// TestLookupVLANCacheMissDifferentKey verifies a lookup for an unseeded
-// VID/location key does not return a VLAN cached under another key.
-//
-// Why it matters: VLANs are scoped by VID and location; returning a cached VLAN
-// for a different key would attach prefixes/IPs to the wrong Nautobot VLAN.
-// Inputs: CacheVLAN(100,"DC1",...) then LookupVLAN(200,"DC1") against an empty
-// API response. Outputs: nil item, nil error, and one HTTP lookup.
-// Data choice: changing only the VID proves the composite cache key separates
-// neighboring VLANs in the same location.
 func TestLookupVLANCacheMissDifferentKey(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -313,15 +221,6 @@ func TestLookupVLANCacheMissDifferentKey(t *testing.T) {
 
 // ---------- LookupPrefix cache hit ----------
 
-// TestLookupPrefixCacheHit verifies LookupPrefix returns the cached item (without
-// an API call) when the CIDR was previously cached.
-//
-// Why it matters: caching resolved prefixes lets the exporter reuse IPAM lookups
-// instead of re-querying Nautobot for every IP it loads.
-// Inputs: CachePrefix("10.0.0.0/24",...) then LookupPrefix("10.0.0.0/24").
-// Outputs: the same *CachedItem (matching ID) and a nil error.
-// Data choice: a /24 CIDR with a nil client ensures a miss would hit the API, so
-// the clean hit confirms the cache short-circuit.
 func TestLookupPrefixCacheHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	prefixID := uuid.New()
@@ -341,16 +240,6 @@ func TestLookupPrefixCacheHit(t *testing.T) {
 
 // ---------- LookupIPAddress cache hit ----------
 
-// TestLookupIPAddressCacheHit verifies LookupIPAddress returns the cached item
-// (without an API call) when the address was previously cached.
-//
-// Why it matters: caching resolved IPs avoids redundant Nautobot lookups while
-// the exporter assigns addresses to interfaces.
-// Inputs: CacheIPAddress("192.168.1.1/32",...) then
-// LookupIPAddress("192.168.1.1/32"). Outputs: the same *CachedItem (matching ID)
-// and a nil error.
-// Data choice: a /32 host address with a nil client makes any miss call the API,
-// so the clean hit proves the cache path was used.
 func TestLookupIPAddressCacheHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	ipID := uuid.New()

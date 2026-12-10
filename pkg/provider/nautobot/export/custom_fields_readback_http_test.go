@@ -61,21 +61,6 @@ func deviceCreateEchoingDefined(defined []string, sent *map[string]any) http.Han
 	}
 }
 
-// TestCreateDevice_CountsCustomFieldsNautobotDropped verifies the read-back
-// on a real device create: a sent key the response does not echo is counted
-// as lossy, while the keys that arrive are not.
-//
-// Why it matters: Nautobot answers 201 even for an undefined custom-field
-// key it will never expose, so a green create log is not evidence the value arrived;
-// the Story requires every object that did not arrive as authored to be
-// accounted for.
-// Inputs: a device with custom fields {decommissioned: false, spare_slots: 0,
-// tier}; a fake Nautobot that has definitions for decommissioned and
-// spare_slots only.
-// Outputs: the request carried all three keys, result.CustomFieldsDropped
-// == 1 and the device is still recorded as created.
-// Data choice: the dropped key is the plain string so the two falsy values
-// are shown to round-trip through the real JSON encoding.
 func TestCreateDevice_CountsCustomFieldsNautobotDropped(t *testing.T) {
 	var sent map[string]any
 	e, cleanup := newExporterWithServer(t, deviceCreateEchoingDefined([]string{"decommissioned", "spare_slots"}, &sent))

@@ -139,21 +139,6 @@ func mustDiff(t *testing.T, before, after *Inventory) InventoryChanges {
 	return changes
 }
 
-// TestDiffInventories_SameStateReportsNothing verifies that an inventory
-// compared with itself as the datastore loads it back, and with itself
-// before its interfaces were given UUIDs, has no changes.
-//
-// Why it matters: an import that changes nothing must say so. A change
-// reported for a value that only reads differently after a save and a
-// load, or for a UUID assigned on load, would appear on every import and
-// teach its reader to ignore the report.
-// Inputs: an inventory with one object of every kind; its copy through the
-// stored form with derived state rebuilt; and the same inventory with the
-// UUIDs of its interfaces removed, compared with the copy. Outputs: no
-// change in either comparison.
-// Data choice: the inventory holds lists, nested values, references and an
-// unnamed module, which are the values a round trip could store
-// differently.
 func TestDiffInventories_SameStateReportsNothing(t *testing.T) {
 	inv := changeInventory(t)
 	loaded := changedCopy(t, inv, nil)
@@ -174,21 +159,6 @@ func TestDiffInventories_SameStateReportsNothing(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReportsTheChangedValueOfEveryKind verifies that one
-// value changed on an object of each kind is reported as that object, by
-// the name a person knows it by, with the value before and after.
-//
-// Why it matters: the report is how a team sees what a sheet would do
-// before it is saved. The report it replaces covered eight values of a
-// device and nothing else, so a changed serial on a module, a MAC on a
-// port or a VLAN ID went into the datastore unseen.
-// Inputs: the inventory of every kind and, for each case, a copy with one
-// edit. Outputs: exactly one changed object, with the kind, name and field
-// changes of the case, and nothing added or removed.
-// Data choice: one case for each of the fifteen kinds; the device case
-// changes two values to show they are listed in path order, and the port
-// of the unnamed card shows a module's port is named by device and bay as
-// a sheet writes it.
 func TestDiffInventories_ReportsTheChangedValueOfEveryKind(t *testing.T) {
 	cases := []struct {
 		kind   string
@@ -243,24 +213,6 @@ func named(changes []ObjectChange) []string {
 	return out
 }
 
-// TestDiffInventories_ListsWhatWasAddedAndRemoved verifies that every
-// object one state has and the other lacks is listed once, as added or as
-// removed, ordered by kind and then by name, and that a missing inventory
-// reads as an empty one.
-//
-// Why it matters: the first import of a site adds everything, and an
-// import that declares its sheet complete removes what the sheet leaves
-// out. Both lists are read by a person and compared between runs, so an
-// object missing from them, or an order that differs from run to run,
-// makes the report unusable as a record.
-// Inputs: an empty inventory and the inventory of every kind, compared in
-// both directions, then nil compared with the inventory. Outputs: the same
-// twenty-one names, catalog first, then hardware from site to cable, then
-// addressing, as added in one direction and removed in the other, with
-// nothing changed.
-// Data choice: two racks, two devices and five interfaces show the order
-// within a kind, and the port of the card sorts among the server's ports
-// because it is named by the server.
 func TestDiffInventories_ListsWhatWasAddedAndRemoved(t *testing.T) {
 	inv := changeInventory(t)
 	want := []string{
@@ -288,22 +240,6 @@ func TestDiffInventories_ListsWhatWasAddedAndRemoved(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_NamesAnObjectOfAnotherNamespaceWithIt verifies that
-// a VRF, a prefix and an address outside the default namespace are listed
-// with their namespace in front, and that a value which refers to one
-// reads the same way.
-//
-// Why it matters: a namespace exists so that one CIDR and one host can be
-// used twice. A report that listed both as "10.0.0.0/24" would not say
-// which of the two an import added or changed.
-// Inputs: the inventory of every kind, which holds 10.0.0.0/24 and
-// 10.0.0.5/24 in the default namespace, with a VRF, the same CIDR and the
-// same host added in tenant-a and the server's primary address set to the
-// new one. Outputs: the three added objects named "tenant-a/blue",
-// "tenant-a/10.0.0.0/24" and "tenant-a/10.0.0.5/24", and the server's
-// "primaryIpv4" reading "tenant-a/10.0.0.5/24".
-// Data choice: the address records no namespace of its own and takes it
-// from its prefix, which is how an address is stored once it has one.
 func TestDiffInventories_NamesAnObjectOfAnotherNamespaceWithIt(t *testing.T) {
 	inv := changeInventory(t)
 	vrf, prefix, address := uuid.MustParse("00000000-0000-4000-8000-000000000021"), uuid.MustParse("00000000-0000-4000-8000-000000000022"), uuid.MustParse("00000000-0000-4000-8000-000000000023")
@@ -325,25 +261,6 @@ func TestDiffInventories_NamesAnObjectOfAnotherNamespaceWithIt(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_NamesAVLANThatSharesItsNameWithItsLocation verifies
-// that a VLAN is listed by its name alone while no other VLAN has it, with
-// its location in front once one does, and with its ID as well once
-// another VLAN has the name at that location; and that a value which
-// refers to such a VLAN reads the same way.
-//
-// Why it matters: every site has a VLAN called mgmt. A report that listed
-// each as "mgmt" would not say which site's VLAN an import changed, or
-// which of the two a prefix was moved to.
-// Inputs: the inventory of every kind, which holds mgmt with no location,
-// with mgmt and two VLANs called spare added at the site, a VLAN called
-// data added, and the prefix tied to the site's mgmt. Outputs: the added
-// VLANs are named "DC1/mgmt", "DC1/spare (VID 100)", "DC1/spare (VID 101)"
-// and "data", and the prefix's "vlan" reads "/mgmt" before and "DC1/mgmt"
-// after.
-// Data choice: the VLAN the inventory starts with has no location, and is
-// named with a slash alone in front once it shares its name, which is how
-// a sheet writes a reference to it. data shows a name of its own stays as
-// it is.
 func TestDiffInventories_NamesAVLANThatSharesItsNameWithItsLocation(t *testing.T) {
 	inv := changeInventory(t)
 	site, spare1, spare2, data := uuid.MustParse("00000000-0000-4000-8000-000000000031"), uuid.MustParse("00000000-0000-4000-8000-000000000032"),
@@ -367,20 +284,6 @@ func TestDiffInventories_NamesAVLANThatSharesItsNameWithItsLocation(t *testing.T
 	}
 }
 
-// TestDiffInventories_ListsChangedObjectsByKindThenName verifies that the
-// objects a comparison finds changed are listed by kind and then by name,
-// in the same order on every run.
-//
-// Why it matters: the list is read top to bottom and compared between a
-// dry run and the import that follows it. The objects are held in maps,
-// which Go reads in a different order each time, so a list in the order
-// they were found in would differ between two runs over the same sheet.
-// Inputs: the inventory of every kind with a description or serial number
-// changed on the site, both racks, both devices, the card, a port and the
-// cable, compared mapOrderRuns times. Outputs: the eight objects in the
-// order site, racks, devices, module, interface, cable, every time.
-// Data choice: two racks and two devices put a second object under each of
-// two kinds, so both the order of kinds and the order of names are shown.
 func TestDiffInventories_ListsChangedObjectsByKindThenName(t *testing.T) {
 	inv := changeInventory(t)
 	edited := changedCopy(t, inv, func(c *Inventory) {
@@ -397,28 +300,6 @@ func TestDiffInventories_ListsChangedObjectsByKindThenName(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReadsACableByWhereItRuns verifies that the two ends
-// of a cable are compared as one value in a fixed order, and that a cable
-// with no label is named by its ends.
-//
-// Why it matters: an end is stored as a port, an owner and a port name, so
-// a cable moved to another device changed six stored values and would read
-// as six lines, while a sheet that lists the same cable with its ends the
-// other way round would read as a change when the cable has not moved.
-// A cable made against a chassis and the same cable made against the card
-// in it record different owners for one port, and must read the same.
-// Inputs: the cable from srv1:eth0 to sw1:1 with its ends swapped; with its
-// far end moved to sw1:2; run to the card's port and recorded once against
-// the server and once against the card; run to a port the card does not
-// have; with its label removed; and with both its label and its ends
-// removed. Outputs: no change for the swap; one change of "ends" for the
-// move; no change between the two owners; the name "srv1:Slot 1/p9 <->
-// srv1:eth0" for the unknown port; "srv1:eth0 <-> sw1:1" for the cable
-// with no label; and "(unlabelled)" for the cable with neither.
-// Data choice: the move keeps one end, so the old and new values share a
-// port and only the whole text tells them apart; the unknown port is on a
-// card, where an end named by its owner alone would not read as a sheet
-// writes it.
 func TestDiffInventories_ReadsACableByWhereItRuns(t *testing.T) {
 	inv := changeInventory(t)
 
@@ -465,23 +346,6 @@ func TestDiffInventories_ReadsACableByWhereItRuns(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReadsListsAndNestedValuesByWhatTheyHold verifies how
-// values that are not one plain value are compared: a list of plain values
-// as its sorted contents, a list of components by the name of each, and a
-// nested value by the path of its keys.
-//
-// Why it matters: lists of plain values are stored in an order that means
-// nothing and that one of them, the parts of a device, is rebuilt in on
-// every load, so comparing them in order reports changes that are not
-// there. A component added in the middle of a list compared by position
-// reads as a change to every component after it.
-// Inputs: the server with its tags reordered; with a tag added; with a bay
-// added between its two bays; and with the owner in its custom fields
-// changed. Outputs: nothing; "tags" from "gpu, prod" to "gpu, new, prod";
-// the name and position of the new bay only; and "customFields.owner" from
-// "hpc" to "ai".
-// Data choice: the new bay goes between the two stored ones, the place
-// where comparing by position would report the bay after it too.
 func TestDiffInventories_ReadsListsAndNestedValuesByWhatTheyHold(t *testing.T) {
 	cases := []struct {
 		name string
@@ -511,21 +375,6 @@ func TestDiffInventories_ReadsListsAndNestedValuesByWhatTheyHold(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReadsAReferenceAsTheObjectItNames verifies that a
-// stored UUID reads as the name of the object it refers to, as nothing when
-// it is not set, and as the UUID when it refers to nothing the inventory
-// has.
-//
-// Why it matters: a device moved to another rack is stored as a changed
-// UUID. A report of two UUIDs cannot be checked against a sheet, which
-// names the rack.
-// Inputs: the server moved from r1 to r2 with the address on its port made
-// its primary address; then the server given a parent that is no object of
-// the inventory. Outputs: "parent" from "r1" to "r2" and "primaryIpv4" from
-// nothing to "10.0.0.5/24"; then "parent" from "r1" to the UUID as text.
-// Data choice: the primary address was not set before, which is the case
-// where the stored form writes the all-zero UUID and it must read as
-// nothing.
 func TestDiffInventories_ReadsAReferenceAsTheObjectItNames(t *testing.T) {
 	inv := changeInventory(t)
 	stranger := uuid.MustParse("00000000-0000-4000-8000-0000000000ff")
@@ -545,22 +394,6 @@ func TestDiffInventories_ReadsAReferenceAsTheObjectItNames(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReadsARenamedObjectByItsNewName verifies that an
-// object renamed between the two states is listed under its new name, that
-// what is named after it is too, and that a value which refers to it does
-// not read as changed.
-//
-// Why it matters: a sheet that renames a device would otherwise report
-// every cable and module of that device as changed, because the name they
-// are read by changed, and bury the changes that were made. A change
-// listed under the old name cannot be found in the sheet that made it.
-// Inputs: the server renamed from srv1 to node1 and the card in its bay
-// given a serial number. Outputs: two changed objects, the device "node1"
-// with "name" from "srv1" to "node1" and the module "node1/Slot 1" with its
-// serial; the cable on the server's port and the ports are not listed.
-// Data choice: the card has no name of its own, so it is known by the
-// server it is in, and the server has a cable, a part and an address on a
-// port, which refer to it by UUID and read by its name.
 func TestDiffInventories_ReadsARenamedObjectByItsNewName(t *testing.T) {
 	inv := changeInventory(t)
 
@@ -577,18 +410,6 @@ func TestDiffInventories_ReadsARenamedObjectByItsNewName(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_ReadsANumberExactly verifies that two whole numbers
-// too large for a floating-point value to tell apart are still reported as
-// different.
-//
-// Why it matters: a number read into a floating-point value is rounded
-// past 2^53, so two serial or asset numbers kept as numbers could differ
-// in the datastore and read as the same in the report.
-// Inputs: the server with 9007199254740992 in a custom field, compared
-// with the server holding 9007199254740993. Outputs: one change of that
-// custom field with both numbers as written.
-// Data choice: 2^53 and 2^53+1 are the smallest pair of whole numbers that
-// round to the same floating-point value.
 func TestDiffInventories_ReadsANumberExactly(t *testing.T) {
 	inv := changeInventory(t)
 	before := changedCopy(t, inv, func(c *Inventory) { c.Devices[chServer].CustomFields["asset"] = int64(9007199254740992) })
@@ -602,17 +423,6 @@ func TestDiffInventories_ReadsANumberExactly(t *testing.T) {
 	}
 }
 
-// TestDiffInventories_FailsOnAValueThatCannotBeStored verifies that an
-// object holding a value with no stored form fails the comparison and
-// names the object.
-//
-// Why it matters: the comparison reads the stored form, so an object it
-// cannot store cannot be compared. Leaving it out would report an import
-// as changing nothing when the save that follows fails.
-// Inputs: the server with an infinite number in its custom fields.
-// Outputs: an error that names the device srv1 and no changes.
-// Data choice: an infinite number is a value Go holds and JSON cannot
-// write.
 func TestDiffInventories_FailsOnAValueThatCannotBeStored(t *testing.T) {
 	inv := changeInventory(t)
 	broken := changedCopy(t, inv, func(c *Inventory) { c.Devices[chServer].CustomFields["owner"] = math.Inf(1) })

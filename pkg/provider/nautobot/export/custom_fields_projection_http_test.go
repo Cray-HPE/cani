@@ -36,20 +36,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLoad_SendsListedProviderMetadataOnADeviceCreate verifies a whole
-// export sends a device's custom fields, the provider-metadata key the
-// export options list, and no other provider metadata.
-//
-// Why it matters: Load builds the device mapper itself; if the listed keys
-// stopped at the exporter's options, the option would be accepted and have
-// no effect on the objects an export writes most of.
-// Inputs: an exporter listing csm.xname; one device with three custom
-// fields whose csm bucket holds xname and nid; a fake Nautobot that records
-// the device create.
-// Outputs: the create's custom_fields are the three custom fields and
-// xname, without nid.
-// Data choice: nid sits in the same bucket as the listed key, so a
-// projection that sent the whole bucket once any of it was listed shows.
 func TestLoad_SendsListedProviderMetadataOnADeviceCreate(t *testing.T) {
 	// Arrange.
 	var sent map[string]any
@@ -76,20 +62,6 @@ func TestLoad_SendsListedProviderMetadataOnADeviceCreate(t *testing.T) {
 	}
 }
 
-// TestCreateVLAN_SendsListedProviderMetadata verifies an object the
-// exporter writes without the device mapper takes the listed keys from the
-// same export options.
-//
-// Why it matters: locations, racks, modules, cables and the IPAM objects
-// read the projection from the exporter rather than from a mapper; were
-// that source empty, the option would reach devices and nothing else.
-// Inputs: an exporter listing csm.sls_network as the custom field network;
-// a VLAN with no custom fields whose csm bucket holds sls_network; a fake
-// Nautobot that records the VLAN create.
-// Outputs: the create's custom_fields are network alone.
-// Data choice: the VLAN has no custom fields of its own, so the payload
-// exists only if the listed key was read, and the rename shows the key is
-// sent under the name the option gives it.
 func TestCreateVLAN_SendsListedProviderMetadata(t *testing.T) {
 	// Arrange.
 	var captured []byte

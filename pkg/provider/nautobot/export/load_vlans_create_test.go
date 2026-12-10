@@ -65,17 +65,6 @@ func vlanCreateServer(createStatus int, vlanNID uuid.UUID, captured *[]byte) htt
 // createVLAN — direct unit tests for the inner VLAN creator
 // -----------------------------------------------------------------------------
 
-// TestCreateVLAN_CreatesWithStatusFallback verifies a VLAN with no explicit
-// status is created using the default "Active" status, returning the new ID and
-// capturing a create POST body.
-//
-// Why it matters: cani VLANs may omit a status; Nautobot requires one, so the
-// export must substitute a sensible default rather than fail or send an empty
-// status.
-// Inputs: a context, a CaniVLAN (no Status), and a LoadResult. Outputs: the new
-// VLAN UUID and an error; the POST body is captured for inspection.
-// Data choice: the VLAN sets only VID/Name (no Status, no option default) and
-// "Active" is seeded so the test pins the fallback to the seeded status.
 func TestCreateVLAN_CreatesWithStatusFallback(t *testing.T) {
 	vlanNID := uuid.New()
 	var captured []byte
@@ -99,16 +88,6 @@ func TestCreateVLAN_CreatesWithStatusFallback(t *testing.T) {
 	}
 }
 
-// TestCreateVLAN_ResolvesRoleIntoPayload verifies that a VLAN's role name is
-// resolved to a Nautobot role ID and attached to the create payload.
-//
-// Why it matters: VLAN roles (e.g. compute, storage) classify networks in
-// Nautobot; the export must translate the cani role name into the role's remote
-// ID or the classification is lost.
-// Inputs: a CaniVLAN with Role "compute" plus a seeded role cache entry.
-// Outputs: an error; the captured payload's role.id is asserted.
-// Data choice: the role "compute" is pre-seeded with a known ID so the test can
-// assert the payload carries exactly that ID, proving the lookup-and-attach.
 func TestCreateVLAN_ResolvesRoleIntoPayload(t *testing.T) {
 	vlanNID := uuid.New()
 	var captured []byte
@@ -137,15 +116,6 @@ func TestCreateVLAN_ResolvesRoleIntoPayload(t *testing.T) {
 	}
 }
 
-// TestCreateVLAN_DryRunSkipsCreate verifies dry-run returns a non-nil
-// placeholder ID and issues no create POST.
-//
-// Why it matters: previewing must not create VLANs in Nautobot, yet downstream
-// mapping still needs a non-nil ID to keep references coherent in the preview.
-// Inputs: the create path with Options.DryRun=true. Outputs: a non-nil UUID and
-// an error; the captured body must stay empty.
-// Data choice: a status of "Active" is set so the code reaches the create
-// decision, isolating dry-run as the sole reason no POST is sent.
 func TestCreateVLAN_DryRunSkipsCreate(t *testing.T) {
 	var captured []byte
 	e, cleanup := newExporterWithServer(t, vlanCreateServer(http.StatusCreated, uuid.New(), &captured))
@@ -169,15 +139,6 @@ func TestCreateVLAN_DryRunSkipsCreate(t *testing.T) {
 	}
 }
 
-// TestCreateVLAN_ReturnsErrorWhenStatusLookupFails verifies the create aborts
-// when the status cannot be resolved.
-//
-// Why it matters: a VLAN cannot be created without a valid status FK; if the
-// status lookup fails the export must error rather than POST an invalid VLAN.
-// Inputs: a server returning 500 for extras/statuses, with "Active" not seeded.
-// Outputs: a non-nil error; no VLAN POST occurs.
-// Data choice: the handler fails only the statuses endpoint (500) so the failure
-// is attributable specifically to status resolution.
 func TestCreateVLAN_ReturnsErrorWhenStatusLookupFails(t *testing.T) {
 	// The status lookup returns 500 and "Active" is not seeded, so GetStatus —
 	// and therefore createVLAN — fails before any VLAN POST.
@@ -202,15 +163,6 @@ func TestCreateVLAN_ReturnsErrorWhenStatusLookupFails(t *testing.T) {
 	}
 }
 
-// TestCreateVLAN_ReturnsErrorOnNon201 verifies a non-201 VLAN create response is
-// surfaced as an error.
-//
-// Why it matters: a rejected VLAN create must abort rather than be treated as
-// success, since prefixes and IPs depend on the VLAN existing.
-// Inputs: the create path with the ipam/vlans POST returning 400. Outputs: a
-// non-nil error.
-// Data choice: only the create status is flipped to 400 (status still seeded) so
-// the failure is isolated to the VLAN POST.
 func TestCreateVLAN_ReturnsErrorOnNon201(t *testing.T) {
 	var captured []byte
 	e, cleanup := newExporterWithServer(t, vlanCreateServer(http.StatusBadRequest, uuid.New(), &captured))

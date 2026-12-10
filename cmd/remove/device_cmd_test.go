@@ -32,15 +32,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
 )
 
-// TestRemoveDeviceDeletesDeviceByName verifies that "remove device <name>"
-// resolves the device by name, deletes it, and persists exactly once.
-//
-// Why it matters: remove is the destructive half of provider-agnostic CRUD. It
-// must operate on the portable model alone, with no provider registered.
-// Inputs: an inventory holding one rack and one device named "cn-01".
-// Outputs: a nil error, one Save call, and an inventory with no devices.
-// Data choice: addressing the device by name rather than UUID exercises the
-// resolver, which is the path users actually take.
 func TestRemoveDeviceDeletesDeviceByName(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -58,15 +49,6 @@ func TestRemoveDeviceDeletesDeviceByName(t *testing.T) {
 	}
 }
 
-// TestRemoveDeviceRejectsUnknownName verifies an unresolvable device name
-// fails without persisting.
-//
-// Why it matters: a typo must not silently succeed or write a mutated
-// inventory back to the datastore.
-// Inputs: an inventory holding one device, and a name that does not match it.
-// Outputs: a non-nil error and zero Save calls.
-// Data choice: a name close to nothing in the inventory isolates resolution
-// failure from any cascade behavior.
 func TestRemoveDeviceRejectsUnknownName(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -81,18 +63,6 @@ func TestRemoveDeviceRejectsUnknownName(t *testing.T) {
 	}
 }
 
-// TestRemoveDeviceCascadesToChildren verifies removing a parent device also
-// removes the devices nested beneath it.
-//
-// Why it matters: chassis and blades are modelled as parent and child devices.
-// Removing only the parent would strand the children as orphans that no
-// command can reach but every export still emits.
-// Inputs: an inventory with a chassis in a rack and one blade whose Parent FK
-// points at that chassis.
-// Outputs: a nil error, one Save call, and an empty device map.
-// Data choice: the child is linked only by the forward Parent FK, so the test
-// also proves the Children reverse index was rebuilt on load rather than being
-// read from persisted state.
 func TestRemoveDeviceCascadesToChildren(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	chassisID := cmdtest.AddDevice(inventory, rackID, "chassis-01", 10)
@@ -115,17 +85,6 @@ func TestRemoveDeviceCascadesToChildren(t *testing.T) {
 	}
 }
 
-// TestRemoveIsProviderAgnostic verifies remove works with no provider
-// registered.
-//
-// Why it matters: CRUD is specified to operate purely on the portable model.
-// A provider import creeping into cmd/remove would make this fail and catch the
-// architectural regression at the point it is introduced.
-// Inputs: the registry as it stands during this package's tests, plus a normal
-// removal.
-// Outputs: an empty provider registry and a successful removal.
-// Data choice: pairing the registry assertion with a real removal proves the
-// verb genuinely runs without providers rather than merely importing none.
 func TestRemoveIsProviderAgnostic(t *testing.T) {
 	cmdtest.RequireNoProviders(t)
 

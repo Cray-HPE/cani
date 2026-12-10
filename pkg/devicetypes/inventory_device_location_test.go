@@ -33,18 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestRebuildKeepsLocationOfDeviceWithoutRack verifies that a device placed
-// directly in a location (no Parent) keeps that Location across a rebuild,
-// survives a JSON round trip with it, and is not reported as an orphan.
-//
-// Why it matters: Nautobot allows devices with a location and no rack; the
-// import sets Location for them and nothing else could re-derive it, so a
-// rebuild that cleared it would silently lose the placement.
-// Inputs: one location and one device with Location set and Parent nil.
-// Outputs: Location unchanged after RebuildDerivedState, present in the
-// serialized form, no orphan or error reported.
-// Data choice: a racked device alongside records a location that does not
-// hold its rack's, which the rebuild still replaces with the rack's.
 func TestRebuildKeepsLocationOfDeviceWithoutRack(t *testing.T) {
 	inv := NewInventory()
 	locID, rackID, loose, racked := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -77,15 +65,6 @@ func TestRebuildKeepsLocationOfDeviceWithoutRack(t *testing.T) {
 	}
 }
 
-// TestRebuildReportsDanglingDeviceLocation verifies that a device without a
-// rack whose Location names no known location is reported as an error, the
-// way a rack with an unknown location is.
-//
-// Why it matters: a dangling placement would export to the provider default
-// without anyone noticing.
-// Inputs: a device with Parent nil and a random Location.
-// Outputs: one error naming the device; no orphan.
-// Data choice: no locations at all, so the lookup cannot succeed by chance.
 func TestRebuildReportsDanglingDeviceLocation(t *testing.T) {
 	inv := NewInventory()
 	id := uuid.New()
@@ -98,17 +77,6 @@ func TestRebuildReportsDanglingDeviceLocation(t *testing.T) {
 	}
 }
 
-// TestMergePropertiesCarriesLocation verifies that merging an incoming device
-// with a Location onto one without carries the Location, while an incoming
-// nil Location leaves the existing one.
-//
-// Why it matters: a rack-less device's placement arrives only through this
-// field, so a re-import must carry it like any other scalar.
-// Inputs: an existing device without Location; an incoming copy with one,
-// then one without.
-// Outputs: the first merge sets it and reports a change; the second keeps it
-// and reports none.
-// Data choice: names match so nothing but Location differs.
 func TestMergePropertiesCarriesLocation(t *testing.T) {
 	locID := uuid.New()
 	existing := &CaniDeviceType{Name: "edge-001"}
@@ -121,19 +89,6 @@ func TestMergePropertiesCarriesLocation(t *testing.T) {
 	}
 }
 
-// TestRemoveLocationRefusesWhileDevicesArePlacedInIt verifies that a location
-// holding a rack-less device cannot be removed until the device is, and that
-// a racked device elsewhere does not count against it.
-//
-// Why it matters: a device's Location is now persisted, so removing the
-// location under it would leave a dangling reference that every later load
-// reports as an error, the way removing a location under a rack would.
-// Inputs: a location with one rack-less device; a second location whose
-// device sits in a rack.
-// Outputs: the first removal fails naming one device; after the device is
-// removed it succeeds; the second location's device is not counted.
-// Data choice: the racked device has a derived Location equal to its
-// location, which must be attributed to the rack guard, not the device one.
 func TestRemoveLocationRefusesWhileDevicesArePlacedInIt(t *testing.T) {
 	inv := NewInventory()
 	edge, dc, rackID, loose, racked := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -158,20 +113,6 @@ func TestRemoveLocationRefusesWhileDevicesArePlacedInIt(t *testing.T) {
 	}
 }
 
-// TestRemoveRackLeavesDevicesInItsLocation verifies that removing a rack
-// leaves the devices it held placed directly in the rack's location, so a
-// rebuild reports neither an orphan nor an error and a save keeps the
-// placement.
-//
-// Why it matters: before Location was persisted, an unracked device had no
-// placement left to save and came back as an orphan; Nautobot keeps a
-// device's location when its rack goes away, and so should the datastore.
-// Inputs: a location, a rack in it listing one device, and that device with
-// only its Parent set; the rack is removed.
-// Outputs: the device has no Parent, its Location is the rack's, and a
-// rebuild reports no orphan and no error.
-// Data choice: the device's derived Location is left unset, so the removal
-// itself must supply the placement rather than a rebuild having done so.
 func TestRemoveRackLeavesDevicesInItsLocation(t *testing.T) {
 	inv := NewInventory()
 	locID, rackID, devID := uuid.New(), uuid.New(), uuid.New()
@@ -193,22 +134,6 @@ func TestRemoveRackLeavesDevicesInItsLocation(t *testing.T) {
 	}
 }
 
-// TestClearDeviceReverseListsResetsFields verifies that the reset before a
-// rebuild clears every derived field and the rack's device list, clears the
-// location of a device installed in another device, and leaves a
-// rack-mounted device the location it records.
-//
-// Why it matters: a stale derived value would survive into the rebuild and
-// mask a changed Parent, while a racked device's recorded location is input
-// the rebuild still has to judge against its rack.
-// Inputs: a rack listing one device with Parent, Children, Rack, Location and
-// ParentDevice all set, and a second device installed in the first with a
-// Location of its own.
-// Outputs: the rack lists no devices; both devices lose Children, Rack and
-// ParentDevice; the racked device keeps its Location and the installed one
-// loses it.
-// Data choice: both devices carry a Location, so the kind of parent is the
-// only thing that decides which survives.
 func TestClearDeviceReverseListsResetsFields(t *testing.T) {
 	rackID := uuid.New()
 	deviceID := uuid.New()
@@ -249,13 +174,6 @@ func TestClearDeviceReverseListsResetsFields(t *testing.T) {
 	}
 }
 
-// TestClearDeviceReverseListsEmptyInventory verifies the reset tolerates an
-// inventory with no racks or devices.
-//
-// Why it matters: a fresh datastore is rebuilt like any other.
-// Inputs: an empty inventory. Outputs: no panic.
-// Data choice: the empty maps are the only input that exercises the loops'
-// zero-iteration path.
 func TestClearDeviceReverseListsEmptyInventory(t *testing.T) {
 	inv := NewInventory()
 	inv.clearDeviceReverseLists()
@@ -285,20 +203,6 @@ func (tree locationTree) addDevice(name string, parent, location uuid.UUID) *Can
 	return device
 }
 
-// TestRebuildKeepsRackedDeviceLocationThatHoldsItsRack verifies which
-// recorded location a rack-mounted device keeps across a rebuild: the rack's
-// own or an ancestor of it, and nothing else; a device installed in another
-// device takes that device's location whatever it records.
-//
-// Why it matters: Nautobot accepts a racked device in any location that
-// holds its rack's, so replacing a recorded parent location with the rack's
-// made every re-export move such a device.
-// Inputs: a rack in room-1 under site, with devices recording the site, the
-// room, the sibling room and nothing, and a blade installed in the first
-// that records the sibling room.
-// Outputs: site, room-1, room-1, room-1, and site for the blade.
-// Data choice: the sibling room is a real location that does not hold the
-// rack's, so existence alone cannot be what keeps a location.
 func TestRebuildKeepsRackedDeviceLocationThatHoldsItsRack(t *testing.T) {
 	// Arrange.
 	tree := newLocationTree()
@@ -326,21 +230,6 @@ func TestRebuildKeepsRackedDeviceLocationThatHoldsItsRack(t *testing.T) {
 	}
 }
 
-// TestSetDeviceLocationFollowsThePlacementRules verifies each outcome of
-// placing a device: any existing location for a device with no parent, the
-// rack's location or one that holds it for a racked device, and a refusal
-// for every other case.
-//
-// Why it matters: a location the rebuild would silently replace, or one that
-// does not exist, must be refused when it is typed, not discovered at the
-// next export.
-// Inputs: a device with no parent, a racked device and a blade installed in
-// it, each given the site, the sibling room or an unknown location.
-// Outputs: the loose device takes the site; the racked device takes the site
-// and keeps it when the sibling room and the unknown location are refused;
-// the blade is refused.
-// Data choice: the refused calls follow an accepted one, so an unchanged
-// location proves a refusal writes nothing.
 func TestSetDeviceLocationFollowsThePlacementRules(t *testing.T) {
 	// Arrange.
 	tree := newLocationTree()
@@ -371,19 +260,6 @@ func TestSetDeviceLocationFollowsThePlacementRules(t *testing.T) {
 	}
 }
 
-// TestMoveRackTakesItsDevicesAlong verifies that moving a rack moves every
-// device mounted in it, including one that recorded a location of its own,
-// and that an unknown rack or location is refused without moving anything.
-//
-// Why it matters: the site still holds the rack's new room, so without the
-// reset a device recorded at the site would stay there; Nautobot moves the
-// devices of a rack to the rack's location whenever the rack is saved.
-// Inputs: a rack in room-1 with one device recorded at the site and one that
-// records nothing; the rack is moved to room-2, then to an unknown location.
-// Outputs: both devices in room-2 after a rebuild; an error and the rack
-// still in room-2 for the unknown location; an error for an unknown rack.
-// Data choice: both rooms share the site, which is the case where a recorded
-// ancestor would otherwise survive the move.
 func TestMoveRackTakesItsDevicesAlong(t *testing.T) {
 	// Arrange.
 	tree := newLocationTree()
@@ -408,20 +284,6 @@ func TestMoveRackTakesItsDevicesAlong(t *testing.T) {
 	}
 }
 
-// TestMergeReleasesRecordedLocationWhenRackOrParentChanges verifies that a
-// merge which moves a rack, or gives a device another parent, clears the
-// location the device recorded unless the incoming device names one.
-//
-// Why it matters: an import that moves a rack must move its devices, as a
-// rack move at the command line does; a location recorded under the old
-// placement would otherwise outlive it whenever it still held the new one.
-// Inputs: a device recorded at the site in a rack in room-1. The rack is
-// merged with a copy in room-2; then the device is merged with a copy in a
-// second rack, without and with a location.
-// Outputs: no recorded location after the rack merge and after the first
-// device merge; the incoming location after the second.
-// Data choice: the incoming device names the sibling room, which is not
-// where it was, so the merge is seen to take it rather than keep the old.
 func TestMergeReleasesRecordedLocationWhenRackOrParentChanges(t *testing.T) {
 	// Arrange.
 	tree := newLocationTree()
@@ -446,16 +308,6 @@ func TestMergeReleasesRecordedLocationWhenRackOrParentChanges(t *testing.T) {
 	}
 }
 
-// TestRemoveRackKeepsRecordedLocationThatHeldIt verifies that a device which
-// recorded a location holding its rack's stays there when the rack is
-// removed.
-//
-// Why it matters: the device was in that location, not the rack's, before
-// the rack went away; replacing it with the rack's would move the device.
-// Inputs: a rack in room-1 holding a device recorded at the site.
-// Outputs: the device has no parent and is still in the site.
-// Data choice: the complementary case, a device that records nothing, is
-// TestRemoveRackLeavesDevicesInItsLocation.
 func TestRemoveRackKeepsRecordedLocationThatHeldIt(t *testing.T) {
 	// Arrange.
 	tree := newLocationTree()

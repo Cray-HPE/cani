@@ -133,22 +133,6 @@ func newCloneFixture(ids cloneFixtureIDs) *Inventory {
 	return inventory
 }
 
-// TestCloneInventoryRestoresEveryNonSerializedField verifies cloneInventory puts
-// back every field a JSON round-trip destroys.
-//
-// Why it matters: cloneInventory is the rollback boundary for
-// MergeTransformResult, and it clones by marshalling to JSON and back. That
-// discards every field tagged json:"-" and re-types every map[string]any value,
-// so a hand-written restore table in transform_clone.go has to repair the
-// damage. A field added to a Cani*Type without a matching line there is silent,
-// untyped data loss that no compiler catches — this test is the thing that
-// catches it.
-// Inputs: an inventory whose Source strings, ProviderDefaults, DeviceBays,
-// interface ProviderMetadata, ObjectMeta maps and metadata defaults are all set.
-// Outputs: a clone whose corresponding fields equal the originals.
-// Data choice: the map values are ints, not strings, because JSON decodes a
-// number into float64; a value that survives as int proves restoration ran
-// rather than the decoder happening to agree.
 func TestCloneInventoryRestoresEveryNonSerializedField(t *testing.T) {
 	ids := newCloneFixtureIDs()
 	source := newCloneFixture(ids)
@@ -210,18 +194,6 @@ func TestCloneInventoryRestoresEveryNonSerializedField(t *testing.T) {
 	}
 }
 
-// TestCloneInventoryDoesNotAliasTheSource verifies mutating a clone leaves the
-// original untouched.
-//
-// Why it matters: MergeTransformResult only assigns the clone over the receiver
-// once every step has succeeded, so a failed merge must leave the caller's
-// inventory exactly as it was. That guarantee is worthless if the restore table
-// copied a map or slice header instead of its contents, because the discarded
-// clone would have written through to the original anyway.
-// Inputs: a fully populated inventory, cloned, then mutated only via the clone.
-// Outputs: the source's corresponding values are unchanged.
-// Data choice: nested containers are mutated — a map inside a map, and a slice
-// element — because a shallow copy passes a top-level check and fails here.
 func TestCloneInventoryDoesNotAliasTheSource(t *testing.T) {
 	ids := newCloneFixtureIDs()
 	source := newCloneFixture(ids)
@@ -259,17 +231,6 @@ func TestCloneInventoryDoesNotAliasTheSource(t *testing.T) {
 	}
 }
 
-// TestCloneTransformResultRestoresEveryNonSerializedField verifies the
-// TransformResult clone repairs the same damage as the inventory clone.
-//
-// Why it matters: MergeTransformResult clones both sides before touching
-// anything, so provider output gets the same JSON round-trip as the inventory.
-// The two restore paths are separate functions over separate structs, so one
-// can be extended while the other is forgotten; only exercising both catches it.
-// Inputs: a TransformResult carrying the same entities as the inventory fixture.
-// Outputs: sources, provider defaults and interface metadata all survive.
-// Data choice: TransformResult has no Interfaces map of its own, so interface
-// metadata is asserted through the device that embeds it.
 func TestCloneTransformResultRestoresEveryNonSerializedField(t *testing.T) {
 	ids := newCloneFixtureIDs()
 	fixture := newCloneFixture(ids)
@@ -316,20 +277,6 @@ func TestCloneTransformResultRestoresEveryNonSerializedField(t *testing.T) {
 	}
 }
 
-// TestCloneInventoryDropsDerivedStateAndRebuildsTheIndex verifies reverse
-// indices are not carried across the clone, but the provider-key index is.
-//
-// Why it matters: reverse pointers are derived data that must be rebuilt from
-// the forward FKs, never trusted from a previous state — that is the whole
-// reason they carry json:"-". The provider-key index is different: it is a
-// lookup cache the merge relies on immediately, so cloneInventory rebuilds it
-// explicitly rather than leaving it empty.
-// Inputs: an inventory whose reverse indices have been populated by hand, as a
-// stale state would be.
-// Outputs: a clone with the hand-set reverse index gone and a working
-// provider-key lookup.
-// Data choice: the reverse index is deliberately set to a wrong value so a
-// clone that copied it would be distinguishable from one that dropped it.
 func TestCloneInventoryDropsDerivedStateAndRebuildsTheIndex(t *testing.T) {
 	ids := newCloneFixtureIDs()
 	source := newCloneFixture(ids)

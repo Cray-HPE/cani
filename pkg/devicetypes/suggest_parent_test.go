@@ -164,22 +164,6 @@ func TestSearchParentCandidates(t *testing.T) {
 	}
 }
 
-// TestProviderPrefixScore verifies the prefix score reads the identity keys
-// the providers declare, in the bucket of the provider that wrote both
-// sides, and nothing else.
-//
-// Why it matters: which keys identify a device is the providers' to say;
-// the scorer used to name xname and the CSM and Redfish buckets itself, and
-// read values outside every bucket, which no provider owns. A key that is
-// not declared, or held by different providers on the two sides, must not
-// score.
-// Inputs: CSM buckets whose xnames share a prefix, scored with xname
-// declared, with no keys, with nil metadata on one side, with xnames that
-// share no prefix, with the candidate's xname in another provider's bucket,
-// and with both xnames outside any bucket.
-// Outputs: 30 for the first, 0 for every other.
-// Data choice: the same xnames are reused across cases, so only the
-// declaration and the placement of the values decide the score.
 func TestProviderPrefixScore(t *testing.T) {
 	xname := []string{"xname"}
 	csm := func(value string) map[string]any { return map[string]any{"csm": map[string]any{"xname": value}} }
@@ -204,15 +188,6 @@ func TestProviderPrefixScore(t *testing.T) {
 	}
 }
 
-// TestClampScore verifies clampScore bounds a raw score into the 0–100 range.
-//
-// Why it matters: scores are summed from several heuristics and surfaced to the
-// operator as a confidence percentage, so values must never exceed 100 or drop
-// below 0 regardless of how many bonuses accumulate.
-// Inputs: a value above 100, a negative value, and three in-range values
-// including both endpoints. Outputs: 100 for the over-max, 0 for the negative,
-// and the unchanged value otherwise. Data choice: testing both clamp branches
-// plus the endpoints proves the comparisons are inclusive and one-sided.
 func TestClampScore(t *testing.T) {
 	cases := map[int]int{150: 100, -5: 0, 50: 50, 0: 0, 100: 100}
 	for in, want := range cases {
@@ -222,16 +197,6 @@ func TestClampScore(t *testing.T) {
 	}
 }
 
-// TestMetaString verifies metaString returns string values directly, formats
-// non-string values, and returns empty for a missing key.
-//
-// Why it matters: provider metadata is heterogeneous (any-typed), so the prefix
-// scorer relies on metaString to coerce numbers and missing keys into
-// comparable strings without panicking.
-// Inputs: a map with a string value, an integer value, and a probe for an
-// absent key. Outputs: the raw string, the integer rendered as text, and "".
-// Data choice: the int case forces the fmt.Sprintf fallback that a string-only
-// test would miss, and the absent key covers the not-ok guard.
 func TestMetaString(t *testing.T) {
 	m := map[string]any{"s": "hello", "n": 42}
 	if got := metaString(m, "s"); got != "hello" {
@@ -245,19 +210,6 @@ func TestMetaString(t *testing.T) {
 	}
 }
 
-// TestRackDetail verifies rackDetail renders model/type, capacity, and resolved
-// location context for a rack candidate.
-//
-// Why it matters: this string is the operator's at-a-glance summary when
-// choosing a parent rack, so each populated attribute must appear and a missing
-// location must be omitted gracefully.
-// Inputs: a rack with Model, UHeight, one occupying device, and a Location that
-// resolves in the inventory; a second rack with no Model but a Type set; and a
-// rack whose Location is not present in the inventory. Outputs: a detail string
-// containing the model, "U"/"occupied", and "location:" for the first; the Type
-// string for the second; and no location fragment for the third. Data choice:
-// the Model-vs-Type pair exercises the if/else-if, and the unresolved location
-// covers the lookup-miss branch.
 func TestRackDetail(t *testing.T) {
 	inv := NewInventory()
 	locID := uuid.New()
@@ -282,17 +234,6 @@ func TestRackDetail(t *testing.T) {
 	}
 }
 
-// TestLocationDetail verifies locationDetail concatenates every populated
-// attribute of a location candidate.
-//
-// Why it matters: this summary helps an operator pick the right site/room when
-// reparenting a rack, so type, rack count, facility, and description must all
-// surface.
-// Inputs: a location with LocationType, one rack, Facility, and Description set,
-// then an empty location. Outputs: a string containing all four attributes and
-// the rack count, and an empty string for the empty location. Data choice:
-// populating every optional field at once asserts none of the append branches is
-// skipped, while the empty case covers the all-absent path.
 func TestLocationDetail(t *testing.T) {
 	loc := &CaniLocationType{
 		LocationType: "site",
@@ -312,19 +253,6 @@ func TestLocationDetail(t *testing.T) {
 	}
 }
 
-// TestScoreRackToLocation verifies scoreRackToLocation awards name-similarity and
-// existing-rack bonuses with matching reasons, and scores an unrelated pair at
-// zero.
-//
-// Why it matters: rack-to-location scoring drives the ranked parent list for
-// orphan racks, so both bonus branches must fire together for a strong match and
-// neither for an unrelated one.
-// Inputs: an orphan named "datacenter-rack" against a location named
-// "datacenter1" that already has a rack, then the same orphan against an
-// unrelated empty location. Outputs: a positive score with both reason strings
-// for the first, and a zero score with no reasons for the second. Data choice:
-// the shared "datacenter" prefix guarantees name similarity while the pre-
-// existing rack triggers the second bonus, isolating both additive branches.
 func TestScoreRackToLocation(t *testing.T) {
 	orphan := OrphanItem{Name: "datacenter-rack", Kind: "rack"}
 
@@ -344,17 +272,6 @@ func TestScoreRackToLocation(t *testing.T) {
 	}
 }
 
-// TestSuggestDeviceParentsMinScoreAndNilSkip verifies suggestDeviceParents skips
-// nil rack entries and applies the minimum score of 1 to a rack that earns no
-// heuristic points.
-//
-// Why it matters: the prompt shows every rack so an operator can always choose
-// one, which requires a floor score; meanwhile nil map entries must never
-// produce a phantom suggestion.
-// Inputs: an inventory containing a nil rack entry and one real rack that scores
-// zero (no name overlap, zero UHeight). Outputs: exactly one suggestion whose
-// score is the clamped minimum of 1. Data choice: a zero-scoring rack isolates
-// the score<1 floor branch, and the nil entry covers the continue guard.
 func TestSuggestDeviceParentsMinScoreAndNilSkip(t *testing.T) {
 	inv := NewInventory()
 	inv.Racks[uuid.New()] = nil

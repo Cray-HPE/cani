@@ -68,15 +68,6 @@ func locationCreateOnMissServer(locTypeID, createdLocID uuid.UUID, postCalls *in
 // GetLocation — caches on hit, auto-creates when enabled, errors otherwise.
 // -----------------------------------------------------------------------------
 
-// TestGetLocation_FetchesAndCachesFromAPI verifies GetLocation fetches a location
-// by name from the API and caches it for subsequent resolution.
-//
-// Why it matters: devices, racks and IPAM all resolve their location by name;
-// caching the hit avoids repeated lookups during a single export.
-// Inputs: a location name. Outputs: a *CachedItem and an error; the cache map is
-// asserted to hold the result.
-// Data choice: name "DC1" with one matching result is the canonical hit, and the
-// test inspects the locations cache directly to confirm the write.
 func TestGetLocation_FetchesAndCachesFromAPI(t *testing.T) {
 	locID := uuid.New()
 	var calls int
@@ -100,13 +91,6 @@ func TestGetLocation_FetchesAndCachesFromAPI(t *testing.T) {
 	}
 }
 
-// TestGetLocation_ReturnsErrorOnNon200 verifies a non-200 locations list response
-// is surfaced as an error.
-//
-// Why it matters: a server error must abort resolution rather than be treated as
-// "location absent", which could trigger an unwanted auto-create.
-// Inputs: a name with the server returning 500. Outputs: a non-nil error.
-// Data choice: a 500 with a detail body models a transient Nautobot failure.
 func TestGetLocation_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{"detail":"boom"}`))
@@ -117,15 +101,6 @@ func TestGetLocation_ReturnsErrorOnNon200(t *testing.T) {
 	}
 }
 
-// TestGetLocation_NotFoundWithoutCreateReturnsError verifies GetLocation errors
-// when the location is missing and auto-creation is disabled.
-//
-// Why it matters: by default cani must not invent locations; a missing required
-// location is an operator error that should stop the export.
-// Inputs: a name with an empty result list and createLocations=false (default).
-// Outputs: a non-nil error.
-// Data choice: name "ghost" against an empty list models a required location the
-// operator forgot to define.
 func TestGetLocation_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -137,16 +112,6 @@ func TestGetLocation_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetLocation_CreatesWhenNotFoundAndCreateEnabled verifies GetLocation
-// auto-creates the location when it is missing and creation is enabled.
-//
-// Why it matters: some workflows opt into letting the export create locations on
-// demand; this exercises that resolve-or-create path end to end.
-// Inputs: a name, with SetCreateLocations(true) and a server that misses then
-// accepts a create POST. Outputs: the created *CachedItem and an error; exactly
-// one create POST is expected.
-// Data choice: the server returns an existing "Section" location-type so the
-// create can resolve its type FK, isolating the location create itself.
 func TestGetLocation_CreatesWhenNotFoundAndCreateEnabled(t *testing.T) {
 	locTypeID := uuid.New()
 	createdLocID := uuid.New()
@@ -172,14 +137,6 @@ func TestGetLocation_CreatesWhenNotFoundAndCreateEnabled(t *testing.T) {
 // LookupLocation — never creates; returns nil,nil when not found.
 // -----------------------------------------------------------------------------
 
-// TestLookupLocation_FetchesAndCachesFromAPI verifies LookupLocation fetches a
-// location by name and caches it, without ever creating one.
-//
-// Why it matters: LookupLocation is the non-creating sibling of GetLocation used
-// where a miss should be tolerated; it must still cache hits for reuse.
-// Inputs: a location name. Outputs: a *CachedItem and an error; the cache is
-// asserted to hold the result.
-// Data choice: name "Room-A" with one match exercises the hit-and-cache path.
 func TestLookupLocation_FetchesAndCachesFromAPI(t *testing.T) {
 	locID := uuid.New()
 	var calls int
@@ -203,13 +160,6 @@ func TestLookupLocation_FetchesAndCachesFromAPI(t *testing.T) {
 	}
 }
 
-// TestLookupLocation_ReturnsNilWhenNotFound verifies LookupLocation returns
-// (nil, nil) when no location matches.
-//
-// Why it matters: callers rely on a nil result (not an error) to decide whether
-// to create the location during the locations phase.
-// Inputs: an unmatched name. Outputs: nil item and nil error.
-// Data choice: name "ghost" against an empty list models a clean miss.
 func TestLookupLocation_ReturnsNilWhenNotFound(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -224,13 +174,6 @@ func TestLookupLocation_ReturnsNilWhenNotFound(t *testing.T) {
 	}
 }
 
-// TestLookupLocation_ReturnsErrorOnNon200 verifies a non-200 locations list
-// response is surfaced as an error.
-//
-// Why it matters: a server error must not be mistaken for "location absent",
-// which would cause a spurious create.
-// Inputs: a name with the server returning 500. Outputs: a non-nil error.
-// Data choice: a 500 with a detail body models a transient Nautobot failure.
 func TestLookupLocation_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{"detail":"boom"}`))

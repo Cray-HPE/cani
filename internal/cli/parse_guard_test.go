@@ -27,19 +27,6 @@ package cli
 
 import "testing"
 
-// TestParseRefusesFlagTokenAsValue verifies that a flag written without its
-// value does not swallow the flag that follows it.
-//
-// Why it matters: "--metadata --status Active" used to store "--status" as
-// the metadata value and leave "Active" as a stray positional, so the status
-// was silently lost; the same happened to every value flag.
-// Inputs: a string flag "name" (shorthand n) and a bool flag "status"
-// (shorthand s); "name" is given the next token in long, equals and short
-// forms, and the built-in help token.
-// Outputs: each parse fails with the "flag needs an argument" message naming
-// the flag that lacked a value, and the flag stays unchanged.
-// Data choice: both long and short spellings of the swallowed flag are
-// covered because they take different code paths in the parser.
 func TestParseRefusesFlagTokenAsValue(t *testing.T) {
 	cases := []struct {
 		name string
@@ -74,16 +61,6 @@ func TestParseRefusesFlagTokenAsValue(t *testing.T) {
 	}
 }
 
-// TestParseAcceptsDashValuesThatAreNotFlags verifies the guard only reacts to
-// tokens that name a flag in the set.
-//
-// Why it matters: values legitimately start with "-" (negative numbers, names
-// chosen by the user); refusing them would make such values unspellable.
-// Inputs: a string flag "name" and an int flag "offset" given "-1", "-x",
-// "--not-a-flag" and the bare "--" token as values.
-// Outputs: each value is stored verbatim.
-// Data choice: "-x" is one character, like a shorthand, but is not
-// registered, which pins the lookup to registered flags only.
 func TestParseAcceptsDashValuesThatAreNotFlags(t *testing.T) {
 	cases := []struct {
 		name  string

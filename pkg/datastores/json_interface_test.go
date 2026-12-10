@@ -34,13 +34,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestJSONStorePreservesAuthoredInterfaceFields verifies interface instance
-// data survives conversion to embedded specs and repeated save/load cycles.
-//
-// Why it matters: loading must not discard management or custom-field data.
-// Inputs: an added interface with all authored metadata and switchport fields.
-// Outputs: the complete interface is unchanged after each round trip.
-// Data choice: explicit nonzero fields expose omissions in either conversion.
 func TestJSONStorePreservesAuthoredInterfaceFields(t *testing.T) {
 	inventory := devicetypes.NewInventory()
 	deviceID := uuid.New()
@@ -77,13 +70,6 @@ func TestJSONStorePreservesAuthoredInterfaceFields(t *testing.T) {
 	}
 }
 
-// TestJSONStoreRebuildsInterfaceIPAssignments verifies interface IP lists are
-// derived from address assignments rather than stale serialized reverse links.
-//
-// Why it matters: assignment identity must survive rebuilding interface objects.
-// Inputs: one assigned IP and a stale reverse list on its interface.
-// Outputs: repeated rebuilds produce only the actual address UUID, once.
-// Data choice: a different cached UUID exposes trusting or dropping reverse data.
 func TestJSONStoreRebuildsInterfaceIPAssignments(t *testing.T) {
 	inventory := devicetypes.NewInventory()
 	deviceID, interfaceID, addressID := uuid.New(), uuid.New(), uuid.New()

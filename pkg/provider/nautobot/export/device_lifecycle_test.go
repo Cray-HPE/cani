@@ -40,14 +40,6 @@ import (
 // a transient failure is never mistaken for a deletion.
 // -----------------------------------------------------------------------------
 
-// TestDeviceExistsByID_TrueWhenFound verifies that a 200 retrieve response makes
-// deviceExistsByID return (true, nil).
-//
-// Why it matters: confirming a stored Nautobot ID still resolves lets the export
-// reuse it instead of re-creating an already-present device. Inputs: a random
-// device ID, server replying 200. Outputs: exists=true, err=nil.
-// Data choice: an empty {} body suffices because deviceExistsByID branches only
-// on the HTTP status code, not the payload.
 func TestDeviceExistsByID_TrueWhenFound(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -62,15 +54,6 @@ func TestDeviceExistsByID_TrueWhenFound(t *testing.T) {
 	}
 }
 
-// TestDeviceExistsByID_FalseWithoutErrorOn404 verifies that a 404 retrieve
-// response makes deviceExistsByID return (false, nil).
-//
-// Why it matters: a definitive "not found" must be reported as absence without
-// an error so the export can safely re-create or re-resolve the cani device.
-// Inputs: a random device ID, server replying 404. Outputs: exists=false,
-// err=nil.
-// Data choice: 404 is the one non-200 status the method treats as a clean
-// negative; an empty {} body is enough since only the code is examined.
 func TestDeviceExistsByID_FalseWithoutErrorOn404(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusNotFound, `{}`))
@@ -85,14 +68,6 @@ func TestDeviceExistsByID_FalseWithoutErrorOn404(t *testing.T) {
 	}
 }
 
-// TestDeviceExistsByID_ErrorOnUnexpectedStatus verifies that a 500 retrieve
-// response makes deviceExistsByID return an error.
-//
-// Why it matters: a transient failure must not be read as a deletion, otherwise
-// the export could wrongly discard a valid Nautobot ID and duplicate the device.
-// Inputs: a random device ID, server replying 500. Outputs: a non-nil error.
-// Data choice: 500 stands in for any status outside {200,404}, exercising the
-// default error branch that protects the prune logic from false negatives.
 func TestDeviceExistsByID_ErrorOnUnexpectedStatus(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -108,15 +83,6 @@ func TestDeviceExistsByID_ErrorOnUnexpectedStatus(t *testing.T) {
 // confirmed gone (404). It must leave the ID in place otherwise.
 // -----------------------------------------------------------------------------
 
-// TestPruneStaleDeviceID_NoStoredIDIsNoOp verifies that pruneStaleDeviceID does
-// nothing when the device carries no stored Nautobot ID.
-//
-// Why it matters: pruning only makes sense for a recorded ID, so a device with
-// none must skip the existence check entirely and leave its ExternalIDs
-// untouched. Inputs: a device with nil ExternalIDs. Outputs: ExternalIDs stays
-// nil and no HTTP occurs.
-// Data choice: a bare &Exporter{} with no client (and no fake server) proves the
-// method returns before touching the network when there is nothing to prune.
 func TestPruneStaleDeviceID_NoStoredIDIsNoOp(t *testing.T) {
 	// No client is needed: with no stored ID the method returns before any HTTP.
 	e := &Exporter{}
@@ -129,15 +95,6 @@ func TestPruneStaleDeviceID_NoStoredIDIsNoOp(t *testing.T) {
 	}
 }
 
-// TestPruneStaleDeviceID_RemovesIDWhenRemoteGone verifies that a 404 existence
-// check makes pruneStaleDeviceID delete the stored Nautobot ID.
-//
-// Why it matters: clearing a dead ID lets the export fall back to name-based
-// resolution instead of trusting a UUID that no longer exists (e.g. after a
-// Nautobot rebuild). Inputs: a device whose ExternalIDs holds a stale ID, server
-// replying 404. Outputs: the externalIDKeyNautobot entry is removed.
-// Data choice: 404 is the only signal treated as "definitively gone", so it is
-// the precise condition that should trigger deletion.
 func TestPruneStaleDeviceID_RemovesIDWhenRemoteGone(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusNotFound, `{}`))
@@ -156,15 +113,6 @@ func TestPruneStaleDeviceID_RemovesIDWhenRemoteGone(t *testing.T) {
 	}
 }
 
-// TestPruneStaleDeviceID_KeepsIDWhenRemoteExists verifies that a 200 existence
-// check makes pruneStaleDeviceID retain the stored Nautobot ID.
-//
-// Why it matters: a live device must keep its ID so the export updates the
-// existing Nautobot record rather than creating a duplicate. Inputs: a device
-// whose ExternalIDs holds a live ID, server replying 200. Outputs: the ID is
-// unchanged.
-// Data choice: 200 represents a present device, the case where pruning must be a
-// no-op even though an ID is stored.
 func TestPruneStaleDeviceID_KeepsIDWhenRemoteExists(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -183,15 +131,6 @@ func TestPruneStaleDeviceID_KeepsIDWhenRemoteExists(t *testing.T) {
 	}
 }
 
-// TestPruneStaleDeviceID_KeepsIDOnTransientError verifies that a 500 existence
-// check leaves the stored Nautobot ID in place.
-//
-// Why it matters: a momentary server error must never be mistaken for a
-// deletion, or the export would drop a valid ID and risk duplicating the device
-// on the next run. Inputs: a device whose ExternalIDs holds an ID, server
-// replying 500. Outputs: the ID is retained.
-// Data choice: 500 makes deviceExistsByID return an error, so prune's
-// (err==nil && !exists) guard is false and the ID survives.
 func TestPruneStaleDeviceID_KeepsIDOnTransientError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -214,16 +153,6 @@ func TestPruneStaleDeviceID_KeepsIDOnTransientError(t *testing.T) {
 // statusRef resolves a status name into a Nautobot reference union.
 // -----------------------------------------------------------------------------
 
-// TestStatusRef_BuildsReferenceFromCachedStatus verifies that statusRef turns a
-// cached status name into a reference whose ID round-trips back to the cached
-// UUID.
-//
-// Why it matters: nearly every exported object (devices, interfaces, cables)
-// carries a status reference, so the name->UUID->union encoding must be exact.
-// Inputs: a cache holding "Active"->statusID. Outputs: a reference whose Id
-// decodes via AsBulkWritableCableRequestStatusId0 back to statusID.
-// Data choice: seeding the cache directly avoids HTTP and lets the test assert
-// the union encoding in isolation from status lookup or creation.
 func TestStatusRef_BuildsReferenceFromCachedStatus(t *testing.T) {
 	cache := NewLookupCache(nil)
 	statusID := uuid.New()
@@ -241,16 +170,6 @@ func TestStatusRef_BuildsReferenceFromCachedStatus(t *testing.T) {
 	}
 }
 
-// TestStatusRef_ReturnsErrorWhenStatusUnresolvable verifies that statusRef
-// returns an error when the status cannot be resolved.
-//
-// Why it matters: building a reference to a non-existent status would produce an
-// invalid export request, so the failure must propagate from GetStatus rather
-// than yield a half-formed reference. Inputs: a status name absent from cache,
-// server returning an empty list with auto-create off (the default). Outputs: a
-// non-nil error.
-// Data choice: an empty {"count":0,"results":[]} list with createStatuses=false
-// forces GetStatus to report "not found" instead of creating the status.
 func TestStatusRef_ReturnsErrorWhenStatusUnresolvable(t *testing.T) {
 	// Server reports no matching status and auto-creation is off (the default),
 	// so GetStatus — and therefore statusRef — fails.

@@ -62,16 +62,6 @@ func newExportCmd(t *testing.T) *cli.Command {
 	return cmd
 }
 
-// TestExportStringsFromConfig_ReadsAListOrOneString verifies the option is
-// read from a YAML list in either style and from one comma-separated
-// string, and that a key with no value is no entries.
-//
-// Why it matters: the option is typed by hand; reading only one of the
-// forms a list takes in YAML would leave the others exporting nothing.
-// Inputs: the nautobot config section, one written form per case.
-// Outputs: the entries in the order written, and no error.
-// Data choice: the string form carries stray spaces and a trailing comma,
-// which are the two ways a one-line list is usually untidy.
 func TestExportStringsFromConfig_ReadsAListOrOneString(t *testing.T) {
 	both := []string{"csm.xname", "csm.nid=node_id"}
 	tests := []struct {
@@ -106,18 +96,6 @@ func TestExportStringsFromConfig_ReadsAListOrOneString(t *testing.T) {
 	}
 }
 
-// TestExportStringsFromConfig_RefusesWhatIsNotAList verifies a value that
-// is neither a list of text entries nor a string is an error naming the
-// option.
-//
-// Why it matters: "- csm.xname: node_id" and "csm.xname: node_id" both
-// look like the option and decode to mappings; read leniently they name no
-// provider key, so the export would send nothing and say nothing.
-// Inputs: the nautobot config section, one mistaken form per case.
-// Outputs: an error that names provider_metadata_fields.
-// Data choice: a colon in place of "=" in a list entry and under the key
-// are the two ways the syntax is most easily mistyped in YAML; a number
-// stands for any scalar that is not text.
 func TestExportStringsFromConfig_RefusesWhatIsNotAList(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -147,18 +125,6 @@ func TestExportStringsFromConfig_RefusesWhatIsNotAList(t *testing.T) {
 	}
 }
 
-// TestProviderMetadataFields_FlagReplacesTheConfiguredList verifies the
-// export uses the configured entries when --provider-metadata-field is not
-// given and only the flag's entries when it is.
-//
-// Why it matters: a flag that added to the configured list could not be
-// used to export less than the config asks for, and one that was not read
-// would leave the command line with no say at all.
-// Inputs: a config listing csm.xname; the provider's export command with
-// the flag absent, then given once comma-separated and once more.
-// Outputs: csm.xname alone, then the flag's three entries without it.
-// Data choice: the flag is given both ways it can be written, and one of
-// its entries renames the key, so the whole entry syntax passes through.
 func TestProviderMetadataFields_FlagReplacesTheConfiguredList(t *testing.T) {
 	// Arrange.
 	setProviderConfigYAML(t, "export:\n  provider_metadata_fields: [csm.xname]\n")
@@ -193,16 +159,6 @@ func TestProviderMetadataFields_FlagReplacesTheConfiguredList(t *testing.T) {
 	}
 }
 
-// TestProviderMetadataFields_FlagIsNotHeldUpByTheConfig verifies a config
-// value that cannot be read does not fail an export whose flag replaces it.
-//
-// Why it matters: the flag replaces the configured list, so a mistake in a
-// value that is not used should not stop the run that works around it.
-// Inputs: a config whose option is a mapping, and the flag naming
-// csm.xname.
-// Outputs: the flag's entry and no error.
-// Data choice: the mapping is the mistake the config reader refuses on its
-// own, which is what makes its being ignored here observable.
 func TestProviderMetadataFields_FlagIsNotHeldUpByTheConfig(t *testing.T) {
 	// Arrange.
 	setProviderConfigYAML(t, "export:\n  provider_metadata_fields:\n    csm.xname: node_id\n")
@@ -243,17 +199,6 @@ func exportConfigFor(srv *httptest.Server, fields string) string {
 		"export:\n  provider_metadata_fields: " + fields + "\n"
 }
 
-// TestSetupExportFromConfig_HandsTheListToTheExporter verifies the entries
-// the config lists are the projection the exporter is built with.
-//
-// Why it matters: every write takes the projection from the exporter's
-// options; a list that was parsed and not passed on would export nothing
-// while the config said otherwise.
-// Inputs: a config listing csm.xname and a renamed hpcm.hpcm_uuid, and a
-// server that answers the connection check.
-// Outputs: an exporter whose options hold both fields.
-// Data choice: one plain and one renamed entry, so both entry forms are
-// seen arriving.
 func TestSetupExportFromConfig_HandsTheListToTheExporter(t *testing.T) {
 	// Arrange.
 	var requests atomic.Int32
@@ -280,17 +225,6 @@ func TestSetupExportFromConfig_HandsTheListToTheExporter(t *testing.T) {
 	}
 }
 
-// TestSetupExportFromConfig_RefusesABadEntryBeforeConnecting verifies an
-// entry that cannot be read fails the export, quoting the entry, before
-// Nautobot is contacted.
-//
-// Why it matters: an export that went ahead without the field would write
-// every object and leave the operator to find the field missing afterwards.
-// Inputs: a reachable server, and an entry with no provider given in the
-// config in one case and on the flag in the other.
-// Outputs: an error that quotes the entry, and no request to the server.
-// Data choice: "xname" alone is the likeliest slip, a key with its
-// provider left off.
 func TestSetupExportFromConfig_RefusesABadEntryBeforeConnecting(t *testing.T) {
 	tests := []struct {
 		name   string

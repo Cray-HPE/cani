@@ -60,19 +60,6 @@ func seedManufacturerWithID(e *Exporter, name string, id uuid.UUID) {
 // CreateDeviceTypeFromCaniDevice — create a device type from inventory data.
 // -----------------------------------------------------------------------------
 
-// TestCreateDeviceTypeFromCaniDevice_CreatesAndCaches verifies that
-// CreateDeviceTypeFromCaniDevice POSTs a device-type built from inventory
-// fields and caches the result under the device slug.
-//
-// Why it matters: device-types must exist before the devices that reference
-// them; caching by slug lets the rest of the export resolve the type without
-// re-querying or duplicating it.
-// Inputs: a CaniDeviceType{Slug, Model, Manufacturer:"HPE", UHeight:2,
-// IsFullDepth}, a seeded manufacturer, and a 201 response. Outputs: a
-// *CachedItem plus a deviceTypes[slug] cache entry.
-// Data choice: a realistic 2U full-depth HPE server exercises the optional
-// UHeight/IsFullDepth fields, and asserting the slug cache key proves the
-// idempotency hook downstream lookups rely on.
 func TestCreateDeviceTypeFromCaniDevice_CreatesAndCaches(t *testing.T) {
 	dtID := uuid.New()
 	var calls int
@@ -105,18 +92,6 @@ func TestCreateDeviceTypeFromCaniDevice_CreatesAndCaches(t *testing.T) {
 	}
 }
 
-// TestCreateDeviceTypeFromCaniDevice_DefaultsMissingManufacturer verifies that
-// when the device has no Manufacturer, CreateDeviceTypeFromCaniDevice falls
-// back to "Unknown" and still creates the type.
-//
-// Why it matters: inventory data is often incomplete; defaulting keeps the
-// export resilient so a missing manufacturer does not block device-type
-// creation in Nautobot.
-// Inputs: a CaniDeviceType with an empty Manufacturer, with "Unknown" seeded so
-// the fallback resolves from cache. Outputs: the created *CachedItem and a POST
-// body whose manufacturer.id matches the cached Unknown manufacturer.
-// Data choice: seeding "Unknown" with a fixed UUID makes the fallback visible in
-// the generated Nautobot request payload, not merely in a successful response.
 func TestCreateDeviceTypeFromCaniDevice_DefaultsMissingManufacturer(t *testing.T) {
 	dtID := uuid.New()
 	unknownID := uuid.New()
@@ -159,16 +134,6 @@ func TestCreateDeviceTypeFromCaniDevice_DefaultsMissingManufacturer(t *testing.T
 	}
 }
 
-// TestCreateDeviceTypeFromCaniDevice_ReturnsErrorOnNon201 verifies that
-// CreateDeviceTypeFromCaniDevice returns an error when the create responds with
-// 400.
-//
-// Why it matters: a failed device-type create must abort so devices are not
-// exported referencing a type that was never persisted in Nautobot.
-// Inputs: a seeded manufacturer and a 400 response. Outputs: a non-nil error.
-// Data choice: a 400 with a {"detail"} body models a Nautobot validation
-// rejection, and the seeded manufacturer isolates the failure to the create
-// call.
 func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorOnNon201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{"detail":"bad"}`))
@@ -181,16 +146,6 @@ func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorOnNon201(t *testing.T) {
 	}
 }
 
-// TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForNilDevice verifies that
-// CreateDeviceTypeFromCaniDevice returns an error for a nil device without
-// making any HTTP call.
-//
-// Why it matters: guarding nil input prevents a panic mid-export and signals a
-// programming or data error early.
-// Inputs: a nil device on a cache built with a nil client. Outputs: a non-nil
-// error.
-// Data choice: a nil client guarantees the test fails loudly (panic) if the
-// guard is missing and any request is attempted.
 func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForNilDevice(t *testing.T) {
 	cache := NewLookupCache(nil) // nil client: any HTTP would panic
 	if _, err := cache.CreateDeviceTypeFromCaniDevice(nil); err == nil {
@@ -198,17 +153,6 @@ func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForNilDevice(t *testing.T) {
 	}
 }
 
-// TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForEmptySlug verifies that
-// CreateDeviceTypeFromCaniDevice returns an error when the device's Slug is
-// empty.
-//
-// Why it matters: the slug is the cache key device-types are stored and
-// resolved under; without it the export could not link devices to their type,
-// so the input must be rejected.
-// Inputs: a CaniDeviceType{Slug:""} on a nil-client cache. Outputs: a non-nil
-// error.
-// Data choice: an empty slug with a nil client confirms the guard fires before
-// any HTTP work.
 func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForEmptySlug(t *testing.T) {
 	cache := NewLookupCache(nil)
 	device := &devicetypes.CaniDeviceType{Slug: "", Model: "x"}
@@ -221,16 +165,6 @@ func TestCreateDeviceTypeFromCaniDevice_ReturnsErrorForEmptySlug(t *testing.T) {
 // CreateDeviceTypeFromLocal — create a device type from the local YAML library.
 // -----------------------------------------------------------------------------
 
-// TestCreateDeviceTypeFromLocal_ReturnsErrorForUnknownSlug verifies that
-// CreateDeviceTypeFromLocal errors when the slug is absent from the builtin
-// device-type library.
-//
-// Why it matters: this path seeds Nautobot from cani's local YAML library; an
-// unknown slug means there is no definition to export, which must fail rather
-// than create an empty type.
-// Inputs: a bogus slug on a nil-client cache. Outputs: a non-nil error.
-// Data choice: an obviously fake slug guarantees a library miss without
-// depending on which builtins happen to exist.
 func TestCreateDeviceTypeFromLocal_ReturnsErrorForUnknownSlug(t *testing.T) {
 	cache := NewLookupCache(nil)
 	if _, err := cache.CreateDeviceTypeFromLocal("definitely-not-a-real-slug"); err == nil {
@@ -238,17 +172,6 @@ func TestCreateDeviceTypeFromLocal_ReturnsErrorForUnknownSlug(t *testing.T) {
 	}
 }
 
-// TestCreateDeviceTypeFromLocal_CreatesFromLibrary verifies that
-// CreateDeviceTypeFromLocal looks up a local device-type by slug, creates it in
-// Nautobot, and caches it under that slug.
-//
-// Why it matters: cani ships a curated hardware library; exporting from it
-// gives Nautobot accurate device-types without manual data entry.
-// Inputs: a test-only registered slug with manufacturer "Acme" (seeded so it
-// resolves from cache) and a 201 response. Outputs: the created *CachedItem plus
-// a deviceTypes[slug] entry.
-// Data choice: registering a unique local type keeps the test independent of
-// embedded fixture contents while still driving the local-library lookup path.
 func TestCreateDeviceTypeFromLocal_CreatesFromLibrary(t *testing.T) {
 	const slug = "export-local-test-device-type"
 	const manufacturer = "Acme"

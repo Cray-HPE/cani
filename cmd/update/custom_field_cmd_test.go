@@ -55,18 +55,6 @@ func customFieldDevice(t *testing.T) (*cmdtest.Harness, uuid.UUID) {
 	return cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory), deviceID
 }
 
-// TestUpdateDeviceRejectsCustomFieldAtParseTime verifies that update's
-// --custom-field fails before the command runs, with the same errors add
-// gives, for both a malformed pair and a flag written without its value.
-//
-// Why it matters: add and update expose the same flag; a pair the parser let
-// through would be reported after the device had been loaded and resolved,
-// and "--status" taken as a value would silently lose the flag after it.
-// Inputs: an inventory holding "cn-01"; "--custom-field bogus", then
-// "--custom-field --status Active".
-// Outputs: an error naming --custom-field for each, zero Save calls.
-// Data choice: the second argv is the one first reported against add,
-// replayed against update to prove the parser guard is not add-specific.
 func TestUpdateDeviceRejectsCustomFieldAtParseTime(t *testing.T) {
 	cases := []struct {
 		name string
@@ -95,21 +83,6 @@ func TestUpdateDeviceRejectsCustomFieldAtParseTime(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceSetsAndClearsCustomFields verifies one update can set a
-// field, null a defined one and delete a key that has no definition, and
-// leaves every other key alone.
-//
-// Why it matters: this is the only way to change a custom field from the
-// command line. A defined field must become an explicit null so the next
-// export clears it remotely, and a key with no definition, such as a pair
-// carried over from --metadata, must be removable or it stays for good.
-// Inputs: `update device cn-01` setting an integer and clearing a defined
-// text field and an undefined key.
-// Outputs: one Save; the integer stored as an int, the text field present
-// as nil, the undefined key gone, the required date and the other undefined
-// key untouched.
-// Data choice: the device holds two undefined keys so that deleting one is
-// distinguishable from dropping every key without a definition.
 func TestUpdateDeviceSetsAndClearsCustomFields(t *testing.T) {
 	// Arrange.
 	harness, deviceID := customFieldDevice(t)
@@ -131,18 +104,6 @@ func TestUpdateDeviceSetsAndClearsCustomFields(t *testing.T) {
 	}
 }
 
-// TestUpdateDeviceRefusesCustomFieldEditsAndSavesNothing verifies an edit the
-// definitions do not allow fails the whole update, valid flags included.
-//
-// Why it matters: an update that saved its valid half would leave the
-// operator to work out which flags took effect.
-// Inputs: a valid --description with, in turn, a key that has no
-// definition, a value of the wrong type, a clear of a required field, a
-// clear of a key the device neither holds nor has a definition for, and one
-// key both set and cleared.
-// Outputs: an error holding each wanted fragment, and zero Save calls.
-// Data choice: each refusal is paired with a flag that would otherwise
-// succeed, so a partial save would be visible as a Save call.
 func TestUpdateDeviceRefusesCustomFieldEditsAndSavesNothing(t *testing.T) {
 	cases := []struct {
 		name string

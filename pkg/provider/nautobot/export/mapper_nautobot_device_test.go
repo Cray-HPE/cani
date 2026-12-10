@@ -34,17 +34,6 @@ import (
 
 // ---------- MapToNautobotDevice (full path with populated cache) ----------
 
-// TestMapToNautobotDeviceFull verifies that MapToNautobotDevice produces a
-// fully-populated BulkWritableDeviceRequest (name, serial, asset_tag, comments)
-// when device-type, location, status, and role caches are all pre-seeded.
-//
-// Why it matters: bulk device creation is the primary export path; every
-// required FK must resolve from cache and every scalar field must round-trip so
-// Nautobot records match the cani inventory.
-// Inputs: a fully-populated CaniDeviceType plus a cache holding the slug,
-// location, status, and role. Outputs: a non-nil request with all fields set.
-// Data choice: realistic HPE DL360 values exercise the all-fields-present path
-// with no auto-creation or error branches.
 func TestMapToNautobotDeviceFull(t *testing.T) {
 	cache := NewLookupCache(nil)
 
@@ -108,16 +97,6 @@ func TestMapToNautobotDeviceFull(t *testing.T) {
 
 // ---------- MapToNautobotDevice with custom fields ----------
 
-// TestMapToNautobotDeviceWithCustomFields verifies that MapToNautobotDevice
-// carries a device's custom fields into the request's CustomFields, keys such
-// as "xname" and "import_date".
-//
-// Why it matters: a device's custom fields must reach Nautobot on a bulk
-// create, so exported devices stay traceable to their source.
-// Inputs: a fully classified CaniDeviceType with two custom fields. Outputs: a
-// BulkWritableDeviceRequest whose *CustomFields holds both keys.
-// Data choice: all reference caches are seeded so mapping reaches the
-// custom-field step without resolution errors.
 func TestMapToNautobotDeviceWithCustomFields(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -174,16 +153,6 @@ func TestMapToNautobotDeviceWithCustomFields(t *testing.T) {
 
 // ---------- MapToNautobotDevice with comments ----------
 
-// TestMapToNautobotDeviceComments verifies MapToNautobotDevice copies the cani
-// Comments field into the Nautobot device request.
-//
-// Why it matters: operator notes on a device must survive the export so they
-// remain visible in Nautobot.
-// Inputs: a fully resolvable device (seeded type/location/status/role) with
-// Comments="Important device". Outputs: a request whose Comments points to that
-// string.
-// Data choice: all FK caches are pre-seeded so the test isolates comment mapping
-// from FK-resolution failures.
 func TestMapToNautobotDeviceComments(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -227,15 +196,6 @@ func TestMapToNautobotDeviceComments(t *testing.T) {
 
 // ---------- MapToNautobotDevice with serial and asset_tag ----------
 
-// TestMapToNautobotDeviceSerialAndAssetTag verifies MapToNautobotDevice copies
-// Serial and AssetTag into the Nautobot device request.
-//
-// Why it matters: serial and asset tag are key asset-tracking fields that must
-// transfer accurately from cani into Nautobot.
-// Inputs: a resolvable device with Serial="SN-99887766" and AssetTag="ASSET-XYZ".
-// Outputs: a request whose Serial and AssetTag pointers hold those values.
-// Data choice: distinctive sentinel strings make an accidental swap or drop
-// obvious.
 func TestMapToNautobotDeviceSerialAndAssetTag(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()

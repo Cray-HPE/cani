@@ -47,14 +47,6 @@ func sameNamedVRFs(inventory *devicetypes.Inventory, namespaces ...string) []uui
 	return ids
 }
 
-// TestUpdateVRFResolvesTheNamespaceQualifiedName verifies "namespace/name"
-// picks the VRF in that namespace and leaves its Global namesake alone.
-//
-// Why it matters: a bare name used to match any namespace's VRF, so a tenant
-// VRF could only be told apart from the Global one by UUID.
-// Inputs: VRFs named blue in Global and tenant-a; "tenant-a/blue --rd 65000:10".
-// Outputs: one save, the tenant-a RD set and the Global RD still empty.
-// Data choice: identical names leave only the namespace to choose by.
 func TestUpdateVRFResolvesTheNamespaceQualifiedName(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -74,15 +66,6 @@ func TestUpdateVRFResolvesTheNamespaceQualifiedName(t *testing.T) {
 	}
 }
 
-// TestUpdateVRFSearchesTheNamespaceFlag verifies a bare name is searched in
-// --namespace rather than in Global.
-//
-// Why it matters: --namespace is the form scripts use when the name cannot be
-// rewritten; it must scope the lookup the way the qualified form does.
-// Inputs: VRFs named blue in Global and tenant-a; "blue --namespace tenant-a
-// --description Tenant".
-// Outputs: the tenant-a description set and the Global one untouched.
-// Data choice: as above, only the namespace distinguishes the two.
 func TestUpdateVRFSearchesTheNamespaceFlag(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -103,14 +86,6 @@ func TestUpdateVRFSearchesTheNamespaceFlag(t *testing.T) {
 	}
 }
 
-// TestUpdateVRFReportsAnAmbiguousName verifies a name held by two VRFs in the
-// namespace is refused with both UUIDs and nothing is saved.
-//
-// Why it matters: the old lookup returned the first match, so an update could
-// land on the wrong legacy duplicate without a word.
-// Inputs: two Global VRFs named blue; "blue --description x".
-// Outputs: an error naming both UUIDs and no save.
-// Data choice: exact duplicates cannot be told apart by any other field.
 func TestUpdateVRFReportsAnAmbiguousName(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -131,15 +106,6 @@ func TestUpdateVRFReportsAnAmbiguousName(t *testing.T) {
 	}
 }
 
-// TestUpdateVRFAddsAndRemovesDevicesThroughTheModel verifies --add-device
-// assigns a device once and --remove-device drops it, each counted as a change.
-//
-// Why it matters: device assignments are model state; the command must report
-// a no-op as "no changes" rather than rewrite the datastore.
-// Inputs: a rack with device cn-01 and a Global VRF blue; add cn-01 twice in
-// one call, then remove it.
-// Outputs: one device after the add, none after the remove, one save each.
-// Data choice: repeating the device in one call proves the model dedupes.
 func TestUpdateVRFAddsAndRemovesDevicesThroughTheModel(t *testing.T) {
 	// Arrange.
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
@@ -161,13 +127,6 @@ func TestUpdateVRFAddsAndRemovesDevicesThroughTheModel(t *testing.T) {
 	}
 }
 
-// TestUpdateVRFRemovingAnUnassignedDeviceIsNoChange verifies --remove-device
-// for a device the VRF does not hold fails as "no changes specified".
-//
-// Why it matters: a silent success would hide a mistyped device name.
-// Inputs: device cn-01 that is not in VRF blue; "--remove-device cn-01".
-// Outputs: "no changes specified" and no save.
-// Data choice: the device exists, so only the missing assignment can fail.
 func TestUpdateVRFRemovingAnUnassignedDeviceIsNoChange(t *testing.T) {
 	// Arrange.
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")

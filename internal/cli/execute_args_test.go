@@ -33,18 +33,6 @@ import (
 	"testing"
 )
 
-// TestExecuteUsesSetArgs verifies that Execute parses the arguments given to
-// SetArgs through the real parser, resolving subcommands and flags, and never
-// looks at os.Args once they are set.
-//
-// Why it matters: tests that drive a command tree end to end need the parser
-// in the loop (flag values, positional arity); mutating os.Args for that is a
-// process-global side effect this seam removes.
-// Inputs: a root -> sub tree with a persistent string flag; SetArgs on the
-// root with a subcommand name, the flag and two positionals, while os.Args
-// holds a value that would fail if it were parsed.
-// Outputs: the subcommand's RunE sees the two positionals and the flag value.
-// Data choice: a poisoned os.Args proves the override, not just the parse.
 func TestExecuteUsesSetArgs(t *testing.T) {
 	// Arrange.
 	var gotArgs []string
@@ -80,15 +68,6 @@ func TestExecuteUsesSetArgs(t *testing.T) {
 	}
 }
 
-// TestExecuteWithEmptySetArgsRunsRoot verifies that SetArgs with an empty
-// slice means "no arguments" rather than "fall back to os.Args".
-//
-// Why it matters: a test for a root command's no-argument behaviour must not
-// accidentally pick up the test binary's own flags from os.Args.
-// Inputs: a root whose RunE records that it ran; SetArgs(nil-length slice)
-// while os.Args carries a token the root does not accept.
-// Outputs: RunE runs with no positionals and no error.
-// Data choice: the poisoned os.Args again distinguishes the two meanings.
 func TestExecuteWithEmptySetArgsRunsRoot(t *testing.T) {
 	// Arrange.
 	ran := false
@@ -113,14 +92,6 @@ func TestExecuteWithEmptySetArgsRunsRoot(t *testing.T) {
 	}
 }
 
-// TestExecuteReportsParseErrorsOnStderr verifies a parse failure under SetArgs
-// is returned and printed with usage on the command's error writer.
-//
-// Why it matters: callers of the test seam assert on the error and on what the
-// user would have seen; both must come from the same run.
-// Inputs: a root with an int flag given "abc".
-// Outputs: the returned error and the stderr text both name the flag.
-// Data choice: an int flag exercises the Value.Set wrapping end to end.
 func TestExecuteReportsParseErrorsOnStderr(t *testing.T) {
 	// Arrange.
 	var stderr bytes.Buffer

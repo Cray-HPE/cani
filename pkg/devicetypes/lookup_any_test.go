@@ -83,16 +83,6 @@ func TestLookupAnyNoMatch(t *testing.T) {
 	}
 }
 
-// TestLookupAnyModuleAndCable verifies LookupAny resolves module and cable
-// registry entries, the two categories its existing slug/part-number tests omit.
-//
-// Why it matters: LookupAny is the single entry point used by callers that do
-// not know a key's category, so every registry (rack, device, module, cable)
-// must be reachable or some hardware becomes invisible to lookups.
-// Inputs: a freshly registered module slug and cable slug, each looked up by
-// slug. Outputs: results categorized as Module and Cable with the matching
-// pointer populated. Data choice: distinct fake slugs avoid colliding with the
-// embedded library, and cleanup deletes exactly those two entries.
 func TestLookupAnyModuleAndCable(t *testing.T) {
 	RegisterModuleType(CaniModuleType{
 		Slug:         "test-lookup-any-module",
@@ -128,17 +118,6 @@ func TestLookupAnyModuleAndCable(t *testing.T) {
 	}
 }
 
-// TestLookupAnyByPartNumberAllKinds verifies LookupAny resolves rack, module,
-// and cable registry entries by part number, not just by slug.
-//
-// Why it matters: hardware is frequently referenced by manufacturer part number,
-// so LookupAny must consult each registry's part-number index or those lookups
-// silently fail and callers cannot find known hardware.
-// Inputs: a rack, module, and cable each registered with a distinct part number,
-// then looked up by that number. Outputs: results categorized as Rack, Module,
-// and Cable respectively. Data choice: fake part numbers avoid colliding with
-// the embedded library, and cleanup clears both the slug and part-number maps
-// that Register*Type populates.
 func TestLookupAnyByPartNumberAllKinds(t *testing.T) {
 	RegisterRackType(CaniRackType{Slug: "tla-pn-rack", PartNumber: "PN-RACK-1", Model: "R", Manufacturer: "TestCo"})
 	RegisterModuleType(CaniModuleType{Slug: "tla-pn-mod", PartNumber: "PN-MOD-1", Model: "M", Manufacturer: "TestCo"})

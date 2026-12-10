@@ -32,19 +32,6 @@ import (
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
-// TestAddStampsSerialAndAssetTag verifies the persistent --serial and
-// --asset-tag flags reach a device added by placement and a module added
-// into a bay, and that an unset flag leaves the field empty.
-//
-// Why it matters: the flags are declared once on `add` and applied by every
-// noun; a noun that reads one flag but not the other silently drops the
-// asset tag an operator typed, which is the identity a lab tracks spares by.
-// Inputs: `add device <slug> --serial SN-1 --asset-tag AT-1` into rack-01,
-// then `add module <slug> --device cn-01 --bay PCIe1 --asset-tag AT-2`.
-// Outputs: the device records both values; the module records the asset tag
-// and no serial.
-// Data choice: the module omits --serial to prove the two flags are applied
-// independently rather than as a pair.
 func TestAddStampsSerialAndAssetTag(t *testing.T) {
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
 	harness := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)

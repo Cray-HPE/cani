@@ -32,20 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestFindMatchingModule_NamesTheModuleTheMergeWouldUse verifies the lookup
-// returns the stored module an incoming one would be merged onto, by the
-// merge's own order: its identity before its name, and nothing when neither
-// matches.
-//
-// Why it matters: a caller that needs to know before merging whether a
-// module is new, the sheet import for one, must reach the answer the merge
-// reaches, or it would treat as new a module the merge then folds into
-// another.
-// Inputs: a stored spare named nic-1 and a stored module with serial SN-2;
-// incoming modules matching by name, by serial under another name, and by
-// neither. Outputs: nic-1, the SN-2 module, and nil.
-// Data choice: the serial match carries the stored spare's name as well, so
-// only the identity-first order can explain which module is returned.
 func TestFindMatchingModule_NamesTheModuleTheMergeWouldUse(t *testing.T) {
 	inv := NewInventory()
 	byName := &CaniModuleType{ID: uuid.New(), Name: "nic-1"}
@@ -70,18 +56,6 @@ func TestFindMatchingModule_NamesTheModuleTheMergeWouldUse(t *testing.T) {
 	}
 }
 
-// TestFindMatchingModule_RefusesAnIdentityTwoModulesShare verifies an
-// incoming module whose serial names one stored module and whose asset tag
-// names another is an error, as it is for the merge.
-//
-// Why it matters: folding the module into either would leave two records
-// claiming one identity; the caller has to hear that before it chooses a
-// module to update.
-// Inputs: stored modules with serial SN-1 and with asset tag A-1; an
-// incoming module carrying both. Outputs: no module and an error that
-// counts the two.
-// Data choice: a serial and an asset tag are the two identities a module
-// records, so one of each is the smallest conflict.
 func TestFindMatchingModule_RefusesAnIdentityTwoModulesShare(t *testing.T) {
 	inv := NewInventory()
 	for _, m := range []*CaniModuleType{{ID: uuid.New(), Serial: "SN-1"}, {ID: uuid.New(), AssetTag: "A-1"}} {

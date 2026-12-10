@@ -31,16 +31,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergeDevicesCarriesCustomFields verifies a re-imported device's custom
-// fields, tags and tenant reach the existing record whether it is matched by
-// UUID or by name, both when the value is new and when it changed.
-//
-// Why it matters: re-importing from Nautobot onto an existing inventory is the
-// main round trip; before the fix MergeProperties skipped ObjectMeta and every
-// custom field value set in Nautobot was dropped (PR #281 review).
-// Inputs: an existing device with no custom field (or x=old), merged with an
-// incoming record carrying x=y, a tag and a tenant.
-// Expected: the existing record holds x=y, the tag and tenant.
 func TestMergeDevicesCarriesCustomFields(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -77,13 +67,6 @@ func TestMergeDevicesCarriesCustomFields(t *testing.T) {
 	}
 }
 
-// TestMergePropertiesReportsCustomFieldChange verifies a custom-field-only
-// difference is reported as a change, and an identical one is not.
-//
-// Why it matters: the import decides whether to save on this flag, so a
-// custom-field-only edit made in Nautobot must not be treated as a no-op.
-// Inputs: a device with x=old merged with x=new, then with x=new again.
-// Expected: true, then false.
 func TestMergePropertiesReportsCustomFieldChange(t *testing.T) {
 	c := &CaniDeviceType{Name: "n"}
 	c.CustomFields = map[string]any{"x": "old"}

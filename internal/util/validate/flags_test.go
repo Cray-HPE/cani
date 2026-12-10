@@ -31,19 +31,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/cli"
 )
 
-// TestRejectFlags_NamesTheFlagAndTheCommand verifies that a set flag is
-// refused with its name and the full command path, and that the same flag
-// left unset, or a name the command never registered, is not an error.
-//
-// Why it matters: a parent command hands its persistent flags to every
-// subcommand, including ones with nothing to store them in; the refusal has
-// to say which flag and which command so the user can tell it from a typo.
-// Inputs: root "cani" -> "add" -> "metadata" with an inherited --tag that
-// is set and an inherited --status that is not.
-// Outputs: an error reading `--tag does not apply to "cani add metadata"`
-// for --tag; nil for --status and for an unregistered name.
-// Data choice: a three-level tree proves the path is walked to the root,
-// and the unset sibling proves only flags the user typed are refused.
 func TestRejectFlags_NamesTheFlagAndTheCommand(t *testing.T) {
 	// Arrange.
 	root := &cli.Command{Use: "cani"}

@@ -6,13 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestEnsureUniqueDeviceNamesReservesExistingSuffixes verifies generated names
-// never replace names already present in the transform result.
-//
-// Why it matters: the merge matches by name and would collapse distinct devices.
-// Inputs: two "node" devices plus existing "node-1" and "node-2" devices.
-// Outputs: every UUID keeps a unique name, including after a second call.
-// Data choice: consecutive occupied suffixes require skipping more than one name.
 func TestEnsureUniqueDeviceNamesReservesExistingSuffixes(t *testing.T) {
 	firstID := uuid.MustParse("00000000-0000-0000-0000-000000000001")
 	secondID := uuid.MustParse("00000000-0000-0000-0000-000000000002")
@@ -36,13 +29,6 @@ func TestEnsureUniqueDeviceNamesReservesExistingSuffixes(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultPreservesSuffixCollisionDevices verifies name
-// allocation cannot merge separate incoming UUIDs onto the same device.
-//
-// Why it matters: a successful transform must not silently discard hardware.
-// Inputs: three devices named "node", "node", and "node-1" with distinct serials.
-// Outputs: all original UUIDs and serials survive, with identity remaps unchanged.
-// Data choice: the pre-suffixed name reproduces the smallest data-loss case.
 func TestMergeTransformResultPreservesSuffixCollisionDevices(t *testing.T) {
 	inventory := NewInventory()
 	result := &TransformResult{Devices: make(map[uuid.UUID]*CaniDeviceType)}

@@ -44,12 +44,6 @@ func homeEnv(home string) func(string) string {
 	}
 }
 
-// TestConfigFilePrefersTheFlagOverTheDefault verifies the config file a run
-// uses is the --config flag when given, else cani.yml in the config directory.
-//
-// Why it matters: the default is resolved when a command runs rather than when
-// the flag is defined, so --help and the generated docs no longer carry the
-// home directory of whoever built them.
 func TestConfigFilePrefersTheFlagOverTheDefault(t *testing.T) {
 	getenv := homeEnv(t.TempDir())
 	paths, err := xdg.Resolve(getenv)
@@ -68,13 +62,6 @@ func TestConfigFilePrefersTheFlagOverTheDefault(t *testing.T) {
 	}
 }
 
-// TestConfigFileStopsOnALeftoverConfigUnlessOneIsNamed verifies the default
-// config is refused while a config from an earlier release sits in ~/.cani,
-// and that naming a config with --config is never refused.
-//
-// Why it matters: a new default config would silently replace the old one,
-// with its provider settings and the inventory beside it. Someone who names a
-// config has already said which one to use.
 func TestConfigFileStopsOnALeftoverConfigUnlessOneIsNamed(t *testing.T) {
 	home := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(home, ".cani"), 0700); err != nil {
@@ -100,14 +87,6 @@ func TestConfigFileStopsOnALeftoverConfigUnlessOneIsNamed(t *testing.T) {
 	}
 }
 
-// TestDatastorePathPrefersFlagThenConfigThenDefault verifies the datastore a
-// run uses is the --datastore-path flag, else the config file's value, else
-// the default in the data directory.
-//
-// Why it matters: the default is no longer written to the config file, so this
-// is the one place that decides which inventory a command reads and writes.
-// Data choice: three distinct paths, so a wrong precedence returns a path that
-// belongs to another source.
 func TestDatastorePathPrefersFlagThenConfigThenDefault(t *testing.T) {
 	paths := xdg.Paths{Config: "/home/ada/.config/cani", Data: "/home/ada/.local/share/cani"}
 	cases := []struct {
@@ -135,14 +114,6 @@ func TestDatastorePathPrefersFlagThenConfigThenDefault(t *testing.T) {
 	}
 }
 
-// TestDatastorePathTakesARelativeFlagFromTheWorkingDirectory verifies a
-// relative --datastore-path names a file under the directory the command runs
-// in.
-//
-// Why it matters: the datastore layer no longer resolves paths. A relative
-// flag used to land next to the config file under its base name, whichever
-// directory it named.
-// Data choice: a config value is passed as well, to show the flag still wins.
 func TestDatastorePathTakesARelativeFlagFromTheWorkingDirectory(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cwd, err := os.Getwd()

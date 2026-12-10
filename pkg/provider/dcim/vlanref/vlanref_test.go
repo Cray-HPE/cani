@@ -62,23 +62,6 @@ func (s *site) vlan(name string, vid int, location string) *devicetypes.CaniVLAN
 	return v
 }
 
-// TestIndex_MatchingReadsANumberAsAnIDAndAnythingElseAsAName verifies
-// which VLANs the last part of a reference names: those with the ID when
-// it is a number some VLAN has, those with the name otherwise, and none
-// when nothing has either.
-//
-// Why it matters: the export writes a VLAN by its ID or its name and the
-// import reads what it wrote. Both ask this index, so that a name that
-// happens to be a number is read the same way on the way out and on the
-// way in.
-// Inputs: VLANs mgmt (10) at two sites, data (20), and one named "30" with
-// the ID 99. Outputs: "10" and "mgmt" are both mgmt VLANs, "20" and "data"
-// the one data VLAN, "30" the VLAN of that name, "99" the same VLAN by its
-// ID, and "nope" and "40" nothing; an index told that one mgmt VLAN has
-// no row finds the other alone.
-// Data choice: the VLAN named "30" is the case where a number is a name,
-// because no VLAN has that ID. Two VLANs share a name and an ID, as the
-// same VLAN at two sites does.
 func TestIndex_MatchingReadsANumberAsAnIDAndAnythingElseAsAName(t *testing.T) {
 	s := newSite(t)
 	a, b := s.vlan("mgmt", 10, "DC01"), s.vlan("mgmt", 10, "DC02")
@@ -106,22 +89,6 @@ func TestIndex_MatchingReadsANumberAsAnIDAndAnythingElseAsAName(t *testing.T) {
 	}
 }
 
-// TestIndex_NearestIsTheVLANOfTheRowsOwnPlace verifies which of several
-// VLANs a reference means from a row at a location: the only one there is;
-// else the one at that location, or at the nearest location it is in that
-// has any, where a VLAN with no location is above every location; and none
-// when two are equally near or none is on the way up.
-//
-// Why it matters: a site's switches name their VLANs by ID, and every site
-// has a VLAN 10. Without the place of the row, each of those cells would
-// need a location written in front, or would be refused as ambiguous.
-// Inputs: the two sites with a VLAN at each place a case names, asked from
-// ROW1, from DC02 and from no location. Outputs: the VLAN, or none, for
-// each case.
-// Data choice: each case is one step of the walk upward: the row's own
-// location, one above it, the top, and the VLAN with no location. The two
-// refusals are the ones a guess would hide: two candidates at one level,
-// and candidates only at other sites.
 func TestIndex_NearestIsTheVLANOfTheRowsOwnPlace(t *testing.T) {
 	for _, tt := range []struct {
 		name       string
@@ -163,20 +130,6 @@ func TestIndex_NearestIsTheVLANOfTheRowsOwnPlace(t *testing.T) {
 	}
 }
 
-// TestDeviceLocation_FollowsADeviceToWhereItStands verifies the location a
-// device is at: that of its rack, that of the rack of the device it is in,
-// the location it stands at when it is in no rack, and none when it is
-// placed nowhere.
-//
-// Why it matters: this is the place a device row's VLANs are looked for
-// from. The import asks before the inventory has worked out where each
-// device is, and the export after, and both must get the same answer or a
-// sheet would not import back as it was written.
-// Inputs: a rack at ROW1 with a chassis and a node in a bay of it, a
-// device standing at DC02, and a device with no place. Outputs: ROW1 for
-// the chassis and the node, DC02, and no location.
-// Data choice: only the parent of each device is set, as on a device a row
-// has just built, and not the rack and location the inventory derives.
 func TestDeviceLocation_FollowsADeviceToWhereItStands(t *testing.T) {
 	s := newSite(t)
 	rack := &devicetypes.CaniRackType{ID: uuid.New(), Name: "x1", Location: s.locations["ROW1"]}

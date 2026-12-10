@@ -52,18 +52,6 @@ func addAddress(inventory *devicetypes.Inventory, address string, parent uuid.UU
 	return id
 }
 
-// TestRemovePrefixByCIDRMovesItsChildrenUp verifies "remove prefix <cidr>"
-// removes the Global prefix, hands its address to the parent prefix and
-// leaves the same CIDR in another namespace alone.
-//
-// Why it matters: without the command, a duplicate or stale prefix could only
-// be removed by editing the datastore.
-// Inputs: Global 10.0.0.0/8 holding 10.0.0.0/16, which holds 10.0.0.5; and
-// tenant-a 10.0.0.0/16.
-// Outputs: one save; the Global /16 gone, the address under the /8, and the
-// tenant-a /16 kept.
-// Data choice: the tenant-a copy shows an unqualified CIDR is searched in
-// Global only.
 func TestRemovePrefixByCIDRMovesItsChildrenUp(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -90,14 +78,6 @@ func TestRemovePrefixByCIDRMovesItsChildrenUp(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixAcceptsANamespaceQualifiedCIDR verifies a CIDR written as
-// "namespace/CIDR" removes the prefix in that namespace.
-//
-// Why it matters: the same CIDR exists once per namespace, and a qualified
-// reference is how the operator picks one without looking up a UUID.
-// Inputs: 10.0.0.0/24 in Global and in tenant-a; "tenant-a/10.0.0.0/24".
-// Outputs: the tenant-a prefix is gone and the Global one is kept.
-// Data choice: identical CIDRs leave only the namespace to choose by.
 func TestRemovePrefixAcceptsANamespaceQualifiedCIDR(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -118,17 +98,6 @@ func TestRemovePrefixAcceptsANamespaceQualifiedCIDR(t *testing.T) {
 	}
 }
 
-// TestRemoveRootPrefixNeedsCascade verifies removing a root prefix that holds
-// addresses fails, names --cascade and saves nothing, and that --cascade then
-// removes the prefix and its addresses.
-//
-// Why it matters: removing the prefix alone would leave addresses that cannot
-// be exported, and the error is the operator's only guide to the override.
-// Inputs: a root Global 10.0.0.0/24 holding 10.0.0.5, removed without and
-// then with --cascade.
-// Outputs: first an error naming --cascade and no save; then one save with
-// neither the prefix nor the address left.
-// Data choice: a root prefix is the one case the model refuses.
 func TestRemoveRootPrefixNeedsCascade(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -153,14 +122,6 @@ func TestRemoveRootPrefixNeedsCascade(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixListsDuplicatesByUUID verifies a CIDR held by two legacy
-// records is refused with both UUIDs, and that removing one by UUID works.
-//
-// Why it matters: duplicates are the conflict the operator is told to
-// resolve, and picking either record silently could remove the wrong one.
-// Inputs: two Global 10.0.0.0/24 records; the CIDR, then the first UUID.
-// Outputs: an error listing both UUIDs and no save; then one record left.
-// Data choice: an exact duplicate cannot be told apart by any other field.
 func TestRemovePrefixListsDuplicatesByUUID(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -184,15 +145,6 @@ func TestRemovePrefixListsDuplicatesByUUID(t *testing.T) {
 	}
 }
 
-// TestRemoveIPClearsThePrimaryIP verifies "remove ip" accepts the address as
-// it was added, mask included, and clears the device primary IP that used it.
-//
-// Why it matters: a dangling primary IP fails validation, so the save would
-// be refused and the address could not be removed at all.
-// Inputs: a device whose primary IPv4 is 10.0.0.5 under Global 10.0.0.0/24;
-// the reference "10.0.0.5/24".
-// Outputs: one save, no address, and no primary IP.
-// Data choice: the masked reference is how the address was written on add.
 func TestRemoveIPClearsThePrimaryIP(t *testing.T) {
 	// Arrange.
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
@@ -214,17 +166,6 @@ func TestRemoveIPClearsThePrimaryIP(t *testing.T) {
 	}
 }
 
-// TestRemoveVRFDropsItsPrefixMemberships verifies "remove vrf <name>
-// --namespace tenant-a" removes that namespace's VRF and its prefix
-// memberships.
-//
-// Why it matters: a membership naming a missing VRF fails validation, so the
-// save would be refused.
-// Inputs: tenant-a VRF red with tenant-a 10.0.0.0/24 as a member, and a
-// Global VRF red; the name "red" with --namespace tenant-a.
-// Outputs: one save; the tenant-a VRF and the membership gone, the Global VRF
-// kept.
-// Data choice: the Global namesake shows the flag picks the namespace.
 func TestRemoveVRFDropsItsPrefixMemberships(t *testing.T) {
 	// Arrange.
 	inventory := devicetypes.NewInventory()
@@ -249,18 +190,6 @@ func TestRemoveVRFDropsItsPrefixMemberships(t *testing.T) {
 	}
 }
 
-// TestRemoveVRFListsTheInterfacesStillNamingIt verifies "remove vrf" reports
-// the interfaces whose VRF setting names the removed VRF and leaves that
-// setting as it was.
-//
-// Why it matters: interface VRF settings are names resolved at export, so
-// nothing else tells the operator that an interface now names a VRF that is
-// gone and that export will resolve or skip the name.
-// Inputs: Global VRF blue; device node01 with eth0 naming "blue" and eth1
-// naming "green".
-// Outputs: one save; the log names 1 interface, node01/eth0; eth0 still
-// reads "blue".
-// Data choice: eth1 shows only the removed VRF's name is counted.
 func TestRemoveVRFListsTheInterfacesStillNamingIt(t *testing.T) {
 	// Arrange.
 	inventory, rack := cmdtest.InventoryWithRack("x3000")

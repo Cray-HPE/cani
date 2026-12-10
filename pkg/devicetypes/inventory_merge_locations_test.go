@@ -70,20 +70,6 @@ func TestMergeLocationsKeepsSameNameDifferentSourceIDs(t *testing.T) {
 	}
 }
 
-// TestMergeLocationsSameNameDifferentParents verifies two incoming locations
-// that share a name but hang under different parents are both kept, while a
-// same-named location under an already-known parent still merges into it,
-// whatever order the incoming map iterates in.
-//
-// Why it matters: Nautobot scopes location names to their parent, and a
-// datacenter sheet routinely has a ROW1 on every level; name-only matching
-// silently folded them into one and re-parented every rack beneath them.
-// Inputs: an inventory holding DC01 > L1 > ROW1; incoming L2 (new, under
-// DC01) with its own ROW1, plus a second copy of L1's ROW1 under the existing
-// L1. Outputs: five locations (DC01, L1, L2 and a ROW1 on each level) and
-// the L1 copy remapped to the existing ROW1.
-// Data choice: L2 is new and its ROW1 a child of it, so the match must use
-// the remapped parent and depends on parents being merged first.
 func TestMergeLocationsSameNameDifferentParents(t *testing.T) {
 	inv := NewInventory()
 	dc, l1, row1 := uuid.New(), uuid.New(), uuid.New()
@@ -109,22 +95,6 @@ func TestMergeLocationsSameNameDifferentParents(t *testing.T) {
 	}
 }
 
-// TestMerge_AStoredRackAndLocationTakeWhatAResultStatesAboutWhereAndWhat
-// verifies that a rack the inventory holds takes the facility ID a result
-// gives it, that a location takes the content types, and that a result
-// which gives neither leaves both as they are.
-//
-// Why it matters: the merge overlays a result onto a stored object one
-// value at a time, and these two had no line. A sheet that gave a stored
-// rack its floor-grid coordinate, or changed what a stored location may
-// hold, was read and reported no change, and the value was dropped.
-// Inputs: an inventory with a hall that holds racks and a rack at grid A1;
-// a result that restates both under their UUIDs with grid B7 and content
-// types for racks and devices; then a result that restates both and gives
-// neither value. Outputs: the rack is at B7 and the hall holds racks and
-// devices, after the first result and after the second.
-// Data choice: the second result shows the overlay rule holds for the new
-// lines too: an empty value keeps what is stored.
 func TestMerge_AStoredRackAndLocationTakeWhatAResultStatesAboutWhereAndWhat(t *testing.T) {
 	inv := NewInventory()
 	hall, rack := uuid.New(), uuid.New()

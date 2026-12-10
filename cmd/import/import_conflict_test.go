@@ -34,20 +34,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergeTransformResultNamesCascadeWhenThePrefixHoldsAddresses verifies the
-// remove command an import names for a conflicting root prefix carries
-// --cascade exactly when the plain removal would be refused.
-//
-// Why it matters: the printed remedy is followed literally; for a root prefix
-// that holds addresses the plain command fails with a second error, so the
-// hint must name the cascade up front, and must not name it when a plain
-// removal would do.
-// Inputs: the prefix conflict fixture, once with an address under the
-// existing prefix and once without.
-// Outputs: "cani alpha remove prefix <record> --cascade" with the address,
-// no --cascade without it.
-// Data choice: the same conflict with and without the held address isolates
-// the flag to the model's refusal.
 func TestMergeTransformResultNamesCascadeWhenThePrefixHoldsAddresses(t *testing.T) {
 	for name, holdsAddress := range map[string]bool{"root prefix holding an address": true, "empty prefix": false} {
 		t.Run(name, func(t *testing.T) { assertCascadeHint(t, holdsAddress) })

@@ -78,16 +78,6 @@ func relationshipServer(relKey string, relID uuid.UUID, assocPosted *bool) http.
 	}
 }
 
-// TestLoadRelationships_CreatesAssignedVLANs verifies a device's assigned VLANs
-// become assigned_vlans associations, creating the relationship definition.
-//
-// Why it matters: the assigned_vlans relationship records which VLANs are
-// configured on a switch; without it, downstream fabric tooling cannot tell
-// which networks a switch carries.
-// Inputs: a device with one assigned VLAN, its Nautobot ID set, and a VID->VLAN
-// map; the server has no existing definition or association. Outputs:
-// RelationshipsCreated=1 and an association POST.
-// Data choice: a single leaf with one VLAN isolates the create-and-associate path.
 func TestLoadRelationships_CreatesAssignedVLANs(t *testing.T) {
 	resetRelationshipCache()
 	relID := uuid.New()
@@ -113,15 +103,6 @@ func TestLoadRelationships_CreatesAssignedVLANs(t *testing.T) {
 	}
 }
 
-// TestLoadRelationships_CreatesBMCDevice verifies a BMC device's parent link
-// becomes a bmc_device association.
-//
-// Why it matters: the bmc_device relationship ties a BMC (iLO) to the node it
-// manages; losing it breaks out-of-band tooling that navigates from node to BMC.
-// Inputs: a BMC device whose BMCParent points at a parent device, both with
-// Nautobot IDs set, and no existing definition/association. Outputs:
-// RelationshipsCreated=1 and an association POST.
-// Data choice: a compute node and its iLO mirror the canonical BMC pairing.
 func TestLoadRelationships_CreatesBMCDevice(t *testing.T) {
 	resetRelationshipCache()
 	relID := uuid.New()
@@ -149,14 +130,6 @@ func TestLoadRelationships_CreatesBMCDevice(t *testing.T) {
 	}
 }
 
-// TestCreateAssociation_SkipsExisting verifies an association already present in
-// Nautobot is not recreated.
-//
-// Why it matters: re-running an export must be idempotent; recreating an
-// association would duplicate it (for many-to-many) or error (for one-to-one).
-// Inputs: a server whose association list returns one match and which fails the
-// test on any association POST. Outputs: RelationshipsSkipped=1, none created.
-// Data choice: erroring on POST makes the no-duplicate guarantee explicit.
 func TestCreateAssociation_SkipsExisting(t *testing.T) {
 	resetRelationshipCache()
 	handler := func(w http.ResponseWriter, r *http.Request) {

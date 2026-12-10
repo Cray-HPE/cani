@@ -44,16 +44,6 @@ func vrfWithDevice() (*Inventory, *CaniVRF, uuid.UUID) {
 	return inv, vrf, device
 }
 
-// TestAddVRFDeviceAssignsOnceAndRequiresTheDevice verifies AddVRFDevice adds
-// an existing device once, reports a repeat as no change, and refuses a
-// device the inventory does not hold.
-//
-// Why it matters: AddVRF validates a new VRF's devices; an assignment added
-// later must meet the same rule or export fails on a device Nautobot lacks.
-// Inputs: a VRF, an existing device added twice, then a random UUID.
-// Outputs: (true, nil), (false, nil), then an error naming the device, with
-// the assignment list holding the one device throughout.
-// Data choice: the repeat and the unknown UUID each exercise one guard.
 func TestAddVRFDeviceAssignsOnceAndRequiresTheDevice(t *testing.T) {
 	// Arrange.
 	inv, vrf, device := vrfWithDevice()
@@ -76,17 +66,6 @@ func TestAddVRFDeviceAssignsOnceAndRequiresTheDevice(t *testing.T) {
 	}
 }
 
-// TestRemoveDeviceDropsAnAssignmentWhoseDeviceIsGone verifies RemoveDevice
-// drops an assignment whether or not the device still exists and reports an
-// absent assignment as no change.
-//
-// Why it matters: a device removed from the inventory can leave its VRF
-// assignment behind; the VRF must be able to shed it.
-// Inputs: a VRF assigned a UUID with no device; remove it, then remove it
-// again.
-// Outputs: true then false, with no assignments left.
-// Data choice: no device exists for the UUID, so existence cannot be what
-// the method checks.
 func TestRemoveDeviceDropsAnAssignmentWhoseDeviceIsGone(t *testing.T) {
 	// Arrange.
 	gone := uuid.New()
@@ -102,16 +81,6 @@ func TestRemoveDeviceDropsAnAssignmentWhoseDeviceIsGone(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixVRFReferenceByUUIDNeedsNoVRF verifies a UUID reference is
-// dropped from the memberships even when no VRF has that UUID.
-//
-// Why it matters: RemoveVRF promises a membership left by a VRF that is gone
-// can be dropped; a resolver that insisted on finding the VRF first would
-// break that promise for every caller that holds only the reference text.
-// Inputs: a prefix whose only membership names a UUID with no VRF.
-// Outputs: (true, nil) and no memberships.
-// Data choice: an empty VRF map makes any lookup fail, so only remove-by-ID
-// can succeed.
 func TestRemovePrefixVRFReferenceByUUIDNeedsNoVRF(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -127,17 +96,6 @@ func TestRemovePrefixVRFReferenceByUUIDNeedsNoVRF(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixVRFReferenceByName verifies a name clears the legacy VRF
-// name when it matches it, otherwise resolves the VRF in the prefix's
-// namespace and drops that membership, and reports an unknown name.
-//
-// Why it matters: the three spellings an operator can give must each reach
-// the right model edit without the caller inspecting the prefix.
-// Inputs: tenant-a prefix with legacy name stale and a membership of
-// tenant-a VRF blue; refs "stale", "blue", "red".
-// Outputs: true with the legacy name cleared; true with no memberships; an
-// error for red.
-// Data choice: stale exists nowhere, so it can only be the legacy name.
 func TestRemovePrefixVRFReferenceByName(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -162,14 +120,6 @@ func TestRemovePrefixVRFReferenceByName(t *testing.T) {
 	}
 }
 
-// TestResolveVRFReferenceListsAmbiguousCandidates verifies an ambiguous name
-// is refused with every candidate UUID, as the prefix and address resolvers do.
-//
-// Why it matters: an operator told only "use the UUID" has to run a second
-// command to find it; the error should carry the choice.
-// Inputs: two Global VRFs named blue; the reference "blue".
-// Outputs: an error containing both UUIDs.
-// Data choice: exact duplicates leave nothing but the UUIDs to choose by.
 func TestResolveVRFReferenceListsAmbiguousCandidates(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

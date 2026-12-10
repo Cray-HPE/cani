@@ -31,18 +31,6 @@ import (
 	"testing"
 )
 
-// TestStringToStringCollectsPairs verifies the repeatable key=value flag
-// keeps every pair, splits on the first "=" only, and lets a later pair
-// overwrite an earlier key.
-//
-// Why it matters: providers receive these pairs verbatim as the generic CLI
-// input for their own metadata sections; a value that itself contains "="
-// must survive, and "last wins" is the behaviour callers already relied on.
-// Inputs: "--metadata owner=ops --metadata note=a=b --metadata owner=net".
-// Outputs: GetStringToString returns {owner: net, note: a=b}; String renders
-// the pairs sorted by key; Type reports stringToString for help output.
-// Data choice: "note=a=b" is the shortest value that distinguishes a
-// first-"=" split from a last-"=" split.
 func TestStringToStringCollectsPairs(t *testing.T) {
 	// Arrange.
 	fs := &FlagSet{}
@@ -72,18 +60,6 @@ func TestStringToStringCollectsPairs(t *testing.T) {
 	}
 }
 
-// TestStringToStringDefaultAndUnset verifies the default map is returned until
-// the flag is set, and that an unset flag with no default reads as nil.
-//
-// Why it matters: callers test len(pairs) to decide whether anything was
-// given; a non-nil empty default would make "nothing given" indistinguishable
-// from "given nothing", and the first command-line pair must replace the
-// default rather than extend it.
-// Inputs: one flag with a default pair and one without; the former is then
-// set once.
-// Outputs: nil for the unset flag; the default before parsing and only the
-// parsed pair after it for the other.
-// Data choice: a single default pair is enough to show replacement.
 func TestStringToStringDefaultAndUnset(t *testing.T) {
 	// Arrange.
 	fs := &FlagSet{}
@@ -111,17 +87,6 @@ func TestStringToStringDefaultAndUnset(t *testing.T) {
 	}
 }
 
-// TestStringToStringRejectsMalformedPairs verifies a pair without a key=value
-// shape fails at parse time, naming the flag and the offending value.
-//
-// Why it matters: before this type existed each command re-checked the shape
-// after parsing and one of them dropped every pair silently on a bad one.
-// Inputs: a value without "=", an empty key, a bare "=", and a key that is
-// itself a flag.
-// Outputs: an error per case that names "--metadata" and the value; nothing
-// is recorded; the key-shaped-like-a-flag case says so.
-// Data choice: "--status=Active" is the reported mistake in its "=" form,
-// which the parser's own flag-token guard does not see.
 func TestStringToStringRejectsMalformedPairs(t *testing.T) {
 	cases := []struct {
 		pair string
@@ -161,14 +126,6 @@ func checkRejectedPair(t *testing.T, pair, want string) {
 	}
 }
 
-// TestGetStringToStringRejectsOtherTypes verifies the getter refuses a flag of
-// another type instead of returning an empty map.
-//
-// Why it matters: GetStringArray on a key=value flag (or the reverse) is a
-// programming error that must surface, not read as "no pairs given".
-// Inputs: a string array flag and an undefined name.
-// Outputs: an error naming the actual type, and the undefined-flag error.
-// Data choice: stringArray is the type --metadata used to have.
 func TestGetStringToStringRejectsOtherTypes(t *testing.T) {
 	// Arrange.
 	fs := &FlagSet{}

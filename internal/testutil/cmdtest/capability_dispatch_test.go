@@ -36,12 +36,6 @@ import (
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
-// TestProviderDeviceUpdateFlags verifies contributed flags reach runtime dispatch.
-//
-// Why it matters: registration alone cannot prove a provider's flags are applied.
-// Inputs: a synthetic provider flag and an existing device selected by name.
-// Outputs: one registration and one application with the same command and target.
-// Data choice: a non-default value distinguishes forwarded input from defaults.
 func TestProviderDeviceUpdateFlags(t *testing.T) {
 	capabilities := useCapabilities(t)
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
@@ -65,14 +59,6 @@ func TestProviderDeviceUpdateFlags(t *testing.T) {
 	}
 }
 
-// TestAutoStagingDispatchesCapabilities verifies staging preference and fallback.
-//
-// Why it matters: the generic add path must use optional provider capabilities
-// and describe the actual staged device, not merely register those capabilities.
-// Inputs: a new-device staging provider or an existing-device fallback, with --auto.
-// Outputs: exact staging calls, one save and a description of the saved device.
-// Data choice: two devices at separate rack positions distinguish new creation
-// from restaging and prove a successful rack stager short-circuits the fallback.
 func TestAutoStagingDispatchesCapabilities(t *testing.T) {
 	cases := []struct {
 		name      string

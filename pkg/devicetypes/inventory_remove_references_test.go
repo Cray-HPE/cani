@@ -7,13 +7,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestRemoveDeviceCleansOwnedReferences verifies deletion follows forward FKs
-// and detaches shared network objects without deleting unrelated hardware.
-//
-// Why it matters: successful removal must leave an exportable inventory.
-// Inputs: a device tree with a module, nested FRUs, ports, shared IP and VRF.
-// Outputs: only peer hardware remains; shared objects reference only the peer.
-// Data choice: stale child and interface caches must not decide ownership.
 func TestRemoveDeviceCleansOwnedReferences(t *testing.T) {
 	fixture := newRemovalReferenceFixture(t)
 	inventory := fixture.inventory
@@ -40,13 +33,6 @@ func TestRemoveDeviceCleansOwnedReferences(t *testing.T) {
 	assertRemovalRelationships(t, fixture)
 }
 
-// TestRemoveModuleCleansOwnedReferences verifies module deletion removes only
-// that module's ports and FRUs, including cables addressed through its device.
-//
-// Why it matters: modules share a parent device with interfaces that must remain.
-// Inputs: a module port referenced by a shared IP and a device-addressed cable.
-// Outputs: device ports and VRF membership survive; the module references vanish.
-// Data choice: the cable names the parent device, so owner-ID matching is insufficient.
 func TestRemoveModuleCleansOwnedReferences(t *testing.T) {
 	fixture := newRemovalReferenceFixture(t)
 	inventory := fixture.inventory

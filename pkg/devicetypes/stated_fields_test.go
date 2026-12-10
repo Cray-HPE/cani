@@ -27,17 +27,6 @@ package devicetypes
 
 import "testing"
 
-// TestStatedFieldsOf_TellsAStatedZeroFromAFieldLeftOut verifies that the
-// built-in library remembers which physical fields a definition states.
-//
-// Why it matters: a 0U rack PDU and a blade whose definition gives no height
-// both load with UHeight 0, and an export that cannot tell them apart either
-// makes the PDU 1U or makes the blade 0U.
-// Inputs: a built-in PDU that states u_height 0 and is_full_depth false, a
-// built-in blade that states neither, and a slug no library has.
-// Outputs: both fields stated for the PDU, neither for the other two.
-// Data choice: the two built-in types load with the same zero values, so only
-// what the definition states can tell them apart.
 func TestStatedFieldsOf_TellsAStatedZeroFromAFieldLeftOut(t *testing.T) {
 	const pdu, blade = "hpe-metered-3ph-rack-pdu", "hpe-crayex-ex235a-compute-blade"
 	for _, slug := range []string{pdu, blade} {
@@ -61,21 +50,6 @@ func TestStatedFieldsOf_TellsAStatedZeroFromAFieldLeftOut(t *testing.T) {
 	}
 }
 
-// TestStatedFieldsIn_ReadsWhichKeysADefinitionHas verifies the reading of a
-// file of definitions, value by value and definition by definition.
-//
-// Why it matters: "stated" has to mean the key is there with a value, whatever
-// the value is; reading the value instead would lose every 0 and false, which
-// are the ones the answer exists for. A file may also hold several
-// definitions, and only the one asked about may answer.
-// Inputs: definitions that give 0 and false, that give 2 and true, that leave
-// both keys out, that give a key with no value, and one that is not YAML; a
-// file holding a blade that states neither beside a PDU that states both.
-// Outputs: both stated, both stated, neither, neither, neither; in the file
-// of two, each definition's own answer, and neither for a slug not in it.
-// Data choice: 0/false beside 2/true shows the value plays no part, and the
-// two definitions in one file differ in what they state, so answering from
-// the wrong one cannot pass.
 func TestStatedFieldsIn_ReadsWhichKeysADefinitionHas(t *testing.T) {
 	const bladeAndPDU = "slug: blade\nmodel: Blade\n---\nslug: pdu\nu_height: 0\nis_full_depth: false\n"
 	both := StatedFields{UHeight: true, IsFullDepth: true}
@@ -105,18 +79,6 @@ func TestStatedFieldsIn_ReadsWhichKeysADefinitionHas(t *testing.T) {
 	}
 }
 
-// TestStatedFieldsOf_AnswersForTheBuiltInLibraryAlone verifies that a type
-// from another source answers as if it stated neither field.
-//
-// Why it matters: a type read from a directory or a repository comes back
-// from a cache of parsed values on every run but the first, where nothing
-// says what its definition stated; answering for it on the first run alone
-// would make an export differ between two runs over the same library.
-// Inputs: a type from a local directory registered under the slug of the
-// built-in PDU, whose own definition states both fields.
-// Outputs: neither field stated.
-// Data choice: the slug still leads to the built-in definition, so the test
-// fails if the source of the type is not what decides.
 func TestStatedFieldsOf_AnswersForTheBuiltInLibraryAlone(t *testing.T) {
 	const slug = "hpe-metered-3ph-rack-pdu"
 	builtin, ok := allDeviceTypes[slug]

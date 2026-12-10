@@ -51,21 +51,6 @@ func moduleBayFromJSON(t *testing.T, name, position string, parentDevice *uuid.U
 	return bay
 }
 
-// TestApplyModuleBaysRecordsNautobotBaysOnDevices verifies each device
-// receives the bays Nautobot declares for it, sorted by name with their
-// positions, that a bay nested in a module or on an unknown device is
-// ignored, and that applying the same bays twice records nothing new.
-//
-// Why it matters: the merge resolves a module's bay against the parent's
-// declared bays; when the instance declares none, the library template is
-// consulted and a bay Nautobot spells differently is cleared, after which
-// the module can neither keep nor restore its bay.
-// Inputs: one imported server, two of its bays listed out of name order (one
-// with a position), one bay nested in a module, one bay on a device that was
-// not imported. Outputs: two bays recorded as "PCIe1"/"Slot B" with the
-// position kept, zero on the second application.
-// Data choice: "Slot B" is a name the embedded library does not declare for
-// any device, which is the case the library fallback gets wrong.
 func TestApplyModuleBaysRecordsNautobotBaysOnDevices(t *testing.T) {
 	serverNB, strangerNB := uuid.New(), uuid.New()
 	server := &devicetypes.CaniDeviceType{ID: uuid.New(), Name: "srv-01"}

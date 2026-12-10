@@ -57,14 +57,6 @@ func setDebug(t *testing.T, on bool) {
 	t.Cleanup(func() { Debug = previous })
 }
 
-// TestVerifyRelationshipsLogsConflictsWithoutDebug verifies the relationship
-// pass every change runs logs a duplicate prefix without --debug.
-//
-// Why it matters: the duplicate is a conflict the operator must resolve, and
-// it was logged only with --debug, so in practice nobody saw it.
-// Inputs: two Global 10.0.0.0/24 prefixes, with Debug off.
-// Outputs: one log line naming the duplicate.
-// Data choice: a duplicate prefix is the conflict legacy inventories hold most.
 func TestVerifyRelationshipsLogsConflictsWithoutDebug(t *testing.T) {
 	// Arrange.
 	setDebug(t, false)
@@ -85,17 +77,6 @@ func TestVerifyRelationshipsLogsConflictsWithoutDebug(t *testing.T) {
 	}
 }
 
-// TestLogUnresolvedCapsUnlessDebug verifies the conflict list is sorted and
-// capped without --debug, with a count of the rest, and complete with it.
-//
-// Why it matters: a legacy inventory can hold hundreds of duplicates, and
-// every change would otherwise print all of them.
-// Inputs: maxUnresolvedLogged+2 conflicts in reverse order, with Debug off
-// and on.
-// Outputs: off, the lowest maxUnresolvedLogged in order and a count of 2;
-// on, every conflict and no count.
-// Data choice: reverse input order shows the cap keeps the first conflicts
-// in sorted order, not in input order.
 func TestLogUnresolvedCapsUnlessDebug(t *testing.T) {
 	total := maxUnresolvedLogged + 2
 	result := &RelationshipResult{}

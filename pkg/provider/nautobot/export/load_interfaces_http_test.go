@@ -139,21 +139,6 @@ func assertMgmtOnly(t *testing.T, byName map[string]sentInterface, name string, 
 	}
 }
 
-// TestSendInterfaceBatch_PayloadAndCache is a round-trip test for the bulk
-// interface create path that every export uses to populate device interfaces in
-// Nautobot. It verifies the POSTed JSON carries the correct device/name/type/
-// status per interface, the array response is parsed back into Interface
-// objects, and the created interfaces are cached by device+name so cable
-// creation (Phase 6) can resolve them.
-//
-// Why it matters: interfaces are the anchor points for cabling and IP
-// assignment; a wrong payload or a missing cache entry breaks every later phase.
-// Inputs: a context, a batch of bulkInterfaceItem, and a status ref. Outputs:
-// the parsed created interfaces and an error; side effects are the captured POST
-// and the populated interface cache.
-// Data choice: two interfaces (iLO, eth0) on one device exercise batching and
-// per-name indexing, and distinct returned IDs let the cache assertions prove
-// each interface was stored under its own key.
 func TestSendInterfaceBatch_PayloadAndCache(t *testing.T) {
 	id0, id1 := uuid.New(), uuid.New()
 	rec := &capturedRequest{}
@@ -232,19 +217,6 @@ func TestSendInterfaceBatch_RejectsUnresolvedRole(t *testing.T) {
 	}
 }
 
-// TestInterfaceExport_PreservesMgmtOnly guards a data-fidelity guarantee: an
-// interface flagged management-only in cani (e.g. iLO/BMC) must be exported with
-// mgmt_only=true. Nautobot models mgmt_only as a first-class field distinct from
-// interface role, so dropping it silently changes the device's meaning in the
-// source of truth. The test drives the real path: getDeviceInterfaceSpecs builds
-// specs from the device and sendInterfaceBatch serializes them to the wire.
-//
-// Why it matters: the BMC/management port must remain identifiable in Nautobot
-// for out-of-band tooling; losing the flag misrepresents the hardware.
-// Inputs: a CaniDeviceType with one mgmt-only and one data interface. Outputs:
-// the captured POST body, asserted to preserve mgmt_only per interface.
-// Data choice: iLO (mgmt-only) and eth0 (data port) are the canonical pairing on
-// real nodes, so the test asserts true for iLO and false for eth0.
 func TestInterfaceExport_PreservesMgmtOnly(t *testing.T) {
 	mgmt := true
 	dev := &devicetypes.CaniDeviceType{
@@ -284,17 +256,6 @@ func TestInterfaceExport_PreservesMgmtOnly(t *testing.T) {
 	assertMgmtOnly(t, byName, "eth0", false) // data port must not be management-only
 }
 
-// TestInterfaceExport_PreservesTags verifies that tags on an interface spec are
-// resolved and serialized into the interface-create payload.
-//
-// Why it matters: interface-level tags (e.g. multi-chassis on a VSX LAG) classify
-// ports in Nautobot; dropping them on export would lose that classification in
-// the source of truth.
-// Inputs: a device with one LAG interface tagged "multi-chassis", whose tag is
-// pre-seeded in the cache so resolution is a pure cache hit. Outputs: the
-// captured POST body, asserted to contain the tag's UUID.
-// Data choice: a LAG named lag256 tagged multi-chassis mirrors a real VSX ISL,
-// the canonical multi-chassis-tagged interface.
 func TestInterfaceExport_PreservesTags(t *testing.T) {
 	dev := &devicetypes.CaniDeviceType{
 		Name: "leaf1",

@@ -58,23 +58,6 @@ func definitionLines(report []string) []string {
 	return lines
 }
 
-// TestMigrateV1Alpha9DefinesTheCustomFieldsItCreates verifies that every key
-// the migration moves into custom fields gets a definition for the content
-// types that hold it, typed by the values, so the migrated inventory passes
-// the check that runs on load.
-//
-// Why it matters: a custom field without a definition is reported on every
-// load and dropped by Nautobot on export; a migration that created such
-// fields would turn every --metadata pair into a standing warning.
-// Inputs: a device and a rack each holding four typed pairs: a string, a
-// whole number, a bool and, on the device alone, a list; one key with a
-// string on the device and a number on the rack.
-// Outputs: one definition per key, text, integer, boolean and json by the
-// values, json for the mixed key, listing both content types where both
-// hold it; a report line per definition; RebuildDerivedState reports no
-// custom-field conflict.
-// Data choice: the number is a float64, as JSON decodes one, so inference is
-// shown to work on a datastore's values and not only on Go ints.
 func TestMigrateV1Alpha9DefinesTheCustomFieldsItCreates(t *testing.T) {
 	// Arrange.
 	inventory, ids := newCRUDInventory(t)
@@ -114,21 +97,6 @@ func TestMigrateV1Alpha9DefinesTheCustomFieldsItCreates(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9ExtendsAnExistingDefinition verifies that a moved key
-// the catalog already defines keeps its definition, gains the content types
-// that now hold it, and has its text values parsed as the definition's type.
-//
-// Why it matters: an operator who defined a field after typing values with
-// --metadata expects the migration to honour that definition, not to fail
-// on a duplicate or to leave text in an integer field for the check on load
-// to report.
-// Inputs: "slots" defined as an integer for racks; a device holds "5" and
-// a rack holds "abc", both typed with --metadata.
-// Outputs: the definition lists racks and devices; the device holds 5 as an
-// int; the rack keeps "abc" and the report says it was left as it is,
-// without printing the value.
-// Data choice: one accepted and one rejected value in the same run show that
-// a rejection does not stop the rest.
 func TestMigrateV1Alpha9ExtendsAnExistingDefinition(t *testing.T) {
 	// Arrange.
 	inventory, ids := newCRUDInventory(t)
@@ -170,18 +138,6 @@ func TestMigrateV1Alpha9ExtendsAnExistingDefinition(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9LeavesUndefinedCustomFieldsItDidNotMove verifies that a
-// custom field the inventory already held without a definition gets none
-// from the migration.
-//
-// Why it matters: releases through v0.8.4 imported custom-field values from
-// Nautobot without their definitions. Guessing a type for them would clash
-// with the definition the next import brings, and the HPCM step of this
-// migration tells HPCM's own records by their having no definition.
-// Inputs: a device holding "hpcm_uuid" as a custom field and no provider
-// metadata to move.
-// Outputs: no definition for "hpcm_uuid", no report line.
-// Data choice: the key is one HPCM wrote, the case the rule exists for.
 func TestMigrateV1Alpha9LeavesUndefinedCustomFieldsItDidNotMove(t *testing.T) {
 	// Arrange.
 	inventory, ids := newCRUDInventory(t)

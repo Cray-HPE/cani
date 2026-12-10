@@ -41,15 +41,6 @@ func fruNames(frus []*devicetypes.CaniFruType) string {
 	return strings.Join(names, ",")
 }
 
-// TestTopologicalOrderIsStableAcrossRuns verifies that roots and siblings come
-// out by name no matter how the input map iterates.
-//
-// Why it matters: FRU ordering used to follow Go's randomized map order, so two
-// exports of the same inventory could create nested items in different
-// sequences; a stable order makes export logs and dry runs comparable.
-// Inputs: two roots and three children of one root, inserted in reverse name
-// order. Outputs: the same name-sorted, parents-first sequence on every run.
-// Data choice: 20 repetitions make a map-order dependence show up in practice.
 func TestTopologicalOrderIsStableAcrossRuns(t *testing.T) {
 	root := uuid.New()
 	frus := map[uuid.UUID]*devicetypes.CaniFruType{
@@ -72,15 +63,6 @@ func TestTopologicalOrderIsStableAcrossRuns(t *testing.T) {
 	}
 }
 
-// TestTopologicalOrderReportsUnreachable verifies that items in a parent cycle
-// or under a parent that does not exist are returned as unreachable, by name,
-// and left out of the ordered result.
-//
-// Why it matters: the loaders log these so an operator learns why an item was
-// never created instead of seeing it vanish from the export.
-// Inputs: one root, a two-item cycle and an orphan pointing at a missing parent.
-// Outputs: only the root is ordered; the three others are listed by name.
-// Data choice: the cycle and the orphan are the two ways a chain misses a root.
 func TestTopologicalOrderReportsUnreachable(t *testing.T) {
 	root, cycleA, cycleB := uuid.New(), uuid.New(), uuid.New()
 	frus := map[uuid.UUID]*devicetypes.CaniFruType{

@@ -54,22 +54,6 @@ func pathExists(path string) bool {
 	return err == nil
 }
 
-// TestGitCloneChecksOutOnlyTypeDirectories verifies gitClone produces a
-// clone that holds the type directories LoadFromDir reads and not the
-// library's image directories, and that gitPull on that clone brings in a
-// type added upstream afterwards.
-//
-// Why it matters: the community library is over a gigabyte with its
-// elevation and module images, which cani never reads; cloning all of it
-// made a first load take minutes and the export tests that load the library
-// hit the test timeout on a slow runner.
-// Inputs: a bare library repository with one device type and one image; a
-// clone of it, then a module type pushed upstream and a pull. Outputs: the
-// device type file present, the image directory absent, the loader
-// registering the device type from the clone, and the module type present
-// after the pull.
-// Data choice: the image sits beside the type in a sibling directory, so only
-// a sparse checkout, not the depth, explains its absence.
 func TestGitCloneChecksOutOnlyTypeDirectories(t *testing.T) {
 	bare, work := libraryRepo(t)
 	target := filepath.Join(t.TempDir(), "nested", "clone")

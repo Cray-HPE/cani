@@ -5,15 +5,6 @@ import (
 	"testing"
 )
 
-// TestIsDcimCSV verifies IsDcimCSV detects headers that identify the DCIM
-// CSV format.
-//
-// Why it matters: ImportCSV routes to the DCIM parser based only on the header,
-// so Section aliases and spacing must be recognized while BOM headers stay false.
-// Inputs: headers with Section variants, RecordType alias, BOM-only columns, and
-// an empty header. Outputs: boolean format-detection results.
-// Data choice: the table covers the positive aliases, whitespace trimming, and
-// the negative BOM/empty cases that drive routing.
 func TestIsDcimCSV(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -38,15 +29,6 @@ func TestIsDcimCSV(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV verifies ParseDcimCSV parses the DCIM fixture into all
-// expected section buckets and surfaces file-open errors.
-//
-// Why it matters: DCIM CSV import relies on bucket counts before transform can
-// create roles, racks, devices, modules, interfaces, and connections.
-// Inputs: the dcim.csv fixture and a nonexistent path. Outputs: populated
-// DcimCSV data or an open error.
-// Data choice: the fixture has a known mixed-section shape, while the bad path
-// isolates the file-open branch.
 func TestParseDcimCSV(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -109,15 +91,6 @@ func TestParseDcimCSV(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_Defaults verifies parsed global defaults apply to sparse
-// records without overriding explicit values.
-//
-// Why it matters: DCIM CSV defaults let operators avoid repeating status and
-// role values, so default layering must preserve explicit row data.
-// Inputs: the dcim.csv fixture plus synthetic device records with empty and
-// explicit Status fields. Outputs: merged DcimRecord values.
-// Data choice: the fixture's Active default and an explicit Planned status prove
-// both fill and preserve behavior.
 func TestParseDcimCSV_Defaults(t *testing.T) {
 	data, err := ParseDcimCSV("../../../../testdata/fixtures/example/dcim.csv")
 	if err != nil {
@@ -142,14 +115,6 @@ func TestParseDcimCSV_Defaults(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_RoleFields verifies role rows preserve names and content
-// type strings from the DCIM fixture.
-//
-// Why it matters: role records feed inventory metadata used by later device and
-// rack role references.
-// Inputs: the dcim.csv fixture. Outputs: the first parsed role record.
-// Data choice: ComputeNode is the first fixture role and has a known dcim.device
-// content type, making the assertion stable.
 func TestParseDcimCSV_RoleFields(t *testing.T) {
 	data, err := ParseDcimCSV("../../../../testdata/fixtures/example/dcim.csv")
 	if err != nil {
@@ -169,16 +134,6 @@ func TestParseDcimCSV_RoleFields(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_StatusSection verifies status rows are bucketed into the
-// Statuses slice with their content types preserved.
-//
-// Why it matters: statuses are a first-class catalog the transform turns into
-// metadata, so the parser must route `status` rows separately from roles and
-// keep their content-type column intact.
-// Inputs: a temp CSV with one status row carrying two content types. Outputs: a
-// single Statuses record named "Planned".
-// Data choice: a status row with two comma-separated content types proves both
-// section routing and that the ContentTypes column is captured verbatim.
 func TestParseDcimCSV_StatusSection(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/status.csv"
@@ -202,15 +157,6 @@ func TestParseDcimCSV_StatusSection(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_RoleColorDescription verifies a role row's Color and
-// Description columns are parsed into the record.
-//
-// Why it matters: roles support a display color and description; the parser must
-// capture both columns so the transform can thread them into the catalog.
-// Inputs: a temp CSV with a role row setting Color and Description. Outputs: the
-// parsed role record with both fields.
-// Data choice: a single role with a color and a description isolates the new
-// column parsing from other sections.
 func TestParseDcimCSV_RoleColorDescription(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/role.csv"
@@ -234,16 +180,6 @@ func TestParseDcimCSV_RoleColorDescription(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_LocationTypeColumn verifies an explicit LocationType column
-// is parsed into the record.
-//
-// Why it matters: the location type previously rode on the Role column; a
-// dedicated LocationType column must be recognized so location rows no longer
-// overload Role.
-// Inputs: a temp CSV with a location row using a LocationType column. Outputs:
-// the parsed location record with LocationType set.
-// Data choice: a location row with only Section, Name, and LocationType isolates
-// the new column from the Role alias.
 func TestParseDcimCSV_LocationTypeColumn(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/loc.csv"
@@ -264,14 +200,6 @@ func TestParseDcimCSV_LocationTypeColumn(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_DeviceFields verifies a device row preserves part number,
-// rack placement, role, face, and serial values.
-//
-// Why it matters: these fields become the core CANI device placement and
-// identity data during transform.
-// Inputs: the dcim.csv fixture. Outputs: the GH-x3701u34 DcimRecord fields.
-// Data choice: GH-x3701u34 is a fixture device with rack, position, face, role,
-// and serial populated, exercising the full device field set.
 func TestParseDcimCSV_DeviceFields(t *testing.T) {
 	data, err := ParseDcimCSV("../../../../testdata/fixtures/example/dcim.csv")
 	if err != nil {
@@ -310,14 +238,6 @@ func TestParseDcimCSV_DeviceFields(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_ConnectionFields verifies connection rows preserve both
-// endpoints and cable properties from the DCIM fixture.
-//
-// Why it matters: transform turns connection records into CANI cables, so endpoint
-// device/port and cable metadata must survive parsing exactly.
-// Inputs: the dcim.csv fixture. Outputs: the first parsed connection record.
-// Data choice: the first fixture connection includes endpoints, part number, and
-// color, covering the fields needed for cable creation.
 func TestParseDcimCSV_ConnectionFields(t *testing.T) {
 	data, err := ParseDcimCSV("../../../../testdata/fixtures/example/dcim.csv")
 	if err != nil {
@@ -349,14 +269,6 @@ func TestParseDcimCSV_ConnectionFields(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_InterfaceFields verifies interface rows preserve owner,
-// interface name, and MAC address fields.
-//
-// Why it matters: interface rows annotate device/module interface specs during
-// transform, so the owner/name lookup keys and MAC value must parse intact.
-// Inputs: the dcim.csv fixture. Outputs: the first parsed interface record.
-// Data choice: the fixture's iLO row has all interface-specific fields populated,
-// making it a compact contract check.
 func TestParseDcimCSV_InterfaceFields(t *testing.T) {
 	data, err := ParseDcimCSV("../../../../testdata/fixtures/example/dcim.csv")
 	if err != nil {
@@ -379,14 +291,6 @@ func TestParseDcimCSV_InterfaceFields(t *testing.T) {
 	}
 }
 
-// TestNormalizeDcimHeader verifies DCIM CSV header aliases normalize to the
-// parser's canonical column keys.
-//
-// Why it matters: DCIM CSV files can use human-friendly headers, and parser
-// routing depends on aliases landing on the right DcimRecord fields.
-// Inputs: aliases for section, part number, rack face, serial, endpoints,
-// content types, module bay, position, and cable color. Outputs: normalized keys.
-// Data choice: the table samples one alias from each major section field family.
 func TestNormalizeDcimHeader(t *testing.T) {
 	tests := []struct {
 		input string
@@ -416,15 +320,6 @@ func TestNormalizeDcimHeader(t *testing.T) {
 	}
 }
 
-// TestParseDcimRow_EmptySection verifies parseDcimRow rejects rows without a
-// Section value.
-//
-// Why it matters: Section controls bucket routing, so an empty section cannot be
-// safely imported.
-// Inputs: a row with an empty Section cell. Outputs: a non-nil empty Section
-// error.
-// Data choice: a one-cell row isolates the Section guard without involving other
-// optional fields.
 func TestParseDcimRow_EmptySection(t *testing.T) {
 	idx := dcimColumnIndex{section: 0}
 	_, err := parseDcimRow([]string{""}, idx, 2)
@@ -436,13 +331,6 @@ func TestParseDcimRow_EmptySection(t *testing.T) {
 	}
 }
 
-// TestParseDcimRow_InvalidQty verifies parseDcimRow rejects non-numeric Qty
-// values.
-//
-// Why it matters: Qty controls object multiplication, so an unparsable value must
-// be dropped instead of silently defaulting.
-// Inputs: a row whose Qty cell is "abc". Outputs: a non-nil error.
-// Data choice: the non-numeric value isolates strconv.Atoi failure for Qty.
 func TestParseDcimRow_InvalidQty(t *testing.T) {
 	idx := dcimColumnIndex{section: 0, qty: 1, partNumber: -1, name: -1, rack: -1,
 		position: -1, face: -1, role: -1, status: -1, serial: -1,
@@ -454,15 +342,6 @@ func TestParseDcimRow_InvalidQty(t *testing.T) {
 	}
 }
 
-// TestParseDcimRow_DefaultQty verifies parseDcimRow defaults Qty to one when
-// the column is absent.
-//
-// Why it matters: DCIM CSV rows commonly omit Qty, and transform expects a
-// positive count for single-object rows.
-// Inputs: a row with only a Section cell and no Qty column. Outputs: a
-// DcimRecord with Qty set to 1.
-// Data choice: omitting the Qty index entirely proves the default branch rather
-// than an empty string branch.
 func TestParseDcimRow_DefaultQty(t *testing.T) {
 	idx := dcimColumnIndex{section: 0, qty: -1, partNumber: -1, name: -1, rack: -1,
 		position: -1, face: -1, role: -1, status: -1, serial: -1,
@@ -481,14 +360,6 @@ func contains(s, substr string) bool {
 	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsHelper(s, substr))
 }
 
-// TestParseDcimRow_ZeroQty verifies a Qty below one is rejected.
-//
-// Why it matters: quantity multiplies a row into N objects, so a zero or negative
-// count is meaningless and must fail the row rather than create nothing silently.
-// Inputs: a row whose Qty cell is "0". Outputs: a non-nil "Qty must be >= 1"
-// error.
-// Data choice: zero is the boundary value just below the minimum, pinning the
-// >= 1 guard.
 func TestParseDcimRow_ZeroQty(t *testing.T) {
 	idx := dcimColumnIndex{section: 0, qty: 1, partNumber: -1, name: -1, rack: -1,
 		position: -1, face: -1, role: -1, status: -1, serial: -1,
@@ -512,16 +383,6 @@ func containsHelper(s, substr string) bool {
 	return false
 }
 
-// TestParseDcimHeader_MissingSection verifies the header parser rejects a header
-// with no Section column.
-//
-// Why it matters: the Section column drives every row's routing, so a header that
-// omits it cannot be parsed and must fail with a clear message instead of
-// silently mis-bucketing rows.
-// Inputs: a header slice without a Section column. Outputs: a non-nil error
-// naming the missing column.
-// Data choice: a two-column header with only PartNumber and Name is the smallest
-// header that is well-formed yet lacks Section.
 func TestParseDcimHeader_MissingSection(t *testing.T) {
 	_, err := parseDcimHeader([]string{"PartNumber", "Name"})
 	if err == nil {
@@ -532,15 +393,6 @@ func TestParseDcimHeader_MissingSection(t *testing.T) {
 	}
 }
 
-// TestParseDcimRow_InvalidPosition verifies a non-numeric Position value is
-// rejected.
-//
-// Why it matters: Position is the device's U slot used for rack placement, so a
-// non-integer must fail the row rather than default to an arbitrary slot.
-// Inputs: a row whose Position cell is "notanumber". Outputs: a non-nil "invalid
-// Position" error.
-// Data choice: a clearly non-numeric string isolates the strconv failure from the
-// Qty path, which has its own test.
 func TestParseDcimRow_InvalidPosition(t *testing.T) {
 	idx := dcimColumnIndex{section: 0, position: 1, partNumber: -1, name: -1, qty: -1,
 		rack: -1, face: -1, role: -1, status: -1, serial: -1, device: -1, bay: -1,
@@ -555,17 +407,6 @@ func TestParseDcimRow_InvalidPosition(t *testing.T) {
 	}
 }
 
-// TestMergeDcimDefaults verifies each defaultable field is filled from defaults
-// only when empty and is otherwise preserved.
-//
-// Why it matters: defaults backfill sparse DCIM CSV rows without clobbering
-// values an operator set explicitly, so every defaultable field must follow the
-// fill-if-empty rule.
-// Inputs: an all-empty record and a fully-set record, each merged against the
-// same defaults. Outputs: the merged records.
-// Data choice: the empty record exercises every fill branch; the fully-set record
-// exercises every preserve branch, together covering both directions of all six
-// fields.
 func TestMergeDcimDefaults(t *testing.T) {
 	defaults := DcimRecord{
 		Status: "Active", Role: "ComputeNode", Face: "front",
@@ -599,17 +440,6 @@ func TestMergeDcimDefaults(t *testing.T) {
 	}
 }
 
-// TestApplyDefaults_SectionDefaults verifies section-specific defaults fill fields
-// the global defaults left empty, while explicit values win over both.
-//
-// Why it matters: DCIM CSV supports per-section default rows so, for example,
-// every device can inherit a role; these must layer on top of global defaults
-// without overriding values a row already carries.
-// Inputs: a DcimCSV with a global Status default and a device-section Role/Face
-// default, applied to a bare device row and to a device row with an explicit
-// Face. Outputs: the merged records.
-// Data choice: keeping Status only global and Role/Face only in the section
-// proves the section layer is consulted; the explicit Face proves precedence.
 func TestApplyDefaults_SectionDefaults(t *testing.T) {
 	data := &DcimCSV{
 		Defaults: DcimRecord{Status: "Active"},
@@ -637,20 +467,6 @@ func TestApplyDefaults_SectionDefaults(t *testing.T) {
 	})
 }
 
-// TestParseDcimCSV_SectionsAndSkips verifies parsing buckets every known
-// section, records global and section defaults, skips unknown sections, and skips
-// rows that fail validation.
-//
-// Why it matters: a real DCIM CSV interleaves defaults, all section types, and
-// occasional bad rows, so the parser must route the good rows, capture defaults,
-// and drop the rest without aborting the whole import.
-// Inputs: a temp CSV with _defaults, device_defaults, one row per section, an
-// unknown "mystery" section, and a device row with a non-numeric Qty. Outputs: a
-// DcimCSV with one Location, one Device (bad row skipped), and a recorded
-// device section default.
-// Data choice: exactly one valid Device plus one invalid Device proves the
-// skip path without ambiguity, and the lone location row covers the otherwise
-// untested Locations bucket.
 func TestParseDcimCSV_SectionsAndSkips(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/mixed.csv"
@@ -687,14 +503,6 @@ func TestParseDcimCSV_SectionsAndSkips(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_TooFewRows verifies a header-only DCIM CSV is rejected.
-//
-// Why it matters: a file with no data rows carries no inventory and almost
-// certainly indicates a truncated or wrong file, so it must error rather than
-// silently import nothing.
-// Inputs: a temp CSV containing only a header line. Outputs: a non-nil error.
-// Data choice: a header with no data rows is the exact boundary the row-count
-// guard protects.
 func TestParseDcimCSV_TooFewRows(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/headeronly.csv"
@@ -710,16 +518,6 @@ func TestParseDcimCSV_TooFewRows(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_MissingSectionColumn verifies parsing fails when the header
-// has no Section column.
-//
-// Why it matters: ParseDcimCSV is only reached after header detection, but it
-// must still defend its own contract and surface the header parser's error rather
-// than mis-parse the rows.
-// Inputs: a temp CSV whose header omits Section. Outputs: a non-nil "missing
-// required column: Section" error.
-// Data choice: a header of unrelated columns is the simplest way to drive the
-// header-error return path through ParseDcimCSV.
 func TestParseDcimCSV_MissingSectionColumn(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/nosection.csv"
@@ -735,16 +533,6 @@ func TestParseDcimCSV_MissingSectionColumn(t *testing.T) {
 	}
 }
 
-// TestParseDcimCSV_ReadError verifies a DCIM CSV the reader rejects surfaces a
-// wrapped read error.
-//
-// Why it matters: a corrupt DCIM file with broken quoting cannot be parsed, so
-// the import must fail loudly with a wrapped error rather than return partial
-// data.
-// Inputs: a temp CSV whose data row contains a bare double-quote in an unquoted
-// field. Outputs: a non-nil "failed to read DCIM CSV" error.
-// Data choice: a bare quote is the simplest input that makes the CSV reader's
-// ReadAll fail even with relaxed field counts, isolating the read-error wrap.
 func TestParseDcimCSV_ReadError(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/malformed.csv"

@@ -64,17 +64,6 @@ func locationServer(locTypeID, locID uuid.UUID) http.HandlerFunc {
 // createLocationType — POST /dcim/location-types/
 // -----------------------------------------------------------------------------
 
-// TestCreateLocationType_CreatesWithDefaults verifies that createLocationType
-// POSTs a new location type and returns the created item (201) when no
-// definition is supplied, so the default content types are applied.
-//
-// Why it matters: auto-creating location types lets the exporter build the
-// location hierarchy in an empty Nautobot without manual setup, which is a
-// prerequisite for placing racks and devices.
-// Inputs: name "section", nil *LocationTypeDefinition. Outputs: a *CachedItem
-// with the new ID/name.
-// Data choice: "section" is the default type CreateLocation relies on, and the
-// nil definition exercises the default (dcim.device/rack) content-types branch.
 func TestCreateLocationType_CreatesWithDefaults(t *testing.T) {
 	ltID := uuid.New()
 	var calls int
@@ -90,15 +79,6 @@ func TestCreateLocationType_CreatesWithDefaults(t *testing.T) {
 	}
 }
 
-// TestCreateLocationType_ReturnsErrorOnNon201 verifies that a non-201 (400)
-// response from the location-type create is surfaced as an error.
-//
-// Why it matters: a failed location-type creation must abort the export rather
-// than leave locations without a valid type to anchor them to.
-// Inputs: name "section", nil definition; server replies 400. Outputs: a non-nil
-// error.
-// Data choice: 400 with a `{"detail":"bad"}` body mimics a Nautobot validation
-// rejection; only the status code drives the error path.
 func TestCreateLocationType_ReturnsErrorOnNon201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{"detail":"bad"}`))
@@ -113,18 +93,6 @@ func TestCreateLocationType_ReturnsErrorOnNon201(t *testing.T) {
 // CreateLocation — resolves a location type + status, then POSTs the location.
 // -----------------------------------------------------------------------------
 
-// TestCreateLocation_CreatesAndCaches verifies that CreateLocation resolves a
-// location type and an Active status, POSTs the location, returns it, and caches
-// it by name.
-//
-// Why it matters: locations are the root dependency for racks and devices, so
-// caching the created ID prevents duplicate locations on later resolves during
-// the same export.
-// Inputs: name "DC1"; the server routes the type lookup (existing "Section") and
-// the location create (201). Outputs: a *CachedItem also stored in the locations
-// cache.
-// Data choice: seedActiveStatus supplies the required status and locationServer
-// returns an existing type, focusing the test on the create-and-cache path.
 func TestCreateLocation_CreatesAndCaches(t *testing.T) {
 	locTypeID := uuid.New()
 	locID := uuid.New()
@@ -148,17 +116,6 @@ func TestCreateLocation_CreatesAndCaches(t *testing.T) {
 	}
 }
 
-// TestCreateLocation_ReturnsErrorWhenLocationCreateFails verifies that a 400 from
-// the location POST is surfaced as an error even though the location type
-// resolved successfully.
-//
-// Why it matters: a failed location create must surface so dependent racks and
-// devices are not exported against a parent location that does not exist.
-// Inputs: name "DC1"; the type lookup succeeds and the location POST replies 400.
-// Outputs: a non-nil error.
-// Data choice: the handler resolves the type then 400s the location, and an
-// Active status is seeded, so the failure is attributable solely to the location
-// POST.
 func TestCreateLocation_ReturnsErrorWhenLocationCreateFails(t *testing.T) {
 	locTypeID := uuid.New()
 	handler := func(w http.ResponseWriter, r *http.Request) {
@@ -182,17 +139,6 @@ func TestCreateLocation_ReturnsErrorWhenLocationCreateFails(t *testing.T) {
 	}
 }
 
-// TestCreateLocation_ReturnsErrorWhenLocationTypeUnresolvable verifies that
-// CreateLocation fails early when the location type cannot be resolved and
-// auto-creation of location types is disabled.
-//
-// Why it matters: a location cannot be created without a location type, so
-// failing fast avoids emitting a malformed location into the source-of-truth.
-// Inputs: name "DC1"; the type list returns empty and createLocationTypes is
-// false. Outputs: a non-nil error returned before any location POST.
-// Data choice: an empty list plus disabled createLocationTypes forces the
-// unresolved-type path, and seeding the Active status ensures the error is
-// attributable to the type, not a missing status.
 func TestCreateLocation_ReturnsErrorWhenLocationTypeUnresolvable(t *testing.T) {
 	// The location-type lookup returns no match and auto-creation is disabled,
 	// so the location type cannot be resolved and CreateLocation fails early.

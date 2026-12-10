@@ -49,19 +49,6 @@ type sentVLAN struct {
 // loadVLANs — happy path (PASSING scenario)
 // -----------------------------------------------------------------------------
 
-// TestLoadVLANs_SendsCorrectPayloadAndReturnsMapping verifies a new VLAN is
-// POSTed with vid/name/status/description mapped correctly and that the returned
-// mapping plus the inventory's ExternalIDs capture Nautobot's assigned ID.
-//
-// Why it matters: VLANs are a prerequisite for IPAM export; downstream prefixes
-// and IP addresses reference the VLAN's Nautobot ID, so the create payload and
-// the recorded remote ID must both be exact.
-// Inputs: a context, an Inventory holding one CaniVLAN, an empty ID map, and a
-// LoadResult. Outputs: a cani->Nautobot VLAN ID map and an error; side effects
-// are the POST body, result counters, and ExternalIDs.
-// Data choice: VID 100 / "vlan100" with status "Active" is a minimal realistic
-// VLAN; the handler returns a fresh remote ID so the test can assert the mapping
-// and ExternalIDs were populated from the response.
 func TestLoadVLANs_SendsCorrectPayloadAndReturnsMapping(t *testing.T) {
 	// Arrange.
 
@@ -146,18 +133,6 @@ func TestLoadVLANs_SendsCorrectPayloadAndReturnsMapping(t *testing.T) {
 // loadVLANs — idempotency: an existing VLAN is skipped (negative scenario)
 // -----------------------------------------------------------------------------
 
-// TestLoadVLANs_SkipsExistingVLAN verifies that when the cache already resolves
-// a VLAN, no POST is issued, it is counted as skipped, and its remote ID still
-// flows into the returned mapping.
-//
-// Why it matters: exports are re-run repeatedly; idempotency prevents duplicate
-// VLANs in Nautobot while still letting dependent IPAM records resolve the VLAN.
-// Inputs: a context, an Inventory with one already-cached CaniVLAN, an empty ID
-// map, and a LoadResult. Outputs: the VLAN ID mapping and an error; the handler
-// fails the test if any POST occurs.
-// Data choice: the cache is pre-seeded with VID 100 keyed by an empty location
-// (matching the empty DefaultLocation) so the lookup short-circuits exactly as
-// it would on a second export run.
 func TestLoadVLANs_SkipsExistingVLAN(t *testing.T) {
 	// Arrange.
 
@@ -217,18 +192,6 @@ func decodeSentVLAN(t *testing.T, body []byte) sentVLAN {
 	return v
 }
 
-// TestLoadVLANs_DryRunCachesAPlannedVLAN verifies a dry run stands in for a
-// VLAN it would create with a cached placeholder marked Planned and records no
-// Nautobot ID on the record.
-//
-// Why it matters: later phases resolve VLANs through the cache; a placeholder
-// that looked like a found VLAN would let a dry run ask Nautobot about an
-// object that does not exist, and an ID recorded on the record would outlive
-// the run.
-// Inputs: one VLAN the server does not hold; DryRun on. Outputs: VLANsCreated
-// == 1, no POST, a cached entry with Planned set, and no external ID.
-// Data choice: VID 100 with an empty location matches the cache key the
-// lookup uses, so the assertion reads exactly what the loader cached.
 func TestLoadVLANs_DryRunCachesAPlannedVLAN(t *testing.T) {
 	// Arrange.
 	handler := func(w http.ResponseWriter, r *http.Request) {

@@ -38,16 +38,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLoadLogsMigrationConflictsOnce verifies a migration that leaves a
-// conflict logs it when the datastore is migrated, and a later load does not.
-//
-// Why it matters: loads are silent, so the migration is the one moment a
-// read-only command can tell the operator what it could not fold.
-// Inputs: a v1alpha6 datastore with two Global VRFs named red and a prefix
-// whose legacy VRF name is red, loaded twice.
-// Outputs: the first load logs the unresolved legacy name once; the second,
-// after the migration was saved, does not.
-// Data choice: two VRFs with exactly that name keep the legacy name ambiguous.
 func TestLoadLogsMigrationConflictsOnce(t *testing.T) {
 	// Arrange.
 	path := filepath.Join(t.TempDir(), "inventory.json")

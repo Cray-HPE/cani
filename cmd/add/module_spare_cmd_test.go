@@ -33,18 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestAddModuleSpareStoresAtLocation verifies --spare --location adds a module
-// with a location and no parent device, and that --spare without --location
-// is rejected.
-//
-// Why it matters: spares were previously impossible to author, so operators
-// invented a parent; the location is what export needs for a spare.
-// Inputs: an inventory with one location; add module hpe-2p-25gbe-pcie-nic
-// --spare --location <name>, then --spare alone (run first, because flag
-// values persist on the shared command). Outputs: one module whose Location is
-// the site and whose ParentDevice is empty; one error; one save.
-// Data choice: hpe-2p-25gbe-pcie-nic is a library module type so the add
-// passes type validation without a parent device.
 func TestAddModuleSpareStoresAtLocation(t *testing.T) {
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
 	var siteID uuid.UUID

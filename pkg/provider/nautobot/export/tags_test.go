@@ -42,16 +42,6 @@ func seedTag(e *Exporter, name string, id uuid.UUID) {
 	e.Cache.tagsMu.Unlock()
 }
 
-// TestResolveTagRefs_EmptyReturnsNil verifies resolveTagRefs returns a nil
-// pointer for nil and empty inputs and issues no HTTP calls.
-//
-// Why it matters: callers assign the result straight onto an optional request
-// field; returning nil (not an empty slice) leaves the field unset so exports
-// don't send an empty tags array or contact Nautobot when there is nothing to do.
-// Inputs: nil and an empty []string. Outputs: nil both times, with the fake
-// server's call counter at 0.
-// Data choice: the two empty forms cover both guard branches; the counter proves
-// the short-circuit happens before any lookup.
 func TestResolveTagRefs_EmptyReturnsNil(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -68,16 +58,6 @@ func TestResolveTagRefs_EmptyReturnsNil(t *testing.T) {
 	}
 }
 
-// TestResolveTagRefs_ResolvesCachedTagsWithoutHTTP verifies that each supplied
-// tag name is resolved to a reference carrying the cached tag's UUID.
-//
-// Why it matters: exporting an object's tags depends on turning tag names into
-// Nautobot references; a mismatch here would silently drop or mis-associate
-// annotations like multi-chassis or hosts-edge on the exported objects.
-// Inputs: two names pre-seeded into the cache. Outputs: a two-element ref slice
-// whose JSON encoding contains both UUIDs, with zero HTTP calls.
-// Data choice: pre-seeding isolates the resolve logic from lookup HTTP, and
-// asserting the marshalled UUIDs proves the reference identity end to end.
 func TestResolveTagRefs_ResolvesCachedTagsWithoutHTTP(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -102,16 +82,6 @@ func TestResolveTagRefs_ResolvesCachedTagsWithoutHTTP(t *testing.T) {
 	}
 }
 
-// TestResolveTagRefs_SkipsEmptyNames verifies that empty tag names are ignored
-// while valid names still resolve.
-//
-// Why it matters: inventory data can carry blank tag entries; sending an empty
-// tag name to Nautobot would error, so the resolver must drop them and still
-// emit references for the real tags.
-// Inputs: a slice of one empty string and one seeded name "real". Outputs: a
-// single-element ref slice.
-// Data choice: mixing a blank with a real name exercises the skip branch without
-// hiding the happy path.
 func TestResolveTagRefs_SkipsEmptyNames(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))

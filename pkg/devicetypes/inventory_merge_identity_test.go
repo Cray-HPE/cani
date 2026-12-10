@@ -35,17 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergePrefixesFreesTheOldKeyOfAMovedRecord verifies a record its source
-// moved to another namespace stops answering to its old key within the same
-// batch, so a new object at that old key becomes a record of its own.
-//
-// Why it matters: indexing natural keys as they stood before the batch let
-// the new object land on the moved record and overwrite it, losing the move.
-// Inputs: Global 10.0.0.0/24 with source ID S; incoming S now in tenant-a, and
-// a Global 10.0.0.0/24 with no source ID. Outputs: two records, the original
-// UUID in tenant-a and the new object under its own UUID in Global.
-// Data choice: the moved object sorts first, the order that exposed the stale
-// key.
 func TestMergePrefixesFreesTheOldKeyOfAMovedRecord(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -75,19 +64,6 @@ func TestMergePrefixesFreesTheOldKeyOfAMovedRecord(t *testing.T) {
 	}
 }
 
-// TestMergePrefixesRejectsTakeoverOfAnOccupiedKey verifies a source match
-// that moves a record onto a natural key another record holds is an error
-// and leaves the inventory unchanged.
-//
-// Why it matters: a locally authored 10.0.0.0/24 and an imported 10.1.0.0/24
-// that the source later renumbers to 10.0.0.0/24 would otherwise merge into
-// two records under one key, which Nautobot rejects on export and nothing
-// reported without --debug.
-// Inputs: local Global 10.0.0.0/24 without a source ID, imported Global
-// 10.1.0.0/24 with source ID S, and incoming S now at 10.0.0.0/24.
-// Outputs: an error naming both records; both records keep their CIDRs.
-// Data choice: the local record has no source ID, so only the key can
-// collide.
 func TestMergePrefixesRejectsTakeoverOfAnOccupiedKey(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -111,17 +87,6 @@ func TestMergePrefixesRejectsTakeoverOfAnOccupiedKey(t *testing.T) {
 	}
 }
 
-// TestMergePrefixesAllowsRecordsToSwapKeys verifies two records whose source
-// exchanged their CIDRs in one batch both move, with no takeover error.
-//
-// Why it matters: the occupied-key check must look at the index after the
-// whole source pass; checking as each record moves would see the first move
-// land on a key its partner has not yet left.
-// Inputs: Global 10.0.0.0/24 (source A) and 10.1.0.0/24 (source B); incoming
-// A at 10.1.0.0/24 and B at 10.0.0.0/24.
-// Outputs: no error, the same two UUIDs, each now holding the other's CIDR.
-// Data choice: a pure swap is the smallest batch in which every intermediate
-// state has a duplicate key but the final state has none.
 func TestMergePrefixesAllowsRecordsToSwapKeys(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -148,18 +113,6 @@ func TestMergePrefixesAllowsRecordsToSwapKeys(t *testing.T) {
 	}
 }
 
-// TestMergePrefixesRejectsSourceIDsNamingTwoRecords verifies an incoming
-// object whose provider IDs point at two different records is an error that
-// names both, and leaves the inventory unchanged.
-//
-// Why it matters: the two records are one object the sources never merged
-// locally; taking the lower UUID would update one and leave the other
-// claiming the same source ID, a guess the merge otherwise never makes.
-// Inputs: 10.0.0.0/24 known to nautobot as X and 10.1.0.0/24 known to csm as
-// Y; incoming 10.2.0.0/24 carrying both X and Y.
-// Outputs: an error naming the object and both records; both CIDRs kept.
-// Data choice: two providers on two records is the only way one object can
-// match more than one record by source ID.
 func TestMergePrefixesRejectsSourceIDsNamingTwoRecords(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -186,15 +139,6 @@ func TestMergePrefixesRejectsSourceIDsNamingTwoRecords(t *testing.T) {
 	}
 }
 
-// TestMergePrefixesFollowsTwoSourcesOnOneRecord verifies an incoming object
-// whose provider IDs all point at the same record takes that record over.
-//
-// Why it matters: a record imported from two providers legitimately carries
-// both IDs; only IDs that disagree about which record they name are an error.
-// Inputs: 10.0.0.0/24 known to nautobot as X and to csm as Y; incoming
-// 10.2.0.0/24 carrying both. Outputs: the record keeps its UUID and takes the
-// new CIDR; one record in total.
-// Data choice: the CIDR changes so the match can only have come from the IDs.
 func TestMergePrefixesFollowsTwoSourcesOnOneRecord(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -249,16 +193,6 @@ func mergeAllocatedBytes(t *testing.T, n int) uint64 {
 	return after.TotalAlloc - before.TotalAlloc
 }
 
-// TestMergeIPAddressesReimportScalesLinearly verifies re-importing four times
-// as many addresses allocates far less than sixteen times the memory.
-//
-// Why it matters: the Nautobot import mints fresh UUIDs on every run, so every
-// address takes the identity lookup; re-sorting every record per address made
-// a 4,000-address re-import allocate 263 MB and take 2.6 seconds.
-// Inputs: re-imports of 1,000 and 4,000 addresses that all match by source
-// ID. Outputs: the larger merge allocates under 8x the smaller one.
-// Data choice: 4x the input separates linear growth (about 4x) from the old
-// quadratic growth (about 16x) with room for noise.
 func TestMergeIPAddressesReimportScalesLinearly(t *testing.T) {
 	small, large := mergeAllocatedBytes(t, 1000), mergeAllocatedBytes(t, 4000)
 

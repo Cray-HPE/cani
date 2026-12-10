@@ -49,11 +49,6 @@ func loadFixture(t *testing.T, name string) *yaml.Node {
 	return &root
 }
 
-// TestIsLegacyFormat verifies legacy config detection across supported fixture versions.
-//
-// Why it matters: Load depends on this gate to decide whether to migrate or decode in place.
-// Inputs: 0.1.x through 0.6.x config fixtures. Outputs: true only for pre-0.6.x configs.
-// Data choice: versioned fixtures mirror the integration migration coverage and include both legacy families.
 func TestIsLegacyFormat(t *testing.T) {
 	tests := []struct {
 		fixture string
@@ -76,11 +71,6 @@ func TestIsLegacyFormat(t *testing.T) {
 	}
 }
 
-// TestBackupConfig verifies backupConfig renames a config file to the .canisave path.
-//
-// Why it matters: migration must preserve the user's original config before writing the new format.
-// Inputs: a temporary cani.yml file. Outputs: missing source file and backup file with identical content.
-// Data choice: a small YAML-like payload makes content preservation obvious without unrelated config parsing.
 func TestBackupConfig(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "cani.yml")
@@ -107,11 +97,6 @@ func TestBackupConfig(t *testing.T) {
 	}
 }
 
-// TestMigrateConfig_01x verifies a 0.1.x family-A config migrates to the current schema.
-//
-// Why it matters: early CSM configs lacked newer fields but still need a usable provider and datastore section.
-// Inputs: the cani_0.1.x fixture. Outputs: current-format YAML without session and without nonexistent k8s fields.
-// Data choice: this fixture represents the oldest supported migration shape.
 func TestMigrateConfig_01x(t *testing.T) {
 	root := loadFixture(t, "cani_0.1.x.yml")
 	newRoot, err := migrateConfig(root)
@@ -142,11 +127,6 @@ func TestMigrateConfig_01x(t *testing.T) {
 	assertContains(t, out, "types_dirs: []")
 }
 
-// TestMigrateConfig_02x verifies a 0.2.x family-A config migrates k8s CSM fields.
-//
-// Why it matters: these CIDR fields are consumed by the CSM provider after migration.
-// Inputs: the cani_0.2.x fixture. Outputs: current-format YAML with mapped CSM CIDR keys.
-// Data choice: this fixture is the first family-A version containing k8s CIDR options.
 func TestMigrateConfig_02x(t *testing.T) {
 	root := loadFixture(t, "cani_0.2.x.yml")
 	newRoot, err := migrateConfig(root)
@@ -167,11 +147,6 @@ func TestMigrateConfig_02x(t *testing.T) {
 	assertContains(t, out, "k8s_services_cidr:")
 }
 
-// TestMigrateConfig_03x verifies a 0.3.x family-A config migrates custom hardware types.
-//
-// Why it matters: legacy custom_hardware_types_dir must become types_dirs without preserving the old key.
-// Inputs: the cani_0.3.x fixture. Outputs: current-format YAML with the hardware types path in types_dirs.
-// Data choice: this fixture is the family-A case that carries a custom hardware types directory.
 func TestMigrateConfig_03x(t *testing.T) {
 	root := loadFixture(t, "cani_0.3.x.yml")
 	newRoot, err := migrateConfig(root)
@@ -190,11 +165,6 @@ func TestMigrateConfig_03x(t *testing.T) {
 	assertNotContains(t, out, "custom_hardware_types_dir")
 }
 
-// TestMigrateConfig_04x verifies a 0.4.x family-B config migrates mapped and legacy CSM options.
-//
-// Why it matters: family-B configs introduced domains and unmapped options that must remain available under _legacy.
-// Inputs: the cani_0.4.x fixture. Outputs: current-format YAML with mapped CSM keys and non-empty _legacy data.
-// Data choice: this fixture includes scalar, sequence, empty, and renamed legacy option values.
 func TestMigrateConfig_04x(t *testing.T) {
 	root := loadFixture(t, "cani_0.4.x.yml")
 	newRoot, err := migrateConfig(root)
@@ -227,11 +197,6 @@ func TestMigrateConfig_04x(t *testing.T) {
 	assertContains(t, out, "/tmp/.cani/hardware-types")
 }
 
-// TestMigrateConfig_05x verifies a 0.5.x family-B config migrates multiple providers.
-//
-// Why it matters: migration must preserve each domain as a provider section, even when options are nil.
-// Inputs: the cani_0.5.x fixture. Outputs: current-format YAML with csm and ngsm providers and no domains key.
-// Data choice: this fixture has one populated provider and one provider with null options.
 func TestMigrateConfig_05x(t *testing.T) {
 	root := loadFixture(t, "cani_0.5.x.yml")
 	newRoot, err := migrateConfig(root)
@@ -252,12 +217,6 @@ func TestMigrateConfig_05x(t *testing.T) {
 	assertContains(t, out, "provider_host: localhost:8443")
 }
 
-// TestLoadMigratesLegacyConfigBacksUpAndWritesParseableYAML verifies Load runs
-// the migration path end to end for a legacy config file.
-//
-// Why it matters: integration tests exercise the CLI, but unit tests should catch backup, save, and YAML parse regressions near config code.
-// Inputs: a copied 0.4.x fixture at a temporary config path. Outputs: backup file, current-format YAML, and populated Cfg.
-// Data choice: the 0.4.x fixture includes mapped fields, legacy fields, and custom hardware types.
 func TestLoadMigratesLegacyConfigBacksUpAndWritesParseableYAML(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -311,12 +270,6 @@ func TestLoadMigratesLegacyConfigBacksUpAndWritesParseableYAML(t *testing.T) {
 	}
 }
 
-// TestMigrateConfigSkipsUnsupportedLegacyAliasValues verifies unsupported YAML
-// node kinds in legacy provider options do not render malformed _legacy YAML.
-//
-// Why it matters: legacy configs may contain YAML constructs that are not represented by the known scalar/map/sequence paths.
-// Inputs: a family-B config with an anchor, alias, and nested legacy map option. Outputs: parseable YAML with supported legacy values preserved.
-// Data choice: aliases exercise an unsupported node kind while nested maps and sequences prove supported complex values still survive.
 func TestMigrateConfigSkipsUnsupportedLegacyAliasValues(t *testing.T) {
 	legacy := []byte(`session:
   domains:

@@ -69,20 +69,6 @@ func singleCable(t *testing.T, inv *devicetypes.Inventory) *devicetypes.CaniCabl
 	return nil
 }
 
-// TestApplyConnections_CreatesCableWithAllProps verifies ApplyConnections builds
-// a cable from a resolved connection, copies every optional property, and writes
-// both endpoint MACs onto the referenced interfaces.
-//
-// Why it matters: ApplyConnections is the final step that turns resolved
-// connection intent into persisted cables and interface MACs, so each property
-// and MAC must land on the right object.
-// Inputs: one ResolvedConnection with Color/Length/LengthUnit/Status and valid A
-// and B MACs against an inventory with matching interfaces. Outputs: a created
-// count of 1, no errors, a stored cable carrying the props, and updated
-// interface MAC addresses.
-// Data choice: a fractional length and a non-default "Active" status prove the
-// optional-property branches actually override NewCable's defaults rather than
-// coinciding with them.
 func TestApplyConnections_CreatesCableWithAllProps(t *testing.T) {
 	inv, aID, bID := applyTestInventory(t)
 	length := 2.5
@@ -140,20 +126,6 @@ func TestApplyConnections_CreatesCableWithAllProps(t *testing.T) {
 	}
 }
 
-// TestApplyConnections_NoOptionalProps verifies ApplyConnections creates a cable
-// when the resolved connection sets no optional properties and no MACs, leaving
-// NewCable's defaults intact and touching no interface.
-//
-// Why it matters: a bare connection (just endpoints) is the common case, and the
-// optional-property and MAC-assignment steps must be skipped cleanly rather than
-// stamping empty values or erroring.
-// Inputs: one ResolvedConnection with only Type/Label and empty Color, Length,
-// LengthUnit, Status, and MACs. Outputs: a created count of 1, no errors, a
-// stored cable keeping the default "Connected" status, and an unchanged
-// interface MAC.
-// Data choice: leaving every optional field zero drives the false side of each
-// optional-property guard and the empty-MAC skip, the exact branches the
-// all-props test does not reach.
 func TestApplyConnections_NoOptionalProps(t *testing.T) {
 	inv, aID, bID := applyTestInventory(t)
 	resolved := []ResolvedConnection{
@@ -186,17 +158,6 @@ func TestApplyConnections_NoOptionalProps(t *testing.T) {
 	}
 }
 
-// TestApplyConnections_MacErrorsCollected verifies ApplyConnections still creates
-// the cable but collects one error per side when a MAC fails to apply.
-//
-// Why it matters: a malformed MAC must not abort the whole apply; the cable is
-// recorded and the per-endpoint failures are surfaced so the caller can report
-// every problem at once.
-// Inputs: one ResolvedConnection with invalid A and B MAC strings. Outputs: a
-// created count of 1 and a two-element error slice naming both ports.
-// Data choice: "not-a-mac" fails net.ParseMAC for both endpoints, exercising the
-// A-side and B-side MAC error branches together while the cable itself remains
-// valid.
 func TestApplyConnections_MacErrorsCollected(t *testing.T) {
 	inv, aID, bID := applyTestInventory(t)
 	resolved := []ResolvedConnection{

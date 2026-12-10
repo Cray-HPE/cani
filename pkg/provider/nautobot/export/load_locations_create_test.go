@@ -79,19 +79,6 @@ func newCaniLocation(name, locType string) *devicetypes.CaniLocationType {
 // createLocationFromCani
 // -----------------------------------------------------------------------------
 
-// TestCreateLocationFromCani_CreatesOn201 verifies a location is created in
-// Nautobot when its type resolves and no matching location exists, returning the
-// new ID, recording it under LocationsCreated, and mapping all optional fields.
-//
-// Why it matters: locations are the top of the Nautobot hierarchy that devices,
-// racks and IPAM hang from; the create must resolve the location-type FK and
-// carry the descriptive metadata operators rely on.
-// Inputs: a context, a CaniLocationType, the parent-ID map, and a LoadResult.
-// Outputs: the new location UUID and an error; side effects are the counters and
-// one POST.
-// Data choice: every optional field (Facility/Description/PhysicalAddress/
-// ContactName/TimeZone/Comments/CustomFields) is set so the test exercises each
-// payload-mapping branch in a single realistic datacenter ("DC1").
 func TestCreateLocationFromCani_CreatesOn201(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int
@@ -125,13 +112,6 @@ func TestCreateLocationFromCani_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateLocationFromCani_DefaultsEmptyLocationTypeToSite verifies an empty
-// LocationType resolves the documented Site default and creates successfully.
-//
-// Why it matters: older CANI inventories may omit LocationType, and the mapping
-// contract preserves their exportability by treating those locations as sites.
-// Inputs: a location whose LocationType is "". Outputs: a successful create and
-// a location-type lookup filtered to Site.
 func TestCreateLocationFromCani_DefaultsEmptyLocationTypeToSite(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int
@@ -175,15 +155,6 @@ func TestCreateLocationFromCani_DefaultsEmptyLocationTypeToSite(t *testing.T) {
 	}
 }
 
-// TestCreateLocationFromCani_ErrorsWhenLocationTypeUnresolvable verifies the
-// create fails when the location-type lookup misses and auto-creation is off.
-//
-// Why it matters: the location-type FK must resolve to a real Nautobot object;
-// without one (and with creation disabled) the export cannot proceed.
-// Inputs: a server returning an empty location-types list, createLocationTypes
-// set false. Outputs: a non-nil error.
-// Data choice: an empty list plus the disabled create flag is the minimal setup
-// that forces the unresolvable-type branch without other interference.
 func TestCreateLocationFromCani_ErrorsWhenLocationTypeUnresolvable(t *testing.T) {
 	// location-types lookup returns no match and auto-creation is disabled.
 	var calls int
@@ -200,16 +171,6 @@ func TestCreateLocationFromCani_ErrorsWhenLocationTypeUnresolvable(t *testing.T)
 	}
 }
 
-// TestCreateLocationFromCani_MapsParentFK verifies a location whose Parent is
-// already created maps that parent's Nautobot ID into the create payload and
-// still creates successfully.
-//
-// Why it matters: nested locations (building under site) must reference their
-// parent's Nautobot ID, or the hierarchy would be flattened or rejected.
-// Inputs: a location with Parent set and a createdMap resolving that parent.
-// Outputs: the new location UUID and an error; one POST occurs.
-// Data choice: the parent's cani ID is placed in createdMap with a distinct
-// Nautobot ID to prove the FK is looked up and substituted from the map.
 func TestCreateLocationFromCani_MapsParentFK(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int

@@ -38,19 +38,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestLoadPrefixes_ScopesEachPrefixByItsNamespace verifies the same CIDR in two
-// namespaces is looked up and created inside each namespace rather than once
-// under Global.
-//
-// Why it matters: the pre-namespace exporter resolved Global once and keyed
-// the lookup cache by bare CIDR, so the second tenant's prefix was reported as
-// "already exists" and never created.
-// Inputs: 10.0.0.0/24 in "tenant-a" and in "tenant-b"; a server that answers
-// namespace lookups by name and finds no existing prefixes. Outputs: two
-// prefix GETs each carrying its namespace filter, two POSTs whose namespace
-// IDs differ and match the names, PrefixesCreated == 2.
-// Data choice: identical CIDR text is the only way to prove the namespace is
-// doing the separating.
 func TestLoadPrefixes_ScopesEachPrefixByItsNamespace(t *testing.T) {
 	server := newNamespaceServer()
 	e, cleanup := newExporterWithServer(t, server.handler)
@@ -91,22 +78,6 @@ func TestLoadPrefixes_ScopesEachPrefixByItsNamespace(t *testing.T) {
 	}
 }
 
-// TestLoadPrefixes_CreatesVRFPrefixAssignmentsIdempotently verifies a prefix's
-// VRF memberships become VRF-prefix assignment records, that an existing
-// assignment is skipped, and that an unresolved legacy VRF name is reported.
-//
-// Why it matters: prefix-to-VRF associations were never exported before, and a
-// repeated export must not duplicate the join records.
-// Inputs: a Global VRF "blue" pre-cached as exported; a prefix the server
-// holds that is a member of blue; a second prefix carrying only a legacy VRF
-// name. The server lists the assignments it has been sent, so the first run
-// sees none and a second run, made with a fresh cache as a second export
-// invocation would be, sees the one the first created. Outputs: one
-// assignment POST referencing the VRF and prefix IDs, one skipped on re-run,
-// and an error naming the legacy VRF name.
-// Data choice: re-running against a server that now reports the assignment is
-// the idempotency proof the ticket asks for; a fresh cache makes the server,
-// not this run's memory, the thing that proves it.
 func TestLoadPrefixes_CreatesVRFPrefixAssignmentsIdempotently(t *testing.T) {
 	vrfNID, blue := uuid.New(), uuid.New()
 	remotePrefix := uuid.New()
@@ -184,19 +155,6 @@ func TestLoadPrefixes_CreatesVRFPrefixAssignmentsIdempotently(t *testing.T) {
 	}
 }
 
-// TestLoadIPAddresses_UsesParentNamespaceAndRejectsOrphans verifies an address
-// is filed in its parent prefix's namespace and an address without a
-// containing prefix is reported instead of exported under Global.
-//
-// Why it matters: Nautobot derives an address's namespace from its parent;
-// sending Global for a tenant address would seed the wrong network, and an
-// orphan draft must not look like a valid seed.
-// Inputs: a tenant-a prefix with a parented 10.0.0.5/24 and an orphan
-// 192.168.0.1/24 with no parent. Outputs: one IP POST whose namespace is the
-// tenant-a ID and whose lookup was filtered by host and namespace, plus one
-// error for the orphan.
-// Data choice: the orphan carries explicit namespace intent so the error can
-// name the scope the operator needs to add a prefix to.
 func TestLoadIPAddresses_UsesParentNamespaceAndRejectsOrphans(t *testing.T) {
 	server := newNamespaceServer()
 	e, cleanup := newExporterWithServer(t, server.handler)
@@ -235,18 +193,6 @@ func TestLoadIPAddresses_UsesParentNamespaceAndRejectsOrphans(t *testing.T) {
 	}
 }
 
-// TestLoadPrefixes_FailsThePrefixWhenItsNamespaceCannotBeResolved verifies a
-// namespace lookup failure is reported against the prefix and stops its
-// export instead of letting Nautobot file it under Global.
-//
-// Why it matters: the pre-namespace exporter aborted the whole phase on a
-// namespace failure, and a create sent without a namespace would land in
-// Global, which is the silent redirect this change removes.
-// Inputs: one prefix in "tenant-a" against a server that answers 500 to the
-// namespace lookup. Outputs: one error naming the prefix and the namespace
-// resolution, PrefixesCreated == 0, and no POST.
-// Data choice: a 500 is a failure distinct from "not found", so it cannot be
-// mistaken for a namespace to create.
 func TestLoadPrefixes_FailsThePrefixWhenItsNamespaceCannotBeResolved(t *testing.T) {
 	// Arrange.
 	var writes []string

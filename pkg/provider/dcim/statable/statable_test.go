@@ -32,19 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestModule_ASpareNeedsSomethingToBeFoundBy verifies that a sheet has a
-// row for an installed module and for a spare with a name, a serial or an
-// asset tag, and has none for a spare with none of them.
-//
-// Why it matters: the export writes a row for exactly these modules, and
-// an import that takes its sheet as the whole inventory removes a stored
-// module that has a row in no sheet. A spare nothing identifies has no row
-// to be left out of, and must not be removed for lacking one.
-// Inputs: a module in a bay with no name, and spares with a name, a serial,
-// an asset tag, and nothing. Outputs: true for the first four, false for
-// the last.
-// Data choice: each spare has one identifying value, so each is checked on
-// its own.
 func TestModule_ASpareNeedsSomethingToBeFoundBy(t *testing.T) {
 	for name, tc := range map[string]struct {
 		module devicetypes.CaniModuleType
@@ -62,25 +49,6 @@ func TestModule_ASpareNeedsSomethingToBeFoundBy(t *testing.T) {
 	}
 }
 
-// TestCable_HasARowWithBothEndsOrWithALabel verifies that a sheet has a
-// row for a cable connected at both ends and for an unconnected cable with
-// a label, and has none for a cable with one end or for an unconnected
-// cable without a label, and that an end counts however it is recorded.
-//
-// Why it matters: a cable row states both ends or neither, and a cable
-// with neither is found again by its label alone. The export leaves the
-// others out and a complete import leaves them in place, and both ask
-// here, so they cannot come to different answers.
-// Inputs: cables with both ends recorded by interface, both by device and
-// port, one end with a label, no end with a label, and no end without one;
-// then a labelled cable between a power port and a power outlet, one from
-// an interface to a patch-panel port, and one whose ends are recorded as
-// interfaces by their type as well.
-// Outputs: the count of connected ends of each, and true for the first,
-// second, fourth and last only.
-// Data choice: the one-ended cable has a label, to show that a label does
-// not give it a row. The power cable has one too: without its termination
-// types it would be a spare cable in stock, which it is not.
 func TestCable_HasARowWithBothEndsOrWithALabel(t *testing.T) {
 	a, b := uuid.New(), uuid.New()
 	for name, tc := range map[string]struct {

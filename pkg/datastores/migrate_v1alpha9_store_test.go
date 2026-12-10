@@ -47,35 +47,10 @@ func v1Alpha9ModuleInventory(t *testing.T) *devicetypes.Inventory {
 	return inventory
 }
 
-// TestJSONStoreMigratesV1Alpha9WithoutDataLoss verifies a v1alpha9 datastore
-// with nothing to move is upgraded on load, backed up, and left stable on
-// the next load.
-//
-// Why it matters: most datastores hold provider metadata only in a
-// provider's own bucket; for them the version boundary must change nothing.
-// Inputs: a v1alpha9 datastore whose only provider metadata is a CSM bucket,
-// with racked devices, an installed module and a spare. Outputs: a file
-// differing only in its version, a byte-identical .canisave backup, and no
-// further rewrite on a repeated load.
-// Data choice: the racked devices store their rack's location, which is the
-// one stored location on a parented device the migration must keep.
 func TestJSONStoreMigratesV1Alpha9WithoutDataLoss(t *testing.T) {
 	assertStoreUpgrade(t, v1Alpha9ModuleInventory(t), devicetypes.SchemaVersionV1Alpha9)
 }
 
-// TestJSONStoreMovesV1Alpha9MetadataOnLoad verifies a load applies the
-// ownership rules to a v1alpha9 file, writes the result once, keeps the
-// original, and says what it dropped.
-//
-// Why it matters: the migration is only reached through Load, and its
-// report is the operator's one notice that a typed value was not carried.
-// Inputs: a v1alpha9 file whose node has a role field, a different typed
-// role and a typed pair. Outputs: the loaded and the saved inventory hold
-// the pair as a custom field and no nautobot bucket; the backup is the
-// original file; a second load rewrites nothing; the log names the device
-// and the key but not the dropped role.
-// Data choice: the conflicting role exercises a reported drop, and its
-// value is distinctive so a leak into the log would be found.
 func TestJSONStoreMovesV1Alpha9MetadataOnLoad(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	inventory.SchemaVersion = devicetypes.SchemaVersionV1Alpha9
@@ -137,16 +112,6 @@ func TestJSONStoreMovesV1Alpha9MetadataOnLoad(t *testing.T) {
 	}
 }
 
-// TestJSONStoreRejectsV1Alpha9Writes verifies an unmigrated v1alpha9
-// inventory cannot be saved.
-//
-// Why it matters: only the current generation may be written, so a caller
-// that skipped migration cannot stamp unowned provider metadata with a
-// version that promises there is none.
-// Inputs: a v1alpha9 inventory and an empty path. Outputs: the
-// unsupported-version sentinel and no file on disk.
-// Data choice: the fixture is otherwise valid, so only the version can cause
-// the rejection.
 func TestJSONStoreRejectsV1Alpha9Writes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "inventory.json")
 	store := &JSONStore{Path: path}

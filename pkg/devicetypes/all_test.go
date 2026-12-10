@@ -842,19 +842,6 @@ func TestInventoryFindNameReturnsFalseForMissing(t *testing.T) {
 
 // ---------- AllLocationTypes / GetLocationTypeBySlug ----------
 
-// TestAllLocationTypesAndGetBySlug verifies the location-type registry returns
-// the full map and resolves a known slug, while reporting false for an unknown
-// slug.
-//
-// Why it matters: location types drive how cani builds the site hierarchy, so
-// the registry accessors must expose registered definitions and clearly signal
-// misses so callers can fail fast.
-// Inputs: a registry seeded with one "site" definition; lookups for "site" and
-// "missing". Outputs: a map containing "site"; (definition,true) for "site";
-// (zero,false) for "missing".
-// Data choice: a single registered slug plus one absent slug exercises both the
-// hit and miss branches without depending on the embedded library's contents,
-// and the registry is saved/restored to avoid leaking into other tests.
 func TestAllLocationTypesAndGetBySlug(t *testing.T) {
 	orig := allLocationTypes
 	defer func() { allLocationTypes = orig }()

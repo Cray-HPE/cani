@@ -30,16 +30,6 @@ import (
 	"testing"
 )
 
-// TestParseKind verifies ParseKind accepts every canonical kind regardless of
-// case and punctuation, maps the legacy and spelled-out aliases, and rejects
-// anything else.
-//
-// Why it matters: Kind is the one mandatory column; a value a spreadsheet
-// user would reasonably type must resolve, and a typo must be caught.
-// Inputs: each kind in Kinds, the two aliases in several spellings, and two
-// invalid values. Outputs: the matching Kind with ok=true, or ok=false.
-// Data choice: "IP_Address" and "Connection " cover both normalization rules
-// (punctuation removal, trimming) on the alias path.
 func TestParseKind(t *testing.T) {
 	for _, k := range Kinds {
 		if got, ok := ParseKind(" " + string(k) + " "); !ok || got != k {
@@ -61,15 +51,6 @@ func TestParseKind(t *testing.T) {
 	}
 }
 
-// TestRow_Fields verifies Fields renders a Row in Columns order, writing a
-// blank for U 0 and a formatted attribute string.
-//
-// Why it matters: Fields is the single point where export decides what a
-// cell says; its column order must match Columns exactly.
-// Inputs: a fully populated cable row and a zero-U rack row. Outputs: two
-// 17-element slices with the expected cell values.
-// Data choice: the cable row populates every column at once so a misplaced
-// field shows up as a specific wrong cell rather than a length mismatch.
 func TestRow_Fields(t *testing.T) {
 	cable := Row{
 		Kind: KindCable, Name: "c1", Model: "hpe-3m-cat6-stp", Parent: "rackA", U: 7, Face: "front", Slot: "GPU0",
@@ -90,16 +71,6 @@ func TestRow_Fields(t *testing.T) {
 	}
 }
 
-// TestToTable verifies ToTable emits the canonical header followed by the
-// sorted union of extra columns, fills missing extras with blanks, and numbers
-// records from line 2.
-//
-// Why it matters: export must be deterministic and lossless for columns cani
-// does not own, or a sales sheet round trip would scramble or drop them.
-// Inputs: two rows whose Extra maps hold different, unsorted keys. Outputs: a
-// 19-column header ending "Notes, UCID" and records padded with "".
-// Data choice: each row carries one key the other lacks, so both the union
-// and the blank-fill are exercised.
 func TestToTable(t *testing.T) {
 	rows := []Row{
 		{Kind: KindRack, Name: "x1", Extra: map[string]string{"UCID": "u-1"}},

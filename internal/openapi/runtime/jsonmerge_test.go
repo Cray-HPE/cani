@@ -2,20 +2,6 @@ package runtime
 
 import "testing"
 
-// TestJSONMerge verifies the dependency-free JSONMerge reproduces the
-// CopyNonexistent merge semantics the generated client previously relied on:
-// patch-only keys are added, shared scalar keys are overwritten by the patch,
-// nested objects merge recursively, an object value is preserved when the patch
-// offers a scalar (type mismatch), a scalar value yields to an object patch, and
-// numbers keep their exact source formatting.
-//
-// Why it matters: every generated union type marshals itself through JSONMerge,
-// so a behavioral drift here would silently corrupt Nautobot request/response
-// JSON (for example losing a discriminator field or truncating a 64-bit ID).
-// Inputs: pairs of raw JSON documents. Output: the merged JSON, whose bytes are
-// deterministic because map keys marshal in sorted order.
-// Data choice: each case isolates one merge rule, plus a large integer that a
-// float64 decode would corrupt and empty/nil inputs that exercise the guards.
 func TestJSONMerge(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -86,16 +72,6 @@ func TestJSONMerge(t *testing.T) {
 	}
 }
 
-// TestJSONMergeInvalidJSON verifies JSONMerge surfaces a decode error instead of
-// panicking or silently returning malformed output when either argument is not
-// valid JSON.
-//
-// Why it matters: the generated marshaler propagates this error up through
-// MarshalJSON, so it must be a clean error return rather than a crash.
-// Inputs: a malformed data document and a malformed patch document. Output: a
-// non-nil error in both cases.
-// Data choice: a bare unquoted token is the minimal input that fails json
-// decoding for each argument position.
 func TestJSONMergeInvalidJSON(t *testing.T) {
 	if _, err := JSONMerge([]byte(`{not json}`), []byte(`{}`)); err == nil {
 		t.Error("expected error for invalid data JSON, got nil")

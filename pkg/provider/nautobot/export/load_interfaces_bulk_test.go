@@ -92,17 +92,6 @@ func bulkItems(n int) []bulkInterfaceItem {
 // createInterfacesBulk
 // -----------------------------------------------------------------------------
 
-// TestCreateInterfacesBulk_CreatesWholeBatchAndCaches verifies the happy path:
-// a batch is sent as a single bulk POST to /dcim/interfaces/, every returned
-// interface is counted in result.IfacesCreated, and all are cached by
-// device/name.
-//
-// Why it matters: bulk creation is the fast path for the interface phase — one
-// round-trip per batch keeps large exports tractable and feeds later cabling.
-// Inputs: a two-item batch; the server returns a JSON array of two interfaces
-// with fresh IDs. Outputs: IfacesCreated == 2, exactly one POST, two cache hits.
-// Data choice: two items on distinct devices confirm batching and per-device
-// caching together.
 func TestCreateInterfacesBulk_CreatesWholeBatchAndCaches(t *testing.T) {
 	items := bulkItems(2)
 	created := fmt.Sprintf(`[{"id":%q,"name":"eth0","display":"eth0"},{"id":%q,"name":"eth1","display":"eth1"}]`,
@@ -134,15 +123,6 @@ func TestCreateInterfacesBulk_CreatesWholeBatchAndCaches(t *testing.T) {
 	}
 }
 
-// TestCreateInterfacesBulk_EmptyItemsNoOp verifies that a nil/empty batch
-// performs no work: no HTTP POST and no change to result.IfacesCreated.
-//
-// Why it matters: the orchestrator may invoke the interface phase even when a
-// run has no new interfaces, and doing so must not emit a spurious bulk request.
-// Inputs: a nil items slice (Active status seeded so its resolve is a cache
-// hit). Outputs: IfacesCreated == 0 and zero POSTs, tracked by a server counter.
-// Data choice: nil is the simplest representation of "nothing to create" and
-// exercises the early zero-batch path.
 func TestCreateInterfacesBulk_EmptyItemsNoOp(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, bulkArrayServer(&postCalls, http.StatusCreated, `[]`))
@@ -158,17 +138,6 @@ func TestCreateInterfacesBulk_EmptyItemsNoOp(t *testing.T) {
 	}
 }
 
-// TestCreateInterfacesBulk_ErrorsWhenActiveStatusUnresolvable verifies the bulk
-// path aborts with an error when the "Active" status cannot be resolved, before
-// sending any interface.
-//
-// Why it matters: every interface POST must carry a valid status reference, so
-// failing fast surfaces the misconfiguration instead of attempting status-less
-// interfaces Nautobot would reject one by one.
-// Inputs: a one-item batch with no seeded "Active" status and an empty status
-// lookup. Outputs: a non-nil error from createInterfacesBulk.
-// Data choice: deliberately omitting seedActiveStatus forces the status resolve
-// at the top of the function to fail.
 func TestCreateInterfacesBulk_ErrorsWhenActiveStatusUnresolvable(t *testing.T) {
 	// No "Active" status is seeded and the lookup returns an empty list, so the
 	// bulk path fails before any interface is sent.
@@ -182,16 +151,6 @@ func TestCreateInterfacesBulk_ErrorsWhenActiveStatusUnresolvable(t *testing.T) {
 	}
 }
 
-// TestCreateInterfacesBulk_FallsBackToIndividualOnBatchError verifies that when
-// the bulk array POST fails, the exporter retries each item as an individual
-// object POST and still records both as created.
-//
-// Why it matters: some Nautobot deployments reject bulk array creates, so the
-// per-item fallback keeps the export working instead of losing the whole batch.
-// Inputs: a two-item batch against a server that 500s the JSON-array POST but
-// 201s object POSTs. Outputs: IfacesCreated == 2 with no returned error.
-// Data choice: bulkFallbackServer branches on a leading '[' to tell the bulk
-// array body apart from the fallback object bodies.
 func TestCreateInterfacesBulk_FallsBackToIndividualOnBatchError(t *testing.T) {
 	individual := fmt.Sprintf(`{"id":%q,"name":"eth0","display":"eth0"}`, uuid.NewString())
 	e, cleanup := newExporterWithServer(t, bulkFallbackServer(individual))
@@ -207,16 +166,6 @@ func TestCreateInterfacesBulk_FallsBackToIndividualOnBatchError(t *testing.T) {
 	}
 }
 
-// TestCreateInterfacesBulk_ReturnsErrorWhenIndividualAlsoFails verifies that
-// when both the bulk POST and the per-item fallback fail, the aggregated errors
-// are returned to the caller.
-//
-// Why it matters: a total failure of the interface phase must propagate so the
-// run is reported as failed rather than silently dropping interfaces.
-// Inputs: a two-item batch against a server that 500s every POST. Outputs: a
-// non-nil error from createInterfacesBulk.
-// Data choice: an unconditional 500 guarantees both the batch send and each
-// individual retry fail, reaching the error-join branch.
 func TestCreateInterfacesBulk_ReturnsErrorWhenIndividualAlsoFails(t *testing.T) {
 	// Every POST fails, so the bulk send and the per-item fallback both error,
 	// and the collected errors are returned.

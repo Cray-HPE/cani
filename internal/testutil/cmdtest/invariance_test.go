@@ -210,15 +210,6 @@ func crudFingerprints(t *testing.T) map[string]string {
 	return fingerprints
 }
 
-// TestCRUDResultIsInvariantAcrossRegisteredProviders verifies every CRUD verb
-// produces the same result no matter which providers are registered.
-//
-// Why it matters: generic CRUD must remain independent of provider identity.
-// Inputs: five device CRUD scenarios and five IPAM ones, first without
-// providers, then with inert and capable providers. Outputs: equal
-// fingerprints and exact callback arguments.
-// Data choice: a fresh test process keeps these registry states distinct even
-// under repeated or shuffled runs, since registration has no deregister API.
 func TestCRUDResultIsInvariantAcrossRegisteredProviders(t *testing.T) {
 	if runInvarianceSubprocess(t) {
 		return

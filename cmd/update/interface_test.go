@@ -32,17 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestParseVIDs verifies that string VLAN IDs are converted and validated, that
-// blank entries are skipped, and that bad values are rejected.
-//
-// Why it matters: the --tagged-vlan flag arrives as strings; converting and
-// range-checking them here keeps invalid trunk memberships from reaching the
-// exporter and gives the user an immediate, clear error.
-// Inputs: a mix of valid IDs with surrounding/blank whitespace, then a
-// non-numeric value and an out-of-range value. Outputs: the parsed int slice for
-// valid input, and errors for the bad inputs.
-// Data choice: an empty element proves blanks are skipped; the two failure cases
-// cover both error branches (non-numeric and out-of-range).
 func TestParseVIDs(t *testing.T) {
 	got, err := parseVIDs([]string{"1", "", " 2000 "})
 	if err != nil {

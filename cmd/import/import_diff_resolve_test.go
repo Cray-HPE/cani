@@ -47,14 +47,6 @@ func diffInventory() (*devicetypes.CaniDeviceType, parentNamer, uuid.UUID, uuid.
 	return existing, parentNamer{inv: inv, result: result}, srcRack, otherRack
 }
 
-// TestComputeDeviceDiffsParentByName verifies the parent is compared by name,
-// so the same rack under the source system's ID is not a change while a
-// different rack is.
-//
-// Why it matters: before the merge remaps IDs every device showed a spurious
-// "parent: <local id> --> <source id>" line (PR #281 review).
-// Inputs: node-1 in rack-a locally; incoming parent rack-a (source ID), then
-// rack-b. Expected: no diff, then "parent: rack-a --> rack-b".
 func TestComputeDeviceDiffsParentByName(t *testing.T) {
 	existing, names, sameRack, otherRack := diffInventory()
 
@@ -70,13 +62,6 @@ func TestComputeDeviceDiffsParentByName(t *testing.T) {
 	}
 }
 
-// TestComputeDeviceDiffsCustomFields verifies new and changed custom field
-// values are listed per key and unchanged ones are not.
-//
-// Why it matters: the import preview must show custom field edits made in the
-// source system before they are merged.
-// Inputs: existing keep=1, x=old; incoming keep=1, x=new, y=z.
-// Expected: customFields.x old->new, customFields.y <unset>->z, in key order.
 func TestComputeDeviceDiffsCustomFields(t *testing.T) {
 	existing := &devicetypes.CaniDeviceType{}
 	existing.CustomFields = map[string]any{"keep": 1, "x": "old"}

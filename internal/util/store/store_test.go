@@ -59,15 +59,6 @@ func useRecordingStore(t *testing.T) (*recordingStore, validatingStore) {
 	return recorder, store
 }
 
-// TestValidatingStoreRejectsInvalidRelationships verifies validation failure
-// prevents the configured datastore from receiving a save call.
-//
-// Why it matters: every CLI mutation uses this boundary, so invalid cable
-// endpoints must be stopped before durable inventory is changed.
-// Inputs: firewall-01 with port1 and a cable naming missing port3.
-// Outputs: a contextual relationship error and zero datastore saves.
-// Data choice: a valid device with an invalid port isolates cable resolution
-// from datastore behavior and matches the reported regression.
 func TestValidatingStoreRejectsInvalidRelationships(t *testing.T) {
 	recorder, store := useRecordingStore(t)
 	deviceID := uuid.New()
@@ -95,15 +86,6 @@ func TestValidatingStoreRejectsInvalidRelationships(t *testing.T) {
 	}
 }
 
-// TestValidatingStoreResolvesAndPersistsValidRelationships verifies a valid
-// endpoint is rebuilt before exactly one datastore save.
-//
-// Why it matters: validation must retain the existing derivation behavior and
-// must not block correctly connected inventory from being persisted.
-// Inputs: switch-01 with port1 and a cable naming that device and port.
-// Outputs: nil error, one save call, and the resolved interface UUID.
-// Data choice: a zero termination UUID proves validatingStore runs rebuild before
-// deciding whether the inventory is valid.
 func TestValidatingStoreResolvesAndPersistsValidRelationships(t *testing.T) {
 	recorder, store := useRecordingStore(t)
 	deviceID := uuid.New()
@@ -132,15 +114,6 @@ func TestValidatingStoreResolvesAndPersistsValidRelationships(t *testing.T) {
 	}
 }
 
-// TestSetupInstallsSingleValidatingStore verifies Setup decorates the selected
-// backend exactly once on every invocation.
-//
-// Why it matters: command call sites keep using DeviceStore.Save, so Setup must
-// establish the validation boundary without accumulating nested decorators.
-// Inputs: a root command selecting the JSON backend and two Setup calls.
-// Outputs: each call installs one validatingStore around a raw JSONStore.
-// Data choice: repeated setup matches separate command executions in tests and
-// proves backend selection resets the wrapper before decoration.
 func TestSetupInstallsSingleValidatingStore(t *testing.T) {
 	original := datastores.Datastore
 	originalConfig := config.Cfg

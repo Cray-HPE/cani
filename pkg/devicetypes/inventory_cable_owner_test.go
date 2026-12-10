@@ -60,21 +60,6 @@ func siblingNICs(t *testing.T) (inv *Inventory, chassis *CaniDeviceType, first, 
 	return inv, chassis, first, second, sw
 }
 
-// TestCableEndKeepsRecordedPortOnSiblingModule verifies a device-addressed
-// cable end whose recorded interface is a port on the second of two sibling
-// modules with same-named ports validates, while a recorded interface on
-// another device is still refused.
-//
-// Why it matters: every library module type names its ports literally, so
-// two identical NICs in one server share "Port 1"; re-resolving the end by
-// name picked whichever module sorted first and refused the cable, and with
-// it every add, place and swap, whenever the cabled NIC sorted second.
-// Inputs: the sibling fixture with a cable from the chassis "Port 1" recorded
-// on the second module's port, then a cable recorded on the switch's own
-// port. Outputs: no error for the first; one "does not match port" error for
-// the second.
-// Data choice: fixed UUIDs make the cabled module the one a name lookup does
-// not find, so the test cannot pass by luck of UUID order.
 func TestCableEndKeepsRecordedPortOnSiblingModule(t *testing.T) {
 	inv, chassis, first, second, sw := siblingNICs(t)
 	if got := inv.FindInterfaceIDByPort(chassis.ID, "Port 1"); got != first.Interfaces[0].ID {
@@ -96,20 +81,6 @@ func TestCableEndKeepsRecordedPortOnSiblingModule(t *testing.T) {
 	}
 }
 
-// TestSwapModulesWithSiblingSharingPortNames verifies SwapModules installs a
-// spare in place of either of two sibling modules with same-named ports and
-// moves the device-addressed cable to the spare, whichever module sorts
-// first.
-//
-// Why it matters: the spare's port keeps the recorded interface on the
-// device-addressed end; validation had to accept that port even though a
-// name lookup on the chassis finds the sibling's first.
-// Inputs: the sibling fixture, a spare of the same type at the site, and a
-// cable from the chassis "Port 1" on the swapped module's port; once swapping
-// the first module and once the second. Outputs: no error, the cable's A end
-// is the spare's port and the spare holds the bay the module left.
-// Data choice: the spare's UUID sorts after both siblings, so a name lookup
-// never finds its port first.
 func TestSwapModulesWithSiblingSharingPortNames(t *testing.T) {
 	for _, swapSecond := range []bool{false, true} {
 		inv, chassis, first, second, sw := siblingNICs(t)

@@ -77,18 +77,6 @@ func newFruFixture(deviceName string) (*devicetypes.CaniFruType, *devicetypes.In
 // createFruFromCani
 // -----------------------------------------------------------------------------
 
-// TestCreateFruFromCani_CreatesOn201 verifies a FRU is created as a Nautobot
-// inventory-item when the idempotency check finds nothing, returning the new ID
-// and incrementing FrusCreated.
-//
-// Why it matters: FRUs (PSUs, fans, GPUs) are exported as inventory-items
-// attached to their parent device; this is the core create path and it must also
-// wire the manufacturer and parent-FRU foreign keys.
-// Inputs: a context, a CaniFruType, the inventory, the device-name->Nautobot-ID
-// and FRU->Nautobot-ID maps, and a LoadResult. Outputs: the new FRU UUID and an
-// error; side effects increment result counters and issue one POST.
-// Data choice: Manufacturer "HPE" (pre-seeded) and a Parent FRU present in the
-// created-FRU map exercise both FK branches without extra HTTP round-trips.
 func TestCreateFruFromCani_CreatesOn201(t *testing.T) {
 	fruID := uuid.New()
 	var postCalls int
@@ -120,15 +108,6 @@ func TestCreateFruFromCani_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateFruFromCani_SkipsWhenAlreadyExists verifies that when the idempotency
-// GET already returns a matching inventory-item, no POST is issued, the existing
-// ID is returned, and FrusSkipped is incremented.
-//
-// Why it matters: re-running an export must not duplicate FRUs in Nautobot.
-// Inputs: the create path, but the server's idempotency body reports one
-// existing item. Outputs: the existing UUID and an error; no POST occurs.
-// Data choice: a count:1 list with a known ID simulates the FRU already being
-// present from a prior run so the skip branch and returned ID can be asserted.
 func TestCreateFruFromCani_SkipsWhenAlreadyExists(t *testing.T) {
 	existingID := uuid.New()
 	idempotency := fmt.Sprintf(`{"count":1,"results":[{"id":%q,"display":"psu-0"}]}`, existingID.String())
@@ -154,15 +133,6 @@ func TestCreateFruFromCani_SkipsWhenAlreadyExists(t *testing.T) {
 	}
 }
 
-// TestCreateFruFromCani_DryRunSkipsCreate verifies dry-run mode reports the FRU
-// as created (for the summary) but issues no POST and returns a Nil ID.
-//
-// Why it matters: operators preview an export with --dry-run; it must never
-// mutate Nautobot yet still surface what would happen.
-// Inputs: the create path with Options.DryRun=true. Outputs: uuid.Nil and an
-// error; FrusCreated is incremented but postCalls stays 0.
-// Data choice: an empty idempotency list ensures the code reaches the create
-// decision, isolating the dry-run guard as the reason no POST is sent.
 func TestCreateFruFromCani_DryRunSkipsCreate(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, fruServer(emptyListJSON, http.StatusCreated, `{}`, &postCalls))
@@ -187,15 +157,6 @@ func TestCreateFruFromCani_DryRunSkipsCreate(t *testing.T) {
 	}
 }
 
-// TestCreateFruFromCani_ErrorsWhenParentDeviceNotInInventory verifies the create
-// fails when the FRU's parent device UUID is absent from the inventory.
-//
-// Why it matters: a FRU cannot be attached without a known parent device;
-// failing fast prevents creating an orphaned inventory-item in Nautobot.
-// Inputs: a FRU whose Device points at a UUID not present in inv.Devices.
-// Outputs: a non-nil error.
-// Data choice: fru.Device is reassigned to a fresh random UUID so the inventory
-// lookup misses, isolating this specific precondition.
 func TestCreateFruFromCani_ErrorsWhenParentDeviceNotInInventory(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, fruServer(emptyListJSON, http.StatusCreated, `{}`, &postCalls))
@@ -210,16 +171,6 @@ func TestCreateFruFromCani_ErrorsWhenParentDeviceNotInInventory(t *testing.T) {
 	}
 }
 
-// TestCreateFruFromCani_ErrorsWhenParentDeviceNotInNautobot verifies the create
-// fails when the parent device exists in the inventory but was never created in
-// Nautobot (absent from the device-name->ID map).
-//
-// Why it matters: the inventory-item's device FK must reference a real Nautobot
-// device ID; without it the export would post an unresolvable reference.
-// Inputs: a valid inventory but an empty createdDeviceIDs map. Outputs: a
-// non-nil error.
-// Data choice: passing an empty createdDeviceIDs map models the case where the
-// device-creation phase skipped or failed for this device.
 func TestCreateFruFromCani_ErrorsWhenParentDeviceNotInNautobot(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, fruServer(emptyListJSON, http.StatusCreated, `{}`, &postCalls))
@@ -234,15 +185,6 @@ func TestCreateFruFromCani_ErrorsWhenParentDeviceNotInNautobot(t *testing.T) {
 	}
 }
 
-// TestCreateFruFromCani_ReturnsErrorOnNon201 verifies a non-201 create response
-// is surfaced as an error.
-//
-// Why it matters: Nautobot rejections (validation, permissions) must abort the
-// FRU create rather than be silently treated as success.
-// Inputs: the create path with the server returning 400. Outputs: a non-nil
-// error.
-// Data choice: 400 Bad Request with a {"detail":"bad"} body mirrors a typical
-// Nautobot validation rejection.
 func TestCreateFruFromCani_ReturnsErrorOnNon201(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, fruServer(emptyListJSON, http.StatusBadRequest, `{"detail":"bad"}`, &postCalls))

@@ -38,18 +38,6 @@ type fakeOChaMiSource struct{ records []import_.JSONDeviceRecord }
 
 func (f fakeOChaMiSource) GetRecords() []import_.JSONDeviceRecord { return f.records }
 
-// TestTransformDeclaresTheXnameAsIdentity verifies the result Transform
-// returns declares the xname as the one key that identifies a device, the
-// same key CSM declares, so a node both providers import is one record.
-//
-// Why it matters: the merge compares only the keys a result declares, and
-// reads a declared key from whichever bucket holds it; declaring xname is
-// what lets an OChaMi import of a node CSM already recorded be told apart
-// from, or joined to, that record by xname.
-// Inputs: one node record with an xname, through the provider getter.
-// Outputs: IdentityKeys equal to ["xname"].
-// Data choice: a single node keeps the fixture small; the declaration does
-// not depend on what the records hold.
 func TestTransformDeclaresTheXnameAsIdentity(t *testing.T) {
 	// Arrange.
 	orig := providerGetter

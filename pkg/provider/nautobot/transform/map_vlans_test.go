@@ -35,21 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapVLANs verifies MapVLANs converts VLANs, resolves each VLAN's status and
-// role name, rewrites its assigned location to a CANI UUID, passes custom fields
-// through, records the Nautobot->CANI ID mapping, and skips VLANs with a nil Id.
-//
-// Why it matters: VLANs are transformed before prefixes so that a prefix can
-// resolve its VLAN association through the returned ID map; a VLAN whose location
-// is not rewritten (or whose nil Id is not skipped) would corrupt the imported
-// L2 topology or point at a location that was never imported.
-// Inputs: assignment and location lookup maps plus VLANs that are nil-Id, fully
-// populated (known location, status, role, custom fields), and one assigned to
-// an unknown location. Outputs: the CANI VLAN map and Nautobot->CANI UUID map
-// with VID, name, description, status, role, location, and custom fields. Data
-// choice: VID 100 ("prod") with a populated assignment map proves the known
-// location resolves; a deliberately absent location UUID proves the miss leaves
-// Location at uuid.Nil.
 func TestMapVLANs(t *testing.T) {
 	locNBID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	locCaniID := uuid.MustParse("22222222-2222-2222-2222-222222222222")

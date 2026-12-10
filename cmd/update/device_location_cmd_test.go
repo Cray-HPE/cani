@@ -81,22 +81,6 @@ func deviceLocationName(t *testing.T, inventory *devicetypes.Inventory) string {
 	return ""
 }
 
-// TestUpdateDeviceLocationHoldsUntilTheDeviceOrRackMoves verifies the life
-// of a location a racked device records: `update device --location` sets one
-// that holds the rack and refuses one that does not, and the device follows
-// its rack again once it is moved to another rack or the rack itself moves.
-//
-// Why it matters: the campus still holds every room in it, so a location
-// recorded there would outlive a move unless the move clears it; Nautobot
-// puts the devices of a rack in the rack's location whenever the rack is
-// saved, and an operator who moves a rack expects its devices to go too.
-// Inputs: dev-00 in rack-01 in room-1 under a campus. In order: --location
-// campus, --location annex, --parent rack-02, --location campus again, then
-// `update rack rack-02 --location room-1`.
-// Outputs: campus; a refusal naming the annex with campus kept; room-2;
-// campus; room-1.
-// Data choice: both rooms are under the campus, the case in which a
-// recorded location would survive a move by still holding the new rack.
 func TestUpdateDeviceLocationHoldsUntilTheDeviceOrRackMoves(t *testing.T) {
 	// Arrange.
 	inventory := campusInventory()

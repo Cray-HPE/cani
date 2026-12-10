@@ -79,17 +79,6 @@ func interfaceTypeConstValue(spec ast.Spec) (string, bool) {
 	return unquoted, err == nil
 }
 
-// TestNautobotInterfaceTypesMatchGeneratedEnum verifies the hand-kept
-// nautobotInterfaceTypes set equals the InterfaceTypeValue enum in the
-// generated client, in both directions.
-//
-// Why it matters: the exporter decides which library types pass through
-// unchanged from this set; a stale entry would send a value Nautobot rejects,
-// a missing one would rewrite or skip a port Nautobot accepts.
-// Inputs: the parsed constants of pkg/nautobot/nautobot_api.go and the set.
-// Outputs: no value present in only one of the two.
-// Data choice: parsing the generated source is the only enumerable form of the
-// enum, since Go constants cannot be listed at run time.
 func TestNautobotInterfaceTypesMatchGeneratedEnum(t *testing.T) {
 	generated := generatedInterfaceTypes(t)
 	if len(generated) == 0 {
@@ -107,15 +96,6 @@ func TestNautobotInterfaceTypesMatchGeneratedEnum(t *testing.T) {
 	}
 }
 
-// TestMapInterfaceTypePassesThroughEveryNautobotValue verifies mapInterfaceType
-// returns every Nautobot enum value unchanged, including case-folded input.
-//
-// Why it matters: the previous substring matcher folded distinct form factors
-// (QSFP-DD onto OSFP, XFP onto SFP+) that Nautobot distinguishes.
-// Inputs: every value in nautobotInterfaceTypes, plus "10GBASE-X-XFP".
-// Outputs: the same value, lower-cased.
-// Data choice: iterating the whole set guards every entry, and the XFP case
-// was a silent casualty of the old "10gbase-x" substring rule.
 func TestMapInterfaceTypePassesThroughEveryNautobotValue(t *testing.T) {
 	for value := range nautobotInterfaceTypes {
 		if got := mapInterfaceType(value); got != value {
@@ -127,15 +107,6 @@ func TestMapInterfaceTypePassesThroughEveryNautobotValue(t *testing.T) {
 	}
 }
 
-// TestMapInterfaceTypeAliasesAndUnknown verifies the alias table rewrites only
-// spellings Nautobot lacks and unknown types are returned verbatim.
-//
-// Why it matters: callers validate the result with isValidNautobotInterfaceType,
-// so an unknown type must survive untouched for them to report it.
-// Inputs: "1gbase-t", " nvlink " and "". Outputs: "1000base-t", " nvlink " and
-// "1000base-t".
-// Data choice: the alias is the one remaining non-identity mapping; nvlink is a
-// real library type Nautobot lacks; the empty default is legacy behaviour.
 func TestMapInterfaceTypeAliasesAndUnknown(t *testing.T) {
 	if got := mapInterfaceType("1gbase-t"); got != "1000base-t" {
 		t.Errorf("alias 1gbase-t = %q, want 1000base-t", got)
@@ -148,17 +119,6 @@ func TestMapInterfaceTypeAliasesAndUnknown(t *testing.T) {
 	}
 }
 
-// TestSupportedInterfaceSpecsDropsAndCountsUnsupported verifies
-// supportedInterfaceSpecs keeps specs whose type Nautobot stores, in order,
-// and counts each dropped spec in IfacesUnsupported.
-//
-// Why it matters: both the device and the module export paths run this
-// filter before dry-run reporting and before any create, so it alone decides
-// which ports reach Nautobot and how many omissions the summary reports.
-// Inputs: eth0 (1000base-t), nv0 (nvlink) and hsn0 (400gbase-x-qsfpdd).
-// Outputs: [eth0, hsn0] and IfacesUnsupported == 1.
-// Data choice: the unsupported spec sits between two supported ones to prove
-// the filter preserves order rather than truncating at the first miss.
 func TestSupportedInterfaceSpecsDropsAndCountsUnsupported(t *testing.T) {
 	specs := []interfaceSpec{
 		{Name: "eth0", Type: "1000base-t"},

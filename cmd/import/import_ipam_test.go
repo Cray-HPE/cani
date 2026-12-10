@@ -64,19 +64,6 @@ func ipamResult(vlanID, prefixID, ipID, vrfID uuid.UUID) *devicetypes.TransformR
 	}
 }
 
-// TestMergeTransformResult_MergesIPAM verifies that transformed IPAM entities
-// (VLANs, prefixes, IP addresses, VRFs) are merged into the inventory rather
-// than silently dropped.
-//
-// Why it matters: the transform stage produces these maps on `cani import`, but
-// before this wiring mergeTransformResult only merged DCIM entities, so all
-// imported IPAM was discarded. This guards the completion of that pipeline.
-//
-// Inputs/outputs: given a TransformResult holding one VLAN, prefix, IP address,
-// and VRF, after mergeTransformResult the inventory must contain each by ID.
-//
-// Data choice: a single, minimally-valid instance of each IPAM type isolates
-// the merge wiring from unrelated DCIM merge logic.
 func TestMergeTransformResult_MergesIPAM(t *testing.T) {
 	vlanID, prefixID, ipID, vrfID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	result := ipamResult(vlanID, prefixID, ipID, vrfID)
@@ -100,20 +87,6 @@ func TestMergeTransformResult_MergesIPAM(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_IPAMIdempotent verifies that re-importing the same
-// IPAM (fresh UUIDs but identical natural keys) updates in place instead of
-// creating duplicates.
-//
-// Why it matters: transform assigns new UUIDs on every run, so a UUID-only
-// merge would multiply IPAM on each import. The natural-key merge (VID+Location,
-// CIDR+VRF, address, VRF name) keeps re-imports stable.
-//
-// Inputs/outputs: two TransformResults with different UUIDs but the same VLAN
-// VID, prefix CIDR, IP address, and VRF name; after merging both, each map must
-// hold exactly one entry.
-//
-// Data choice: distinct UUIDs with shared natural keys directly exercise the
-// dedup branch that a UUID-only merge would miss.
 func TestMergeTransformResult_IPAMIdempotent(t *testing.T) {
 	ctx := &etlContext{inventory: devicetypes.NewInventory()}
 
@@ -169,15 +142,6 @@ func TestMergeTransformResultDerivesIPAMParents(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultRejectsInvalidCable verifies transformed inventory
-// with an unresolved cable port fails before the import Load phase.
-//
-// Why it matters: import merges in memory before persistence, so propagating
-// this error keeps the existing datastore atomic and prevents partial imports.
-// Inputs: firewall-01 with port1 and an imported cable naming missing port3.
-// Outputs: a contextual relationship error from mergeTransformResult.
-// Data choice: a valid device reference isolates the exact port-resolution
-// defect that previously survived import and failed during provider export.
 func TestMergeTransformResultRejectsInvalidCable(t *testing.T) {
 	originalConfig := config.Cfg
 	config.Cfg = &config.Config{}
@@ -241,21 +205,6 @@ func conflictingIPAM(kind devicetypes.IPAMKind) (*devicetypes.Inventory, *device
 	return inventory, result, existing
 }
 
-// TestMergeTransformResultNamesTheRemoveCommandForAConflict verifies an import
-// whose merge meets a source-identity conflict fails with the exact remove
-// command for the record, for each IPAM kind, while the error still unwraps
-// to the model's sentinel and the record is left as it was.
-//
-// Why it matters: the model can only say "remove the record and import again"
-// and name a UUID; which subcommand removes it is the command layer's to say,
-// and a wrong noun would send the operator to a command that rejects the UUID.
-// Inputs: one prefix, address or VRF recorded under one source ID and a
-// transform result with the same natural key under another.
-// Outputs: an error containing "cani alpha remove <prefix|ip|vrf> <record>"
-// that errors.Is ErrSourceIdentityConflict; the inventory still holds one
-// record of the kind.
-// Data choice: the three kinds map to three different nouns, so one case per
-// kind proves the mapping and not a default.
 func TestMergeTransformResultNamesTheRemoveCommandForAConflict(t *testing.T) {
 	cases := []struct {
 		kind devicetypes.IPAMKind

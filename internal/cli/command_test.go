@@ -39,14 +39,6 @@ func silence(c *Command) {
 	c.SetErr(&bytes.Buffer{})
 }
 
-// TestFindResolvesNestedSubcommands verifies the tree walker descends through
-// multiple subcommand levels and returns the leftover flag/positional tokens.
-//
-// Why it matters: cani nests commands several levels deep (e.g. alpha show
-// rack); the walker must reach the leaf so the right RunE executes. Inputs: a
-// root→mid→leaf tree resolved against "mid leaf pos". Outputs: the leaf command
-// and the positional "pos". Data choice: a trailing positional confirms only
-// subcommand names are consumed, not arguments.
 func TestFindResolvesNestedSubcommands(t *testing.T) {
 	root := &Command{Use: "root"}
 	mid := &Command{Use: "mid"}
@@ -63,15 +55,6 @@ func TestFindResolvesNestedSubcommands(t *testing.T) {
 	}
 }
 
-// TestFindSkipsInterspersedFlags verifies the walker still finds a subcommand
-// when a value-taking persistent flag precedes the subcommand name.
-//
-// Why it matters: users may write "import --phase et csm"; the walker must not
-// mistake the flag value "et" for a subcommand. Inputs: an import command with
-// a persistent string flag "phase" and a child "csm", resolved against
-// "--phase et csm". Outputs: the csm command with "--phase et" remaining. Data
-// choice: placing the flag before the subcommand is the exact ordering that
-// breaks naive splitting.
 func TestFindSkipsInterspersedFlags(t *testing.T) {
 	root := &Command{Use: "root"}
 	imp := &Command{Use: "import"}
@@ -89,15 +72,6 @@ func TestFindSkipsInterspersedFlags(t *testing.T) {
 	}
 }
 
-// TestPersistentFlagInheritance verifies a child command can read a flag
-// defined as persistent on an ancestor after merging.
-//
-// Why it matters: cani leaf commands read root/parent persistent flags (e.g.
-// datastore-path, format) via cmd.Flags().Get*; inheritance must surface those
-// flags on the child. Inputs: a parent with persistent string flag "format"
-// and a child run with "--format json". Outputs: the child reads "json". Data
-// choice: setting the value on the child invocation proves the shared flag
-// pointer is updated, not just present.
 func TestPersistentFlagInheritance(t *testing.T) {
 	root := &Command{Use: "root"}
 	parent := &Command{Use: "show"}
@@ -123,15 +97,6 @@ func TestPersistentFlagInheritance(t *testing.T) {
 	}
 }
 
-// TestRunPipelineOrder verifies the execution order: nearest PersistentPreRunE,
-// then Args validation, then PreRunE, then RunE.
-//
-// Why it matters: cani's root PersistentPreRunE loads config/providers before
-// any command logic; running hooks out of order would execute commands against
-// uninitialised state. Inputs: a root with PersistentPreRunE and a child with
-// Args, PreRunE, and RunE that append labels to a slice. Outputs: the labels in
-// the order persistent, args, prerun, run. Data choice: a shared order slice
-// records actual invocation sequence rather than asserting each in isolation.
 func TestRunPipelineOrder(t *testing.T) {
 	var order []string
 	root := &Command{
@@ -157,14 +122,6 @@ func TestRunPipelineOrder(t *testing.T) {
 	}
 }
 
-// TestArgsValidatorRejects verifies a failing Args validator stops execution
-// before RunE.
-//
-// Why it matters: commands such as remove require exactly one argument; the
-// validator must block RunE when the count is wrong to avoid acting on bad
-// input. Inputs: a child with ExactArgs(1) and a RunE that records execution,
-// run with zero arguments. Outputs: a non-nil error and RunE never invoked.
-// Data choice: zero args against ExactArgs(1) is the minimal violating case.
 func TestArgsValidatorRejects(t *testing.T) {
 	ran := false
 	root := &Command{Use: "root"}
@@ -185,15 +142,6 @@ func TestArgsValidatorRejects(t *testing.T) {
 	}
 }
 
-// TestRequiredTogetherValidation verifies MarkFlagsRequiredTogether errors when
-// only some flags in a group are set and passes when all or none are set.
-//
-// Why it matters: the CSM provider requires username, password, and host
-// together; a partial set must fail fast rather than attempt a broken auth.
-// Inputs: a command with a three-flag group, run with one flag set and again
-// with all three set. Outputs: an error for the partial case, success for the
-// complete case. Data choice: setting exactly one of three is the clearest
-// violation of "all or nothing".
 func TestRequiredTogetherValidation(t *testing.T) {
 	newCmd := func() *Command {
 		root := &Command{Use: "root"}
@@ -220,13 +168,6 @@ func TestRequiredTogetherValidation(t *testing.T) {
 	}
 }
 
-// TestAliasResolution verifies a subcommand is reachable through one of its
-// aliases.
-//
-// Why it matters: cani exposes plural aliases (e.g. vlans→vlan); alias lookup
-// must resolve to the same command. Inputs: a child named "vlan" with alias
-// "vlans", resolved by the alias. Outputs: the vlan command. Data choice: a
-// single alias is enough to prove alias matching is consulted alongside names.
 func TestAliasResolution(t *testing.T) {
 	root := &Command{Use: "root"}
 	vlan := &Command{Use: "vlan", Aliases: []string{"vlans"}}
@@ -238,14 +179,6 @@ func TestAliasResolution(t *testing.T) {
 	}
 }
 
-// TestVersionFlag verifies the root command prints its version when --version
-// is supplied and Version is set.
-//
-// Why it matters: cani sets root.Version and users rely on "cani --version";
-// the auto-registered flag must short-circuit before running any command.
-// Inputs: a root with Version "1.2.3" run with "--version". Outputs: stdout
-// contains "1.2.3". Data choice: a recognisable semantic version string makes
-// the assertion unambiguous.
 func TestVersionFlag(t *testing.T) {
 	var out bytes.Buffer
 	root := &Command{Use: "cani", Version: "1.2.3", RunE: func(c *Command, a []string) error { return nil }}
@@ -261,14 +194,6 @@ func TestVersionFlag(t *testing.T) {
 	}
 }
 
-// TestHelpListsSubcommandsAndFlags verifies usage output includes available
-// commands and local flags.
-//
-// Why it matters: help is the primary discovery mechanism for the CLI; missing
-// commands or flags in usage would degrade usability. Inputs: a parent with a
-// child and a local string flag. Outputs: usage text containing both the child
-// name and the flag name. Data choice: asserting on substrings keeps the test
-// robust to exact spacing while still proving the sections render.
 func TestHelpListsSubcommandsAndFlags(t *testing.T) {
 	root := &Command{Use: "root", Short: "root cmd"}
 	child := &Command{Use: "child", Short: "a child"}

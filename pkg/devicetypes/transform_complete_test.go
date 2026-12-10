@@ -33,24 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergeTransformResult_CompleteResultReplacesWhatItRestates verifies
-// that a result marked Complete replaces a stored device, rack, location
-// and module it restates under their UUIDs, so that a value it leaves blank
-// is cleared, and that the same result without the mark clears nothing.
-//
-// Why it matters: a sheet imported as the whole inventory must be able to
-// clear a serial number or an asset tag by leaving the cell blank. The
-// merge takes a blank as "not stated" for every provider, which is right
-// for an overlay and wrong for a statement of the whole.
-// Inputs: the inventory of every kind, with a description on its site and
-// an asset tag on its rack; a result that restates the site, the rack r1,
-// the server and the card, each a copy of the stored object with one value
-// blanked. It is merged without the mark, then with it. Outputs: without
-// the mark nothing changes; with it the four values are cleared, and
-// nothing else is changed, added or removed.
-// Data choice: one object of each kind the merge otherwise merges field by
-// field. The server's ports and its part are not in the result, and must
-// still be there after it is replaced.
 func TestMergeTransformResult_CompleteResultReplacesWhatItRestates(t *testing.T) {
 	inv := changeInventory(t)
 	inv.Locations[chSite].Description, inv.Racks[chRack].AssetTag, inv.Modules[chCard].Serial = "north hall", "RA-1", "M-1"
@@ -84,24 +66,6 @@ func TestMergeTransformResult_CompleteResultReplacesWhatItRestates(t *testing.T)
 	}
 }
 
-// TestMergeTransformResult_CompleteResultRemovesWhatItLists verifies that
-// a complete result removes the stored objects it lists, with what cannot
-// be without them, that a result without the mark removes nothing, and that
-// what the result does not list stays.
-//
-// Why it matters: an import that takes its sheet as the whole inventory
-// removes what the sheet does not list. The removal has to be part of the
-// one all-or-nothing merge, so that it is in the report of what the import
-// did and is undone with the rest when the merge is refused.
-// Inputs: the inventory of every kind; a result that lists for removal the
-// switch, the address, the prefix, the VLAN and the VRF. It is merged
-// without the mark, then with it. Outputs: without the mark nothing
-// changes; with it the switch is removed with its two ports and the cable
-// on one of them, and the address, prefix, VLAN and VRF are removed. The
-// server, its ports, its card and its part are as they were.
-// Data choice: the switch has a cable to the server, which cannot stay on
-// a port that is gone, and the server keeps a part, a kind no result
-// lists.
 func TestMergeTransformResult_CompleteResultRemovesWhatItLists(t *testing.T) {
 	inv := changeInventory(t)
 	result := &TransformResult{Remove: TransformRemovals{
@@ -131,19 +95,6 @@ func TestMergeTransformResult_CompleteResultRemovesWhatItLists(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_CompleteResultRemovesWhatNothingIsAttachedTo
-// verifies that a complete result removes a cable and a location it lists,
-// which go with nothing else, and leaves what they were attached to.
-//
-// Why it matters: a cable the sheet left out is removed while both its
-// devices stay, and a location nothing is in is removed on its own. Neither
-// is reached by removing something else.
-// Inputs: the inventory of every kind with a second site that holds
-// nothing; a complete result that lists the cable and that site. Outputs:
-// the site and the cable are removed, and nothing else is removed, changed
-// or added.
-// Data choice: the cable's two devices are not in the result, so only the
-// cable's own removal can take it.
 func TestMergeTransformResult_CompleteResultRemovesWhatNothingIsAttachedTo(t *testing.T) {
 	inv := changeInventory(t)
 	empty := uuid.MustParse("00000000-0000-4000-8000-0000000000bb")
@@ -162,20 +113,6 @@ func TestMergeTransformResult_CompleteResultRemovesWhatNothingIsAttachedTo(t *te
 	}
 }
 
-// TestMergeTransformResult_CompleteResultIsNotMatchedToWhatItRemoves
-// verifies that an object a complete result brings is added, and is not
-// merged onto a stored object the same result removes.
-//
-// Why it matters: the merge finds the stored module an incoming one is by
-// its bay. A card the sheet replaces with another in the same bay would be
-// merged onto the old card, and then removed with it, so the import would
-// end with the bay empty and say it had added a card.
-// Inputs: the inventory of every kind; a complete result that removes the
-// card in the server's first bay and brings a new card for that bay under
-// a UUID of its own. Outputs: the bay holds the new card and the old one
-// is gone.
-// Data choice: the new card differs from the old in nothing the merge
-// matches on but its UUID.
 func TestMergeTransformResult_CompleteResultIsNotMatchedToWhatItRemoves(t *testing.T) {
 	inv := changeInventory(t)
 	replacement := uuid.MustParse("00000000-0000-4000-8000-0000000000aa")
@@ -206,18 +143,6 @@ func ids[T any](objects map[uuid.UUID]*T) []string {
 	return out
 }
 
-// TestMergeTransformResult_CompleteResultThatLeavesADanglingReferenceIsRefused
-// verifies that a complete result which removes an object something still
-// refers to is refused, and that the inventory is then as it was.
-//
-// Why it matters: the provider says what to remove, and a mistake in that
-// list must not leave a device in a rack that is gone. The merge is one
-// step, so the removals it has already made are undone with the rest.
-// Inputs: the inventory of every kind; a complete result that removes the
-// rack r1 and says nothing of the server and the switch in it. Outputs: an
-// error that names the rack's UUID as a parent that does not exist; the
-// inventory serializes as it did before.
-// Data choice: the rack holds both devices, so both are left dangling.
 func TestMergeTransformResult_CompleteResultThatLeavesADanglingReferenceIsRefused(t *testing.T) {
 	inv := changeInventory(t)
 	before, err := cloneInventory(inv)
@@ -235,23 +160,6 @@ func TestMergeTransformResult_CompleteResultThatLeavesADanglingReferenceIsRefuse
 	}
 }
 
-// TestMergeTransformResult_CompleteResultTheMergePassesOverIsRefused
-// verifies that a complete result is refused when it brings a device or a
-// module of a type the hardware library does not have, and that the
-// inventory is then as it was.
-//
-// Why it matters: the merge passes over hardware of an unknown type with a
-// line in the log. For an overlay that costs nothing, because the stored
-// device stays. A complete result has the stored device taken out first to
-// make room, so passing over its replacement would delete the device.
-// Inputs: the inventory of every kind; a result that restates the server,
-// then one that restates the card, each under a type the library does not
-// have. Each is merged as an overlay and as complete. Outputs: the overlay
-// is accepted and changes nothing; the complete result is refused with an
-// error that names the hardware and its type, and the inventory serializes
-// as it did before.
-// Data choice: the server has ports, a card, a part, a cable and an
-// address, so its loss would show in every kind.
 func TestMergeTransformResult_CompleteResultTheMergePassesOverIsRefused(t *testing.T) {
 	for name, build := range map[string]func(*Inventory) *TransformResult{
 		`device "srv1"`: func(inv *Inventory) *TransformResult {

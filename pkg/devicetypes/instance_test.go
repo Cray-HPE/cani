@@ -31,17 +31,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestDeviceNewInstanceOwnsInterfaceSpecs verifies that two instances created
-// from one device template keep independent interface specs: stamping an ID on
-// one leaves the sibling and the template untouched.
-//
-// Why it matters: `cani add device --qty N` copies one template per instance;
-// a shared Interfaces backing array made every sibling report the same
-// interface UUID, collapsing the inventory interface index.
-// Inputs: a template with one spec and two NewInstance copies; the first copy's
-// spec ID is set. Outputs: the sibling and template specs still have a nil ID,
-// and the instances have distinct non-nil IDs.
-// Data choice: a nil template ID mirrors library YAML, which carries no IDs.
 func TestDeviceNewInstanceOwnsInterfaceSpecs(t *testing.T) {
 	template := &CaniDeviceType{
 		Slug:       "tpl",
@@ -66,16 +55,6 @@ func TestDeviceNewInstanceOwnsInterfaceSpecs(t *testing.T) {
 	}
 }
 
-// TestNewInstanceResetsInterfaceIdentity verifies NewInstance clears the
-// interface ID and cable link copied from an already-indexed source so the new
-// instance is indexed with its own identity.
-//
-// Why it matters: an instance cloned from another instance must not keep
-// pointing at the source's interfaces or cables.
-// Inputs: a module whose spec carries an ID and a ConnectedCable. Outputs: the
-// clone's spec has a nil ID and no cable; the source keeps both.
-// Data choice: a module exercises the second receiver; the cable pointer is the
-// only pointer field on InterfaceSpec.
 func TestNewInstanceResetsInterfaceIdentity(t *testing.T) {
 	cableID := uuid.New()
 	source := &CaniModuleType{

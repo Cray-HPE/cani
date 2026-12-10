@@ -34,19 +34,6 @@ import (
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
-// TestAddDevicePlacesDeviceInRack verifies that "add device <slug>" resolves
-// the rack by name, places the device at the requested position and face, and
-// persists exactly once.
-//
-// Why it matters: this is the reference case for provider-agnostic CRUD. The
-// command runs with no provider registered, proving add operates purely on the
-// portable model through the datastore interface.
-// Inputs: an inventory with one empty 42U rack, and --rack/--position/--face
-// flags with a real device slug from the embedded library.
-// Outputs: a nil error, one Save call, and a device carrying the rack as its
-// parent FK at the requested position.
-// Data choice: a named rack (not a UUID) exercises the resolver, and U10 is
-// clear of the rack's boundaries so placement cannot fail for position reasons.
 func TestAddDevicePlacesDeviceInRack(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	harness := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
@@ -88,15 +75,6 @@ func TestAddDevicePlacesDeviceInRack(t *testing.T) {
 	}
 }
 
-// TestAddDeviceRejectsUnknownSlug verifies an unresolvable slug fails before
-// anything is written.
-//
-// Why it matters: the slug is the contract with the embedded device-type
-// library; a typo must not produce a half-populated device or a silent no-op.
-// Inputs: an inventory with one rack and a slug that is not in the library.
-// Outputs: a non-nil error and zero Save calls.
-// Data choice: a clearly fictitious slug avoids colliding with any real part
-// number as the library grows.
 func TestAddDeviceRejectsUnknownSlug(t *testing.T) {
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
 	harness := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
@@ -110,20 +88,6 @@ func TestAddDeviceRejectsUnknownSlug(t *testing.T) {
 	}
 }
 
-// TestAddDeviceRejectsCustomFieldMissingItsValue verifies a key=value flag
-// with no value in front of another flag fails at parse time and writes
-// nothing.
-//
-// Why it matters: the parser used to hand the next token to a key=value flag
-// whatever it looked like, so "--status" became a value; the pairs were then
-// dropped silently, --status was never seen, and a device was saved with the
-// default status. The user only found out after an export.
-// Inputs: a valid pair, then --custom-field directly followed by --status,
-// against an inventory with one rack.
-// Outputs: the parser's missing-argument error naming --custom-field, zero
-// Save calls and no device.
-// Data choice: the valid pair comes first, because it used to be lost along
-// with the bad one.
 func TestAddDeviceRejectsCustomFieldMissingItsValue(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -149,15 +113,6 @@ func TestAddDeviceRejectsCustomFieldMissingItsValue(t *testing.T) {
 	}
 }
 
-// TestAddDeviceRejectsMalformedCustomField verifies a --custom-field value
-// without a key=value shape fails at parse time, naming the flag and the
-// value.
-//
-// Why it matters: this is the case the parser's flag-token guard cannot see;
-// the key=value flag type itself has to refuse it before the command runs.
-// Inputs: "--custom-field bogus" on an otherwise valid add device.
-// Outputs: an error naming the value and --custom-field, and zero Save calls.
-// Data choice: "bogus" has no "=" at all, the simplest malformed pair.
 func TestAddDeviceRejectsMalformedCustomField(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -179,17 +134,6 @@ func TestAddDeviceRejectsMalformedCustomField(t *testing.T) {
 	}
 }
 
-// TestAddDeviceAppliesCustomFieldAndStatus verifies the well-formed form of
-// the same command stores the custom field and the status that follows it.
-//
-// Why it matters: it proves the stricter flag does not reject well-formed
-// input, and that a flag after --custom-field is still seen.
-// Inputs: one --custom-field pair for a field defined for devices, then
-// --status.
-// Outputs: one Save, exactly one device with status Active and the field.
-// Data choice: "Active" is a built-in status so no status definition is
-// needed in the inventory; the value holds an "=" to prove the pair is split
-// at the first one only.
 func TestAddDeviceAppliesCustomFieldAndStatus(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -222,15 +166,6 @@ func TestAddDeviceAppliesCustomFieldAndStatus(t *testing.T) {
 	}
 }
 
-// TestAddDeviceRejectsExtraPositionalArgs verifies a second positional token
-// is an error rather than silently ignored.
-//
-// Why it matters: addDevice reads args[0] only, so a status or name typed
-// without its flag used to vanish; the device was added as if it were absent.
-// Inputs: a valid slug followed by a stray "Active" token, with a valid rack.
-// Outputs: an error quoting the stray token, zero Save calls.
-// Data choice: "Active" is what the reported command left behind once the
-// parser had consumed "--status" as a metadata value.
 func TestAddDeviceRejectsExtraPositionalArgs(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")

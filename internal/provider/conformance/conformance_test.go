@@ -98,18 +98,6 @@ func sortedNames(provs map[string]provider.Provider) []string {
 	return names
 }
 
-// TestProvidersSelfRegister verifies every expected provider self-registers
-// through its init() and that its registry key equals its Slug().
-//
-// Why it matters: the command layer reaches providers only through the registry
-// populated by blank-import side effects; a provider missing from the registry
-// (a forgotten import, as in tools/gendocs/main.go which omits hpcm) is silently
-// dropped from all dispatch, and a Slug() that disagrees with the registry key
-// breaks slug-scoped metadata and config lookups.
-// Inputs: the registry produced by this package's six blank imports, queried for
-// each name in expectedProviders. Outputs: a non-nil instance per name whose
-// Slug() equals the name. Data choice: expectedProviders mirrors the blank
-// imports so adding a provider without updating both lists fails the test.
 func TestProvidersSelfRegister(t *testing.T) {
 	provs := provider.GetProviders()
 	for _, name := range expectedProviders {
@@ -128,18 +116,6 @@ func TestProvidersSelfRegister(t *testing.T) {
 	}
 }
 
-// TestNewProviderCmdGraceful verifies NewProviderCmd never panics for any
-// registered provider, whether the base command is one it customizes or an
-// unknown verb.
-//
-// Why it matters: cmd/ calls NewProviderCmd for every provider against several
-// base commands (import, export, ...); a panic or hard failure in one provider
-// would abort building the whole command tree, so unknown verbs must degrade
-// gracefully (return the base or an error, not crash).
-// Inputs: each registered provider invoked with base commands "import",
-// "export", and a deliberately unknown verb. Outputs: no panic; a returned error
-// is acceptable and only logged. Data choice: the unknown verb exercises the
-// default switch branch, and known verbs exercise the customization branches.
 func TestNewProviderCmdGraceful(t *testing.T) {
 	provs := provider.GetProviders()
 	baseNames := []string{"import", "export", "definitely-not-a-real-command"}
@@ -161,17 +137,6 @@ func TestNewProviderCmdGraceful(t *testing.T) {
 	}
 }
 
-// TestCapabilityMatrix records which optional interfaces each provider
-// implements and asserts the registry holds at least the expected providers.
-//
-// Why it matters: the optional-interface set is the extensibility surface of the
-// plugin system; emitting the matrix turns "which provider supports what" into
-// reviewable evidence (kept in sync with CAPABILITIES.md) and guards against the
-// interface set growing without anyone noticing which providers actually use it.
-// Inputs: every registered provider type-asserted against all thirteen optional
-// interfaces. Outputs: a logged matrix and a failure if fewer than the expected
-// providers are present. Data choice: capabilityOrder fixes the column order so
-// the logged matrix is stable and diffable against the documentation.
 func TestCapabilityMatrix(t *testing.T) {
 	provs := provider.GetProviders()
 	names := sortedNames(provs)
@@ -199,22 +164,6 @@ func TestCapabilityMatrix(t *testing.T) {
 	}
 }
 
-// TestIdentityKeysAreDeclaredByTheProvidersThatRecordThem verifies which
-// providers declare identity keys, which keys, and that the registry's union
-// of them is what the command layer gets.
-//
-// Why it matters: the merge compares only the keys a provider declares, and
-// the command layer scores orphans' parents by the union. A provider that
-// records an identity in its bucket but declares nothing would merge by name
-// alone; one that declared a key with another meaning than its peers would
-// join unrelated records. Pinning the declarations here makes either change
-// a deliberate one.
-// Inputs: the registry produced by this package's blank imports.
-// Outputs: csm and ochami declare xname, redfish declares bmc_fqdn and
-// bmc_hostname, no other provider implements IdentityKeyProvider, and
-// provider.IdentityKeys() is the sorted union of the three.
-// Data choice: the expected map lists every provider so an added declaration
-// is caught as well as a dropped one.
 func TestIdentityKeysAreDeclaredByTheProvidersThatRecordThem(t *testing.T) {
 	want := map[string][]string{
 		"csm":     {"xname"},
@@ -238,19 +187,6 @@ func TestIdentityKeysAreDeclaredByTheProvidersThatRecordThem(t *testing.T) {
 	}
 }
 
-// TestRegisteredProvidersOwnTheirBuckets verifies that registering a provider
-// makes its bucket in provider metadata a known one, so that an inventory
-// holding a bucket per built-in provider reports none of them and a bucket
-// named for no provider is reported.
-//
-// Why it matters: the model learns which providers exist only through
-// Register; if registration stopped telling it, every bucket would be
-// reported as unowned on every load, or none would.
-// Inputs: the registry produced by this package's blank imports; one device
-// holding an empty bucket per expected provider and one named "acme".
-// Outputs: exactly one unresolved line about a bucket, naming "acme".
-// Data choice: every expected provider is on the one device, so a provider
-// whose registration missed the model shows up by name.
 func TestRegisteredProvidersOwnTheirBuckets(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	buckets := map[string]any{"acme": map[string]any{}}

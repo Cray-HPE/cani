@@ -34,16 +34,6 @@ import (
 
 // ---------- natural keys ----------
 
-// TestIPAMNaturalKeysNormalizeAndScope verifies the prefix, address, and VRF
-// natural keys combine the effective namespace with a canonical value.
-//
-// Why it matters: equivalent spellings must share one identity inside a
-// namespace while identical text in another namespace must not, and the mask
-// must never be part of an address's identity.
-// Inputs: a host-form CIDR, a masked address, and blank versus explicit
-// namespaces. Outputs: canonical network/host text and Global defaulting.
-// Data choice: "10.0.0.5/24" as a prefix exercises network canonicalization,
-// and the same host with two masks proves the mask is excluded.
 func TestIPAMNaturalKeysNormalizeAndScope(t *testing.T) {
 	prefix := &CaniPrefix{Prefix: "10.0.0.5/24"}
 	if got := prefixNaturalKey(prefix); got != (prefixKey{Namespace: "Global", CIDR: "10.0.0.0/24"}) {
@@ -72,15 +62,6 @@ func TestIPAMNaturalKeysNormalizeAndScope(t *testing.T) {
 	}
 }
 
-// TestParsersCanonicalizeNamespace verifies ParsePrefix and ParseIPAddress
-// store the namespace without surrounding whitespace.
-//
-// Why it matters: the stored field is what export sends as the Nautobot
-// namespace name, so a padded value would create a second namespace there
-// even though the key treats it as the same scope locally.
-// Inputs: a prefix and an address whose namespace is " tenant-a ".
-// Outputs: both store "tenant-a".
-// Data choice: padding on both sides covers leading and trailing trimming.
 func TestParsersCanonicalizeNamespace(t *testing.T) {
 	prefix := &CaniPrefix{Prefix: "10.0.0.0/24", Namespace: " tenant-a "}
 	addr := &CaniIPAddress{Address: "10.0.0.5/24", Namespace: " tenant-a "}
@@ -93,16 +74,6 @@ func TestParsersCanonicalizeNamespace(t *testing.T) {
 	}
 }
 
-// TestIPAddressNamespaceDerivesFromParent verifies a parented address takes its
-// namespace from the parent prefix while a draft keeps its own intent.
-//
-// Why it matters: prefix scope is authoritative, so an address must follow its
-// parent even when its own intent field is stale or blank.
-// Inputs: a prefix in "tenant-a", an address parented to it with a blank
-// namespace, and an orphan address with explicit intent. Outputs: "tenant-a"
-// for the parented address and the intent for the orphan.
-// Data choice: a blank intent on the parented address isolates the derivation
-// from a trivially matching field.
 func TestIPAddressNamespaceDerivesFromParent(t *testing.T) {
 	inv := NewInventory()
 	prefixID := uuid.New()
@@ -123,15 +94,6 @@ func TestIPAddressNamespaceDerivesFromParent(t *testing.T) {
 
 // ---------- scoped parent selection ----------
 
-// TestFindParentPrefixStaysInsideNamespace verifies parent selection ignores a
-// tighter containing prefix that lives in another namespace.
-//
-// Why it matters: two independent networks may both hold 10.0.0.0/8; picking
-// the other namespace's prefix would silently splice the hierarchies together.
-// Inputs: a target /24 in "tenant-a", a /8 in "tenant-a", and a /16 in
-// "tenant-b" that also contains it. Outputs: the /8 in "tenant-a".
-// Data choice: the foreign candidate is more specific than the correct one so
-// an unscoped longest-match would return the wrong answer.
 func TestFindParentPrefixStaysInsideNamespace(t *testing.T) {
 	ownEight, foreignSixteen := uuid.New(), uuid.New()
 	prefixes := map[uuid.UUID]*CaniPrefix{
@@ -153,15 +115,6 @@ func TestFindParentPrefixStaysInsideNamespace(t *testing.T) {
 	}
 }
 
-// TestFindParentPrefixTieBreaksDeterministically verifies equal-length
-// duplicate candidates resolve to the same parent on every call.
-//
-// Why it matters: legacy inventories may hold the same CIDR twice; map
-// iteration must not decide which copy becomes the parent.
-// Inputs: two "10.0.0.0/16" prefixes in Global and a /24 target. Outputs: the
-// candidate with the lexically smaller UUID, identical across 50 calls.
-// Data choice: repeating the call surfaces nondeterminism that a single
-// invocation would hide.
 func TestFindParentPrefixTieBreaksDeterministically(t *testing.T) {
 	first, second := uuid.New(), uuid.New()
 	if first.String() > second.String() {
@@ -181,18 +134,6 @@ func TestFindParentPrefixTieBreaksDeterministically(t *testing.T) {
 
 // ---------- VRF resolution ----------
 
-// TestResolveVRFReferenceScopesAndReportsAmbiguity verifies VRF lookup by name
-// is namespace-scoped, accepts a "namespace/name" qualifier, and refuses to
-// pick a winner among same-named VRFs.
-//
-// Why it matters: namespace-qualified names are selectors, not identities;
-// taking the first match would attach a prefix to the wrong routing table.
-// Inputs: "blue" in Global, "blue" in tenant-a, and two "red" VRFs in Global.
-// Outputs: the Global blue for an unqualified lookup, the tenant copy for the
-// qualified one, an ambiguity error for red, and a UUID lookup that bypasses
-// names entirely.
-// Data choice: the duplicate pair isolates the ambiguity branch from the
-// not-found branch.
 func TestResolveVRFReferenceScopesAndReportsAmbiguity(t *testing.T) {
 	inv := NewInventory()
 	globalBlue, tenantBlue, redOne, redTwo := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -234,18 +175,6 @@ func assertVRFResolution(t *testing.T, vrf *CaniVRF, err error, want uuid.UUID, 
 	}
 }
 
-// TestResolveVRFReferencePrefersTheExactName verifies a name lookup returns
-// the VRF named exactly so, falls back to a single case-insensitive match,
-// and reports several case-insensitive matches as ambiguous.
-//
-// Why it matters: Nautobot treats "red" and "Red" as different VRFs, and so
-// does the merge key; folding case first would leave both unreachable by name
-// and disagree with the identity the duplicate report uses.
-// Inputs: Global VRFs red, Red and blue.
-// Outputs: red and Red each resolve to themselves, BLUE resolves to blue, and
-// RED is ambiguous.
-// Data choice: red and Red differ only in case, the pair a case-folding lookup
-// cannot tell apart.
 func TestResolveVRFReferencePrefersTheExactName(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

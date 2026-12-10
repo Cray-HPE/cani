@@ -92,18 +92,6 @@ func rackRequestRole(t *testing.T, req *nautobotapi.WritableRackRequest) string 
 	return string(payload["role"])
 }
 
-// TestGetRoleFor_AddsContentTypeOnceWhenRolesMayChange verifies that a role
-// missing the rack content type gains it, keeping the types it had, and that
-// the role is not read again for the next rack.
-//
-// Why it matters: Nautobot refuses a rack that names a role without
-// dcim.rack, and the rack's devices fail with it; an update that replaced
-// the role's content types would break the devices that use it instead.
-// Inputs: a cached role whose Nautobot record lists dcim.device, with
-// create_roles on, asked for twice.
-// Outputs: one PATCH carrying dcim.device and dcim.rack, and one read.
-// Data choice: an existing type in the role proves the update appends
-// instead of replacing; two calls prove the content types are cached.
 func TestGetRoleFor_AddsContentTypeOnceWhenRolesMayChange(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}
@@ -133,16 +121,6 @@ func TestGetRoleFor_AddsContentTypeOnceWhenRolesMayChange(t *testing.T) {
 	}
 }
 
-// TestGetRoleFor_RefusesRoleItMayNotChange verifies that a role without the
-// content type is an error, and is left alone, when create_roles is off.
-//
-// Why it matters: with create_roles off the export must not edit catalog
-// objects, and sending the role anyway would make Nautobot refuse the rack.
-// Inputs: a cached role whose Nautobot record lists dcim.device only, with
-// create_roles off.
-// Outputs: an error naming the role and the content type, and no PATCH.
-// Data choice: the same role as the passing case, so the option is the only
-// difference between the two outcomes.
 func TestGetRoleFor_RefusesRoleItMayNotChange(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}
@@ -161,19 +139,6 @@ func TestGetRoleFor_RefusesRoleItMayNotChange(t *testing.T) {
 	}
 }
 
-// TestGetRoleFor_CreatesAMissingRoleForTheKindAsking verifies that a role
-// Nautobot lacks is created for the content type of the object asking for
-// it, and for no other.
-//
-// Why it matters: every role the export created listed devices, interfaces
-// and three IPAM kinds, whatever used it, so Nautobot offered an interface
-// role for devices, prefixes, IP addresses and VLANs too.
-// Inputs: a role Nautobot does not hold, asked for by an interface, with
-// create_roles on.
-// Outputs: the created role, and one POST whose content types are
-// dcim.interface alone.
-// Data choice: an interface role is one the old content types were furthest
-// from.
 func TestGetRoleFor_CreatesAMissingRoleForTheKindAsking(t *testing.T) {
 	// Arrange.
 	id := uuid.New()
@@ -211,16 +176,6 @@ func TestGetRoleFor_CreatesAMissingRoleForTheKindAsking(t *testing.T) {
 	}
 }
 
-// TestOptionalRole_WarnsAndLeavesOffARoleTheKindMayNotUse verifies that a
-// role Nautobot does not list for the object's kind, with create_roles off,
-// is left off and named in a warning.
-//
-// Why it matters: a module or IPAM object is still created without the role
-// Nautobot would refuse, and the operator must learn which role was lost.
-// Inputs: a role whose Nautobot record lists dcim.device, asked for by a
-// prefix, with create_roles off.
-// Outputs: no role, a warning naming the prefix and the role, and no PATCH.
-// Data choice: the role exists, so only its content types refuse it.
 func TestOptionalRole_WarnsAndLeavesOffARoleTheKindMayNotUse(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}
@@ -243,16 +198,6 @@ func TestOptionalRole_WarnsAndLeavesOffARoleTheKindMayNotUse(t *testing.T) {
 	}
 }
 
-// TestSetRackRole_SendsRoleRacksMayUse verifies that a rack's role reaches
-// the create request when Nautobot's role already lists racks.
-//
-// Why it matters: `update rack --role` and a role imported from Nautobot set
-// a field the export never sent, so a round trip lost every rack role.
-// Inputs: a rack with role Storage and a role record listing dcim.rack.
-// Outputs: a request whose role reference is the role's ID, nothing counted
-// as skipped and no PATCH.
-// Data choice: the role already lists racks, so the test covers the plain
-// path without the content-type update.
 func TestSetRackRole_SendsRoleRacksMayUse(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}
@@ -274,18 +219,6 @@ func TestSetRackRole_SendsRoleRacksMayUse(t *testing.T) {
 	}
 }
 
-// TestSetRackRole_LeavesUnusableRoleOffAndCountsIt verifies that a role
-// racks may not use is left off the request and counted, and that a rack
-// without a role asks Nautobot nothing.
-//
-// Why it matters: a refused role must cost the rack its role, not the rack
-// and every device in it, and the loss must show in the summary.
-// Inputs: a rack with role Storage against a role record without dcim.rack
-// and create_roles off; then a rack with no role.
-// Outputs: no role in either request, RackRolesSkipped == 1 and lossy count
-// 1 after the first, and no further read for the second.
-// Data choice: the roleless rack runs second so the read counter isolates
-// its request traffic.
 func TestSetRackRole_LeavesUnusableRoleOffAndCountsIt(t *testing.T) {
 	// Arrange.
 	seen := &roleTraffic{}

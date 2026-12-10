@@ -65,17 +65,6 @@ func spareHarness(t *testing.T) (*cmdtest.Harness, string) {
 	return cmdtest.New(t, NewCommand(), newModuleCommand(), inventory), siteName
 }
 
-// TestAddModuleSpareDryRunSavesNothing verifies add module --spare --dry-run
-// prints where the spare would be stored and neither adds nor saves it.
-//
-// Why it matters: the single-device add path ignored --dry-run and saved,
-// so an operator previewing a spare wrote it; the flag is documented as a
-// preview on the same command and honored on every other placement path.
-// Inputs: --spare --location <site> --serial SN-1 --dry-run for a library
-// NIC. Outputs: no error, one "Would store module" line naming the type,
-// serial and site on stdout, zero modules, zero saves.
-// Data choice: the serial proves the preview describes the unnamed module
-// as its label would read once added.
 func TestAddModuleSpareDryRunSavesNothing(t *testing.T) {
 	harness, siteName := spareHarness(t)
 
@@ -92,19 +81,6 @@ func TestAddModuleSpareDryRunSavesNothing(t *testing.T) {
 	}
 }
 
-// TestAddModuleSpareRejectsDeviceAndBay verifies --spare is refused together
-// with --device, including a placement strategy, and with --bay, before
-// anything is placed or saved.
-//
-// Why it matters: a strategy in --device bypassed the spare path and
-// installed the modules the operator asked to store, a literal --device was
-// silently dropped, and --bay was persisted on a module that has no bay.
-// Inputs: --spare --location <site> with --device %{FILL}, then with
-// --device rack-01-node, then --spare with --bay PCIe1 (the device flag
-// cleared). Outputs: an error naming both flags each time, zero modules,
-// zero saves.
-// Data choice: the strategy form is the one that reached a path never
-// reading --spare.
 func TestAddModuleSpareRejectsDeviceAndBay(t *testing.T) {
 	harness, siteName := spareHarness(t)
 	cases := []struct {

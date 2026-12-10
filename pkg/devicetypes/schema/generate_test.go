@@ -38,21 +38,6 @@ import (
 // directory (the working directory used by `go test`).
 const schemaFile = "inventory.schema.json"
 
-// TestGeneratedSchemaMatchesCommittedFile verifies that the committed
-// inventory.schema.json is byte-for-byte identical to the output of Generate().
-//
-// Why it matters: the committed file is the machine-readable contract other
-// tools consume straight from the repository. If a contributor changes an
-// inventory struct without regenerating, the published schema would silently
-// drift from the code; this test turns that drift into a failing build and the
-// schema diff becomes the human-readable record of the change.
-//
-// Inputs/outputs: reads the on-disk schema and compares it to freshly generated
-// bytes; no inputs beyond the live struct definitions. Fails with instructions
-// to run `make schema` when they differ.
-//
-// Data choice: the real committed artifact and the real Inventory type are used
-// so the test exercises the exact contract shipped to consumers.
 func TestGeneratedSchemaMatchesCommittedFile(t *testing.T) {
 	want, err := os.ReadFile(schemaFile)
 	if err != nil {
@@ -70,21 +55,6 @@ func TestGeneratedSchemaMatchesCommittedFile(t *testing.T) {
 	}
 }
 
-// TestGeneratedSchemaStructure verifies the structural invariants of the
-// generated schema so that a blind regeneration cannot bless a broken contract.
-//
-// Why it matters: the golden test alone would pass if both the generator and
-// the committed file were wrong together. These assertions independently pin
-// the dialect, the version stamp, the UUID-keyed collection shape, the
-// flattening of embedded ObjectMeta, and the presence of every core type def,
-// which are the properties consumers and downstream validators depend on.
-//
-// Inputs/outputs: parses Generate() output into a generic map and asserts on
-// specific keys; produces only pass/fail.
-//
-// Data choice: assertions target representative, stable parts of the model (the
-// devices collection, CaniDeviceType, the promoted status field) so they remain
-// meaningful without being brittle to unrelated field additions.
 func TestGeneratedSchemaStructure(t *testing.T) {
 	var doc map[string]any
 	if err := json.Unmarshal(mustGenerate(t), &doc); err != nil {

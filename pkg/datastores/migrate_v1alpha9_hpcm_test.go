@@ -81,21 +81,6 @@ func hpcmBucketKeys(meta devicetypes.ObjectMeta) []string {
 	return slices.Sorted(maps.Keys(bucket))
 }
 
-// TestMigrateV1Alpha9MovesHPCMCustomFieldsToItsBucket verifies that what the
-// HPCM import stored as custom fields on a module, a location and the
-// inventory items it built moves to each object's HPCM bucket, and that one
-// line reports how many moved.
-//
-// Why it matters: the import now writes these values to the HPCM bucket and
-// a later import refreshes only that copy; a custom field left behind would
-// go stale and keep being exported as an attribute nobody defined.
-// Inputs: a blade with the four fields the import wrote on a module, the
-// admin location with its UUID, and an inventory item on a server and on
-// the blade.
-// Outputs: no custom fields on any of them, the same keys in each HPCM
-// bucket, and one report line counting eight.
-// Data choice: the item on the blade is told to be HPCM's only by the
-// bucket the blade gains in the same pass, so the order of the passes shows.
 func TestMigrateV1Alpha9MovesHPCMCustomFieldsToItsBucket(t *testing.T) {
 	// Arrange.
 	f := newHPCMLegacyInventory()
@@ -126,19 +111,6 @@ func TestMigrateV1Alpha9MovesHPCMCustomFieldsToItsBucket(t *testing.T) {
 	assertReported(t, report, "8 custom field(s) the HPCM import wrote on modules, locations and inventory items moved to providerMetadata.hpcm")
 }
 
-// TestMigrateV1Alpha9LeavesCustomFieldsItCannotTellAreHPCMs verifies that a
-// custom field stays where it is unless it can be told to be HPCM's.
-//
-// Why it matters: releases through v0.8.4 imported custom-field values from
-// Nautobot without their definitions, so "no definition" does not make a
-// custom field HPCM's. One moved by mistake would stop being exported.
-// Inputs: one object per case, each holding a custom field that resembles
-// an HPCM one but fails a single test.
-// Outputs: every custom field still in place, no HPCM bucket gained, and
-// nothing reported.
-// Data choice: each case fails exactly one test: the shape of the value,
-// the key, a definition of the key, a bucket that already holds the key,
-// the item's name, the item's type, and the item's owner.
 func TestMigrateV1Alpha9LeavesCustomFieldsItCannotTellAreHPCMs(t *testing.T) {
 	hpcmServer := func(inv *devicetypes.Inventory) uuid.UUID {
 		id := uuid.New()
@@ -224,14 +196,6 @@ func TestMigrateV1Alpha9LeavesCustomFieldsItCannotTellAreHPCMs(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9KeepsAnHPCMValueTheBucketAlreadyHolds verifies a custom
-// field is left alone when the HPCM bucket already holds its key.
-//
-// Why it matters: the bucket is where the import writes now; overwriting it
-// with an older custom field would undo a value the import just refreshed.
-// Inputs: a module whose HPCM bucket and custom fields both hold hpcm_uuid,
-// with different values. Outputs: both unchanged, nothing reported.
-// Data choice: the two values differ, so a move in either direction shows.
 func TestMigrateV1Alpha9KeepsAnHPCMValueTheBucketAlreadyHolds(t *testing.T) {
 	// Arrange.
 	inv := devicetypes.NewInventory()
@@ -253,22 +217,6 @@ func TestMigrateV1Alpha9KeepsAnHPCMValueTheBucketAlreadyHolds(t *testing.T) {
 	assertReported(t, report)
 }
 
-// TestMigrateV1Alpha9MovesHPCMFieldsBeforeDefiningMigratedOnes verifies that
-// HPCM's records leave the custom fields before the migration defines the
-// fields it created, so a value HPCM's step claims is never given a
-// definition that would keep it from moving.
-//
-// Why it matters: the HPCM step tells its records by their having no
-// definition. Run after the definitions are made, it would leave a moved
-// value that is HPCM's in the custom fields, defined and exported, where
-// the import refreshes only the bucket.
-// Inputs: a module holding hpcm_uuid as a custom field, as the import wrote
-// it, and in its nautobot bucket geoloc, which HPCM's step claims on a
-// module, and support_tier, which it does not.
-// Outputs: hpcm_uuid and geoloc in the HPCM bucket with no definition;
-// support_tier as a defined custom field.
-// Data choice: geoloc is both moved by the fold and claimed by HPCM, so the
-// order of the two steps alone decides where it ends up.
 func TestMigrateV1Alpha9MovesHPCMFieldsBeforeDefiningMigratedOnes(t *testing.T) {
 	// Arrange.
 	inv := devicetypes.NewInventory()
@@ -298,23 +246,6 @@ func TestMigrateV1Alpha9MovesHPCMFieldsBeforeDefiningMigratedOnes(t *testing.T) 
 	}
 }
 
-// TestJSONStoreMovesHPCMCustomFieldsOfAV1Alpha9Datastore verifies a load of
-// a datastore the v1alpha9 HPCM import wrote leaves every HPCM value in the
-// HPCM bucket and none as a custom field, and says how many moved.
-//
-// Why it matters: the rules above are written from reading the old import;
-// this file is what that import actually produced, so it holds them to the
-// stored shapes: numbers as float64, the rack number outside a bucket, and
-// an inventory item whose parent is a module.
-// Inputs: testdata/fixtures/cani/legacy/canitestdb_v1alpha9_hpcm.json, the
-// datastore the build of main wrote from testdata/fixtures/hpcm/
-// blade_system.json.
-// Outputs: v1alpha10; on all ten objects no custom fields and provider
-// metadata that is the HPCM bucket alone; the blade's four keys; a log line
-// counting nine; and no rewrite on a second load.
-// Data choice: the file is kept as written rather than built in the test,
-// because the point is that the test does not share the migration's reading
-// of the old format.
 func TestJSONStoreMovesHPCMCustomFieldsOfAV1Alpha9Datastore(t *testing.T) {
 	// Arrange.
 	original, err := os.ReadFile("../../testdata/fixtures/cani/legacy/canitestdb_v1alpha9_hpcm.json")

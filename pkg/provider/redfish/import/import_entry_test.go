@@ -48,17 +48,6 @@ func installImportProvider(t *testing.T) *fakeImportProvider {
 	return provider
 }
 
-// TestImportReadsRootFileDeduplicatesAndStoresProvider verifies Import reads the
-// root file, parses records, deduplicates them, and stores the result on the
-// provider singleton.
-//
-// Why it matters: Import is the command entry point that feeds raw ServiceRoots
-// into transform, so it must bridge file input to provider state without doing
-// transformation itself.
-// Inputs: a temporary file containing the same realistic ServiceRoot twice.
-// Outputs: one stored root, one ClearRoots call, and one SetRoots call.
-// Data choice: duplicate copies of redfish-root.json exercise the file path and
-// duplicate-removal behavior in a compact fixture.
 func TestImportReadsRootFileDeduplicatesAndStoresProvider(t *testing.T) {
 	provider := installImportProvider(t)
 	single := loadFixture(t, fixtureFile)
@@ -87,15 +76,6 @@ func TestImportReadsRootFileDeduplicatesAndStoresProvider(t *testing.T) {
 	assertField(t, "ManagerFQDN", root.ManagerFQDN(), "foo.example.com")
 }
 
-// TestImportReadsStdinAndStoresDistinctRoots verifies Import reads stdin when no
-// root file is configured and stores every distinct root.
-//
-// Why it matters: the Redfish command supports piping ServiceRoot JSON, and that
-// path must feed the same provider state as file input.
-// Inputs: os.Stdin redirected to the redfish-root-array.json fixture with
-// commands.RootFlag empty. Outputs: two stored roots in fixture order.
-// Data choice: the array fixture has two distinct BMC FQDNs, proving stdin input
-// and non-duplicate preservation together.
 func TestImportReadsStdinAndStoresDistinctRoots(t *testing.T) {
 	provider := installImportProvider(t)
 	stdinPath := filepath.Join(t.TempDir(), arrayFixtureFile)
@@ -127,15 +107,6 @@ func TestImportReadsStdinAndStoresDistinctRoots(t *testing.T) {
 	assertField(t, "roots[1].ManagerFQDN", provider.roots[1].ManagerFQDN(), "baz.example.com")
 }
 
-// TestImportReturnsParseErrorWithoutTouchingProvider verifies invalid Redfish
-// JSON returns an error before provider state is cleared or replaced.
-//
-// Why it matters: a bad import should leave the previously loaded provider roots
-// untouched so transform cannot consume partial or empty state by accident.
-// Inputs: a temporary root file containing object-shaped JSON with no ServiceRoot
-// identity fields. Outputs: an error and zero provider calls.
-// Data choice: syntactically valid but semantically invalid JSON exercises the
-// parser validation failure after readInput succeeds.
 func TestImportReturnsParseErrorWithoutTouchingProvider(t *testing.T) {
 	provider := installImportProvider(t)
 	path := filepath.Join(t.TempDir(), "not-root.json")
@@ -157,16 +128,6 @@ func TestImportReturnsParseErrorWithoutTouchingProvider(t *testing.T) {
 	}
 }
 
-// TestImportReturnsReadErrorWithoutTouchingProvider verifies a missing root file
-// fails before provider state is cleared or replaced.
-//
-// Why it matters: filesystem errors should not wipe previously imported raw
-// roots, because transform depends on the provider retaining the last valid
-// import state.
-// Inputs: commands.RootFlag pointing at a nonexistent file. Outputs: a wrapped
-// read error and zero provider calls.
-// Data choice: a path under t.TempDir is guaranteed absent and keeps the test
-// isolated from the developer's filesystem.
 func TestImportReturnsReadErrorWithoutTouchingProvider(t *testing.T) {
 	provider := installImportProvider(t)
 	missingPath := filepath.Join(t.TempDir(), "missing-redfish-root.json")
@@ -185,15 +146,6 @@ func TestImportReturnsReadErrorWithoutTouchingProvider(t *testing.T) {
 	}
 }
 
-// TestImportReturnsStdinReadErrorWithoutTouchingProvider verifies stdin read
-// errors are returned before provider state changes.
-//
-// Why it matters: stdin is a supported import source, and an I/O failure there
-// must behave like a file read failure rather than clearing the provider.
-// Inputs: os.Stdin temporarily set to a closed file and commands.RootFlag empty.
-// Outputs: a wrapped stdin read error and zero provider calls.
-// Data choice: reading a closed temp file is a deterministic local way to force
-// io.ReadAll(os.Stdin) to return an error without external dependencies.
 func TestImportReturnsStdinReadErrorWithoutTouchingProvider(t *testing.T) {
 	provider := installImportProvider(t)
 	stdinPath := filepath.Join(t.TempDir(), "stdin.txt")
@@ -221,16 +173,6 @@ func TestImportReturnsStdinReadErrorWithoutTouchingProvider(t *testing.T) {
 	}
 }
 
-// TestImportStepModeInterruptedDoesNotStoreRoots verifies EOF during StepMode
-// aborts the import before provider state is updated.
-//
-// Why it matters: operator review mode must fail visibly on interrupted input and
-// avoid committing records the operator did not approve.
-// Inputs: one valid root file, StepMode enabled, stdin redirected to an empty
-// file, and stdout redirected to os.DevNull. Outputs: a wrapped step-interrupted
-// error and zero provider calls.
-// Data choice: empty stdin deterministically triggers EOF at the first prompt
-// without sleeps or external interaction.
 func TestImportStepModeInterruptedDoesNotStoreRoots(t *testing.T) {
 	provider := installImportProvider(t)
 	path := filepath.Join(t.TempDir(), fixtureFile)

@@ -42,14 +42,6 @@ func assertMatch(t *testing.T, got uuid.UUID, ok bool, wantID uuid.UUID, wantOK 
 	}
 }
 
-// TestResolveExistingID_NilInventory_NewID verifies resolveExistingID mints a
-// fresh UUID when there is no existing inventory to match against.
-//
-// Why it matters: a first-time import has no prior device, so every root must
-// receive a brand-new identity rather than collapsing onto uuid.Nil.
-// Inputs: a testRoot() and a nil inventory pointer. Outputs: two generated UUIDs.
-// Data choice: calling twice and comparing proves the result is freshly
-// generated each time, not a fixed zero value.
 func TestResolveExistingID_NilInventory_NewID(t *testing.T) {
 	root := testRoot()
 	id1 := resolveExistingID(root, nil)
@@ -62,15 +54,6 @@ func TestResolveExistingID_NilInventory_NewID(t *testing.T) {
 	}
 }
 
-// TestResolveExistingID_BMCIdentityMatch_ReusesID verifies an existing device
-// matching both redfish_uuid and BMC FQDN has its UUID reused.
-//
-// Why it matters: re-importing the same BMC must update the existing device in
-// place, keeping the import idempotent instead of duplicating inventory.
-// Inputs: a testRoot() and an inventory whose device carries the same
-// redfish_uuid and bmc_fqdn. Outputs: the existing device's UUID.
-// Data choice: matching on the root's real UUID and FQDN exercises the
-// require-both-to-match path that guards against UUID-only collisions.
 func TestResolveExistingID_BMCIdentityMatch_ReusesID(t *testing.T) {
 	root := testRoot()
 	id := uuid.New()
@@ -83,16 +66,6 @@ func TestResolveExistingID_BMCIdentityMatch_ReusesID(t *testing.T) {
 	}
 }
 
-// TestResolveExistingID_UUIDMatchButBMCDiffers_NewID verifies that when a root
-// has a BMC identity, a UUID-only match with a different BMC does not collapse
-// into the existing device.
-//
-// Why it matters: two distinct endpoints can legitimately share a Redfish UUID;
-// treating them as one would silently merge separate hardware.
-// Inputs: a testRoot() and an inventory device with the same redfish_uuid but a
-// different bmc_fqdn/bmc_hostname. Outputs: a fresh UUID, not the existing one.
-// Data choice: identical UUID plus mismatched BMC isolates exactly the
-// anti-collapse guard.
 func TestResolveExistingID_UUIDMatchButBMCDiffers_NewID(t *testing.T) {
 	root := testRoot()
 	existingID := uuid.New()
@@ -110,15 +83,6 @@ func TestResolveExistingID_UUIDMatchButBMCDiffers_NewID(t *testing.T) {
 	}
 }
 
-// TestResolveExistingID_FallbackUUIDMatch verifies that when the root exposes no
-// BMC identity, an existing device is matched on redfish_uuid alone.
-//
-// Why it matters: roots without OEM manager data still need idempotent matching,
-// falling back to the UUID so re-imports do not duplicate the device.
-// Inputs: a testRoot() with its OEM Manager stripped and an inventory device
-// sharing the redfish_uuid. Outputs: the existing device's UUID.
-// Data choice: clearing Manager makes ManagerFQDN/HostName empty, forcing the
-// UUID-only fallback branch.
 func TestResolveExistingID_FallbackUUIDMatch(t *testing.T) {
 	root := testRoot()
 	root.Oem.Hpe.Manager = nil
@@ -131,16 +95,6 @@ func TestResolveExistingID_FallbackUUIDMatch(t *testing.T) {
 	}
 }
 
-// TestResolveExistingID_FallbackUUIDNoMatch_NewID verifies a root with no BMC
-// identity and no UUID match receives a fresh UUID.
-//
-// Why it matters: an unrelated existing device must never be reused for a new
-// root, or distinct hardware would be conflated.
-// Inputs: a testRoot() with OEM Manager stripped and an inventory device with a
-// different redfish_uuid. Outputs: a generated UUID distinct from the existing
-// device.
-// Data choice: a deliberately different stored UUID proves the fallback rejects
-// non-matches rather than returning the first device it sees.
 func TestResolveExistingID_FallbackUUIDNoMatch_NewID(t *testing.T) {
 	root := testRoot()
 	root.Oem.Hpe.Manager = nil
@@ -153,16 +107,6 @@ func TestResolveExistingID_FallbackUUIDNoMatch_NewID(t *testing.T) {
 	}
 }
 
-// TestMatchByBMCIdentity verifies BMC-identity matching requires redfish_uuid to
-// match AND either the FQDN or hostname to match, skipping devices that miss any
-// of these.
-//
-// Why it matters: this is the dedup core that keeps re-imports idempotent while
-// refusing to merge endpoints that merely share a UUID.
-// Inputs: a testRoot() and, per case, an inventory device with a crafted redfish
-// sub-map. Outputs: the matched (uuid, ok) pair asserted by assertMatch.
-// Data choice: the cases isolate each branch — fqdn hit, hostname hit, uuid
-// mismatch, BMC mismatch, and a device with no redfish sub-map.
 func TestMatchByBMCIdentity(t *testing.T) {
 	root := testRoot()
 	fqdn := root.ManagerFQDN()
@@ -188,15 +132,6 @@ func TestMatchByBMCIdentity(t *testing.T) {
 	}
 }
 
-// TestMatchByRedfishUUID verifies UUID-only matching returns the device whose
-// redfish_uuid equals the root's, and reports no match otherwise.
-//
-// Why it matters: this is the fallback dedup path for roots that expose no BMC
-// identity, so it must be precise about UUID equality.
-// Inputs: a testRoot() and an inventory device whose redfish_uuid either equals
-// the root's or differs. Outputs: the matched (uuid, ok) pair.
-// Data choice: one exact-UUID device and one different-UUID device prove both the
-// hit and miss branches.
 func TestMatchByRedfishUUID(t *testing.T) {
 	root := testRoot()
 	t.Run("match", func(t *testing.T) {
@@ -212,15 +147,6 @@ func TestMatchByRedfishUUID(t *testing.T) {
 	})
 }
 
-// TestProviderValueEquals verifies the helper compares a metadata value to a
-// string only when the key exists and holds a string.
-//
-// Why it matters: provider metadata is an untyped map, so matching logic must
-// guard against missing keys and non-string values before comparing.
-// Inputs: a fixed metadata map and, per case, a key/value pair. Outputs: the
-// boolean equality result.
-// Data choice: the map mixes a string and an int so the cases cover equal,
-// unequal, missing-key, and wrong-type outcomes.
 func TestProviderValueEquals(t *testing.T) {
 	meta := map[string]any{"k": "v", "n": 42}
 	cases := []struct {

@@ -33,19 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestInterfaceCurrentSkipsMatchingInterface verifies that an existing
-// interface whose remote state equals what the spec would write is reported
-// current, and that a differing type, a differing description, or unknown
-// remote state is not.
-//
-// Why it matters: --merge used to PATCH every existing interface, so an
-// idle export wrote to Nautobot; the comparison is what makes it idempotent.
-// Inputs: an Active status seeded in the cache; a remote interface of type
-// 1000base-t with description "uplink" and upper-case MAC; specs that match,
-// change the type, change the description, and an item without state.
-// Outputs: true, false, false, false.
-// Data choice: the matching spec gives the MAC in lower case to show the
-// comparison normalises it the way Nautobot stores it.
 func TestInterfaceCurrentSkipsMatchingInterface(t *testing.T) {
 	statusID := uuid.New()
 	cache := NewLookupCache(nil)
@@ -74,18 +61,6 @@ func TestInterfaceCurrentSkipsMatchingInterface(t *testing.T) {
 	}
 }
 
-// TestRemoteInterfaceStateReadsGeneratedShape verifies that the state
-// captured from a generated Interface carries its type, mgmt_only flag,
-// status and tag UUIDs, and reads a nil tags slice as no tags.
-//
-// Why it matters: the comparison is only as good as the snapshot taken from
-// the list response; a field read from the wrong place would make every
-// interface look stale or, worse, current.
-// Inputs: an Interface decoded from JSON with two tags and mgmt_only true.
-// Outputs: Type "1000base-t", MgmtOnly true, the status UUID, both tag UUIDs
-// joined in sorted order; a second interface with no tags yields "".
-// Data choice: JSON input mirrors the wire shape instead of naming the
-// generated anonymous struct types.
 func TestRemoteInterfaceStateReadsGeneratedShape(t *testing.T) {
 	statusID, tagA, tagB := uuid.New(), uuid.New(), uuid.New()
 	first, second := tagA.String(), tagB.String()
@@ -112,11 +87,6 @@ func TestRemoteInterfaceStateReadsGeneratedShape(t *testing.T) {
 	}
 }
 
-// TestInterfaceCurrentPreservesMACAndClearsRole verifies role reconciliation.
-// Why it matters: an empty local MAC preserves the remote value, but an empty role clears it.
-// Inputs: a cached interface with a MAC and role, and matching or empty local roles.
-// Outputs: the matching role is current; clearing the role requires an update.
-// Data choice: the remote MAC is populated while the local MAC remains empty.
 func TestInterfaceCurrentPreservesMACAndClearsRole(t *testing.T) {
 	statusID, roleID := uuid.New(), uuid.New()
 	cache := NewLookupCache(nil)

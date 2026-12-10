@@ -32,16 +32,6 @@ import (
 	"testing"
 )
 
-// TestTestConnection_SucceedsOn200 verifies a connectivity probe returns nil and
-// issues exactly one request when Nautobot answers 200 OK.
-//
-// Why it matters: the exporter probes connectivity before pushing data, so a
-// healthy Nautobot must be recognized as reachable without wasting extra round
-// trips.
-// Inputs: a context. Outputs: an error (nil on success); the request count is
-// observed through the handler.
-// Data choice: an empty result list is the smallest valid Nautobot list
-// response, proving the probe checks only reachability, not payload contents.
 func TestTestConnection_SucceedsOn200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{"count":0,"results":[]}`))
@@ -55,14 +45,6 @@ func TestTestConnection_SucceedsOn200(t *testing.T) {
 	}
 }
 
-// TestTestConnection_ReturnsErrorOnNon200 verifies the probe reports an error
-// when Nautobot rejects the request with a 403.
-//
-// Why it matters: bad credentials or insufficient permissions must abort an
-// export early rather than let later writes fail unpredictably.
-// Inputs: a context. Outputs: a non-nil error.
-// Data choice: 403 Forbidden with a {"detail":"denied"} body mirrors how
-// Nautobot rejects an unauthorized token, the most common connectivity failure.
 func TestTestConnection_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusForbidden, `{"detail":"denied"}`))
@@ -73,15 +55,6 @@ func TestTestConnection_ReturnsErrorOnNon200(t *testing.T) {
 	}
 }
 
-// TestTestConnection_ReturnsErrorOnTransportFailure verifies the probe reports an
-// error when the Nautobot host cannot be reached at all.
-//
-// Why it matters: network, DNS, or host-down failures must be surfaced clearly
-// so an operator knows the export never started, distinct from an auth rejection.
-// Inputs: a context. Outputs: a non-nil error.
-// Data choice: the test server is closed before the request so the dial fails at
-// the transport layer, simulating an unreachable Nautobot without relying on a
-// real unroutable address.
 func TestTestConnection_ReturnsErrorOnTransportFailure(t *testing.T) {
 	// Build a client against a server that is immediately shut down so the
 	// connection attempt fails at the transport layer.

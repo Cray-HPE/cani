@@ -69,20 +69,6 @@ func (s v1Alpha9Site) store(device *devicetypes.CaniDeviceType) *devicetypes.Can
 	return device
 }
 
-// TestMigrateV1Alpha9PlacesDeviceByTypedLocation verifies a location typed
-// with --metadata becomes the device's own location wherever the model can
-// hold it.
-//
-// Why it matters: the exporter read that name ahead of the inventory's
-// placement, and stops; a device whose placement was only typed would be
-// exported to the rack's or the default location instead.
-// Inputs: a device with no parent and no location, one with no parent placed
-// elsewhere, and a racked device, each with a typed location name.
-// Outputs: the location the device records, which the rebuild that follows
-// a migration keeps, and a report only where a recorded location was
-// replaced.
-// Data choice: site-a holds the rack's row and site-b does not, so the
-// racked case exercises the one typed location a racked device may keep.
 func TestMigrateV1Alpha9PlacesDeviceByTypedLocation(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -139,19 +125,6 @@ func TestMigrateV1Alpha9PlacesDeviceByTypedLocation(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9RefusesLocationTheModelCannotHold verifies a typed
-// location is not applied where a device's location is not its own to
-// choose, or where the exporter never read it.
-//
-// Why it matters: applying it would store a placement the rebuild undoes or
-// Nautobot rejects, and a value the exporter passed over must not go live.
-// Inputs: a racked device naming a site that does not hold its rack, a
-// device installed in another device, a device whose HPCM bucket holds a
-// location of its own, and a typed value that is not text. Outputs: the
-// location the device already had, no trace of the typed value, one line
-// saying why.
-// Data choice: the HPCM value is the rack-and-chassis map that provider
-// stores under the same key, which is what shadowed a typed name.
 func TestMigrateV1Alpha9RefusesLocationTheModelCannotHold(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -225,21 +198,6 @@ func TestMigrateV1Alpha9RefusesLocationTheModelCannotHold(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9KeepsLocationNameItCannotPlace verifies a typed
-// location that is not the name of exactly one location in the inventory is
-// kept where the operator can find it.
-//
-// Why it matters: that name did place the device on export, by looking the
-// location up in Nautobot; it cannot become a placement here, and dropping
-// it would lose the only record of where the device was sent.
-// Inputs: a racked device naming a location the inventory lacks, and one
-// naming a location two sites both have. Outputs: the device where it was,
-// the name under the nautobot bucket beside whatever other bucket the device
-// has, no custom field for it, one line saying why.
-// Data choice: the second row-1 is under site-b, the way Nautobot allows one
-// name under two parents; the node also carries a CSM bucket and the switch
-// carries nothing else, so the name is kept whether or not the device's
-// provider metadata outlives the migration.
 func TestMigrateV1Alpha9KeepsLocationNameItCannotPlace(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -294,18 +252,6 @@ func TestMigrateV1Alpha9KeepsLocationNameItCannotPlace(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9DropsDerivedLocation verifies a location stored on a
-// parented device survives only when it is its rack's.
-//
-// Why it matters: earlier generations re-derived that location on every
-// load, so a stale one was harmless; from v1alpha10 it would be read as a
-// location the device records for itself.
-// Inputs: a racked device storing its rack's location, a racked device
-// storing an unrelated site, and a device with no parent placed in that
-// site. Outputs: the first and third keep their location, the second has
-// none until the rebuild gives it the rack's; nothing is reported.
-// Data choice: the stale value is a real location, so only the rule, and
-// not a dangling reference, can be what clears it.
 func TestMigrateV1Alpha9DropsDerivedLocation(t *testing.T) {
 	site := newV1Alpha9Site(t)
 	racked := site.inventory.Devices[site.ids.nodeID]

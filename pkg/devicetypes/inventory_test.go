@@ -27,16 +27,6 @@ import (
 
 // ---------- NewInventory ----------
 
-// TestNewInventoryReturnsInitializedMaps verifies the constructor returns a
-// non-nil inventory with every core entity map initialized.
-//
-// Why it matters: inventory code inserts items into these maps by UUID key, so a
-// nil map from the constructor would panic on the first assignment; the
-// constructor's contract is to hand back ready-to-use maps.
-// Inputs: none. Outputs: the inventory pointer and its seven core maps
-// (Locations, Racks, Devices, Modules, Cables, Frus, Interfaces).
-// Data choice: each core map is checked individually so a regression that leaves
-// one map nil identifies exactly which map broke.
 func TestNewInventoryReturnsInitializedMaps(t *testing.T) {
 	inv := NewInventory()
 	if inv == nil {
@@ -65,16 +55,6 @@ func TestNewInventoryReturnsInitializedMaps(t *testing.T) {
 	}
 }
 
-// TestNewInventoryMapsAreEmpty verifies a freshly constructed inventory has zero
-// entries in every core map and shares no state with another inventory.
-//
-// Why it matters: each NewInventory call must yield an isolated inventory; shared
-// backing maps would let one inventory's writes leak into another and corrupt
-// unrelated data.
-// Inputs: two independent inventories, with a single Location inserted into the
-// second. Outputs: the first inventory's map lengths, all expected to be zero.
-// Data choice: mutating only the second inventory and asserting the first stays
-// empty proves independence, not merely initial emptiness.
 func TestNewInventoryMapsAreEmpty(t *testing.T) {
 	inv := NewInventory()
 
@@ -107,15 +87,6 @@ func TestNewInventoryMapsAreEmpty(t *testing.T) {
 	}
 }
 
-// TestNewInventorySchemaVersionIsCurrent verifies the constructor stamps the
-// current datastore schema version on a fresh inventory.
-//
-// Why it matters: the schema version drives load/migration decisions, so a new
-// inventory must declare the latest version rather than a zero value
-// that would later be read as an unknown or older schema.
-// Inputs: none. Outputs: the SchemaVersion field of the new inventory.
-// Data choice: comparing against CurrentSchemaVersion (not a string literal)
-// keeps the test correct when the default is intentionally bumped.
 func TestNewInventorySchemaVersionIsCurrent(t *testing.T) {
 	inv := NewInventory()
 	if inv.SchemaVersion != CurrentSchemaVersion {
@@ -123,16 +94,6 @@ func TestNewInventorySchemaVersionIsCurrent(t *testing.T) {
 	}
 }
 
-// TestNewInventoryInitializesIPAMMaps verifies the IPAM maps (Prefixes,
-// IPAddresses, VLANs) are initialized and empty on a new inventory.
-//
-// Why it matters: IPAM code writes directly into these maps; if the constructor
-// left them nil the first assignment would panic, so the constructor's contract
-// is that every IPAM map is ready to use.
-// Inputs: none. Outputs: the three IPAM maps and their combined length.
-// Data choice: these maps are checked explicitly because the existing
-// initialized-maps test omits them, leaving the IPAM half of the constructor
-// unasserted.
 func TestNewInventoryInitializesIPAMMaps(t *testing.T) {
 	inv := NewInventory()
 
@@ -150,15 +111,6 @@ func TestNewInventoryInitializesIPAMMaps(t *testing.T) {
 	}
 }
 
-// TestNewInventoryInitializesMetadataAndIndex verifies the constructor allocates
-// the metadata catalog and the transient provider-key index.
-//
-// Why it matters: item roles/statuses/tags are resolved through Metadata and
-// device dedup uses the provider-key index, so both must be non-nil before any
-// item is added, otherwise the first lookup would dereference a nil value.
-// Inputs: none. Outputs: the Metadata pointer and the unexported pkIndex map.
-// Data choice: a white-box test in the same package lets the unexported pkIndex
-// -- part of the constructor's contract -- be asserted directly.
 func TestNewInventoryInitializesMetadataAndIndex(t *testing.T) {
 	inv := NewInventory()
 
@@ -172,15 +124,6 @@ func TestNewInventoryInitializesMetadataAndIndex(t *testing.T) {
 
 // ---------- EnsureUniqueDeviceNames ----------
 
-// TestEnsureUniqueDeviceNamesSuffixes verifies three identically named devices
-// are rewritten so that every resulting name is unique.
-//
-// Why it matters: device names must be unique downstream (and in Nautobot), so
-// the de-duplication pass has to resolve a multi-way collision, not just a pair.
-// Inputs: three devices all named "server". Outputs: the set of names after the
-// call, expected to be three distinct values.
-// Data choice: three identical names (rather than two) prove the suffixing scales
-// past a single pair and leaves no residual duplicate.
 func TestEnsureUniqueDeviceNamesSuffixes(t *testing.T) {
 	tr := &TransformResult{
 		Devices: map[uuid.UUID]*CaniDeviceType{
@@ -204,15 +147,6 @@ func TestEnsureUniqueDeviceNamesSuffixes(t *testing.T) {
 	}
 }
 
-// TestEnsureUniqueDeviceNamesNoDuplicates verifies already-unique device names
-// are left untouched by the de-duplication pass.
-//
-// Why it matters: device names are stable identifiers other systems reference, so
-// the pass must not append suffixes when there is no collision to resolve.
-// Inputs: three distinct names (alpha, bravo, charlie). Outputs: the name set
-// after the call, expected to be identical to the input.
-// Data choice: three fully distinct names guarantee the collision path is never
-// taken, isolating the no-op branch.
 func TestEnsureUniqueDeviceNamesNoDuplicates(t *testing.T) {
 	tr := &TransformResult{
 		Devices: map[uuid.UUID]*CaniDeviceType{
@@ -236,18 +170,6 @@ func TestEnsureUniqueDeviceNamesNoDuplicates(t *testing.T) {
 	}
 }
 
-// TestEnsureUniqueDeviceNamesEmptyAndNilMap verifies the de-duplication step is
-// a no-op when the transform produced no devices, for both an empty and a nil
-// map.
-//
-// Why it matters: providers that emit only non-device types (e.g. cables or
-// VLANs) hand an empty or nil Devices map to EnsureUniqueDeviceNames before the
-// merge, so the early-return guard must neither panic nor allocate names.
-// Inputs: a TransformResult with an empty Devices map, and one with a nil map.
-// Outputs: both maps are left untouched (empty stays empty, nil stays nil).
-// Data choice: the two zero-device shapes are the only inputs that exercise the
-// `len(tr.Devices) == 0` guard, and the nil map additionally proves no implicit
-// allocation occurs.
 func TestEnsureUniqueDeviceNamesEmptyAndNilMap(t *testing.T) {
 	empty := &TransformResult{Devices: map[uuid.UUID]*CaniDeviceType{}}
 	empty.EnsureUniqueDeviceNames()
@@ -262,17 +184,6 @@ func TestEnsureUniqueDeviceNamesEmptyAndNilMap(t *testing.T) {
 	}
 }
 
-// TestEnsureUniqueDeviceNamesSuffixFormat verifies duplicate names are rewritten
-// to the exact "<name>-<n>" form with a 1-based, incrementing sequence.
-//
-// Why it matters: downstream code and Nautobot require unique device names, and
-// the suffix format is the contract other layers display and match against, so
-// the literal output -- not just uniqueness -- must be pinned.
-// Inputs: two devices both named "server". Outputs: the resulting name set,
-// collected and sorted for a deterministic comparison.
-// Data choice: exactly two identical names is the minimal collision that yields
-// the predictable, fully-enumerable result {"server-1","server-2"}, letting the
-// test assert the format without depending on Go's random map order.
 func TestEnsureUniqueDeviceNamesSuffixFormat(t *testing.T) {
 	tr := &TransformResult{
 		Devices: map[uuid.UUID]*CaniDeviceType{
@@ -295,17 +206,6 @@ func TestEnsureUniqueDeviceNamesSuffixFormat(t *testing.T) {
 	}
 }
 
-// TestEnsureUniqueDeviceNamesSkipsNilAndEmptyNames verifies nil device pointers
-// and devices with empty names are ignored by the de-duplication pass.
-//
-// Why it matters: a transform may leave placeholder/nil entries or not-yet-named
-// devices in the map, and treating empty names as a "duplicate" group would
-// wrongly rewrite them to "-1"/"-2", corrupting later naming.
-// Inputs: a map holding a nil pointer, two empty-named devices, and one named
-// "server". Outputs: the nil stays nil, both empty names stay empty, and the
-// lone real name is left unsuffixed because it is unique.
-// Data choice: two empty-named entries specifically prove the empty string is
-// not counted as a collision -- two of them would trigger suffixing if it were.
 func TestEnsureUniqueDeviceNamesSkipsNilAndEmptyNames(t *testing.T) {
 	nilID := uuid.New()
 	emptyA := uuid.New()
@@ -335,16 +235,6 @@ func TestEnsureUniqueDeviceNamesSkipsNilAndEmptyNames(t *testing.T) {
 	}
 }
 
-// TestEnsureUniqueDeviceNamesPartialDuplicates verifies only colliding names are
-// suffixed while already-unique names are left untouched in the same pass.
-//
-// Why it matters: real transforms mix unique and duplicate names, and over-eager
-// rewriting of a unique name would change a stable identifier other systems
-// already reference.
-// Inputs: two devices named "node" plus one named "head". Outputs: "head" is
-// unchanged, and the two "node" entries become {"node-1","node-2"}.
-// Data choice: combining one unique name with one duplicated pair exercises both
-// branches of the per-name count check (<=1 skip vs. >1 suffix) in a single run.
 func TestEnsureUniqueDeviceNamesPartialDuplicates(t *testing.T) {
 	dupA := uuid.New()
 	dupB := uuid.New()
