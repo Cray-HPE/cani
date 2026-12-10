@@ -33,23 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestRebuildDerivedStateReportsProviderMetadataOutsideABucket verifies that
-// a provider-metadata value stored beside the provider buckets is reported
-// for the operator, by object and key, on every kind of object, without
-// failing the inventory.
-//
-// Why it matters: provider metadata belongs to the provider whose bucket
-// holds it, and nothing reads a value outside one. HPCM's rack number sat
-// outside a bucket for that reason unnoticed; a value nothing reads should
-// be said to be so, not kept in silence.
-// Inputs: an inventory in which a rack, a VLAN and an interface spec of a
-// device each hold one value outside a bucket beside a proper bucket, and a
-// module holds buckets only.
-// Outputs: one unresolved line for each of the three, naming the object and
-// the key and not the value, and no error.
-// Data choice: one object from DCIM, one from IPAM and one interface spec,
-// so the report is seen to cover collections of different shapes; the
-// values are distinctive so a leak into a line would be found.
 func TestRebuildDerivedStateReportsProviderMetadataOutsideABucket(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -114,22 +97,6 @@ func withRegisteredBuckets(t *testing.T, slugs ...string) {
 	})
 }
 
-// TestValidateProviderMetadataReportsBucketsNoProviderOwns verifies that a
-// bucket named for a provider that is not built in is reported once, with
-// the number of objects holding it and one example, while a registered
-// provider's bucket is not.
-//
-// Why it matters: a bucket is a provider's own record and nothing else reads
-// it. One named for no provider, left by a build that had the provider or
-// by a typo, is as unread as a value outside every bucket, and until now
-// only the latter was reported. One line per bucket name keeps a whole
-// import's worth of one stray bucket from burying command output.
-// Inputs: csm registered as the one provider; a device and a rack holding
-// an "acme" bucket, the device also holding a csm bucket.
-// Outputs: one unresolved line naming "acme", counting 2 and giving the
-// device as the example, and none for csm.
-// Data choice: the device's label sorts before the rack's, so the example
-// is seen to be chosen by label rather than by map order.
 func TestValidateProviderMetadataReportsBucketsNoProviderOwns(t *testing.T) {
 	// Arrange.
 	withRegisteredBuckets(t, "csm")
@@ -156,16 +123,6 @@ func TestValidateProviderMetadataReportsBucketsNoProviderOwns(t *testing.T) {
 	}
 }
 
-// TestValidateProviderMetadataSkipsBucketsWhenNoProviderIsRegistered
-// verifies that with no provider registered, buckets are not judged at all.
-//
-// Why it matters: the model is used on its own, in its tests and in tools
-// that load an inventory without the providers; with nothing registered
-// every bucket would look unowned, and every inventory would be reported.
-// Inputs: no registered provider; a device holding an "acme" bucket.
-// Outputs: nothing reported.
-// Data choice: the same bucket the test above reports, so registration
-// alone makes the difference.
 func TestValidateProviderMetadataSkipsBucketsWhenNoProviderIsRegistered(t *testing.T) {
 	// Arrange.
 	withRegisteredBuckets(t)

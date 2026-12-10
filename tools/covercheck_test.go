@@ -35,12 +35,6 @@ import (
 	"testing"
 )
 
-// TestCovercheckPolicy verifies coverage floors and test failures are enforced.
-//
-// Why it matters: malformed policy must not silently disable the CI gate.
-// Inputs: floor files and controlled go test output. Outputs: status and message.
-// Data choice: boundary values, empty policies and bad rows exercise both false
-// acceptance and false rejection without recursively running the unit suite.
 func TestCovercheckPolicy(t *testing.T) {
 	const packageName = "github.com/Cray-HPE/cani/cmd/add"
 	const zeroCoverage = "ok " + packageName + " 0.01s coverage: 0.0% of statements"

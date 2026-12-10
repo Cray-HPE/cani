@@ -27,13 +27,6 @@ package devicetypes
 
 import "testing"
 
-// TestValidateVID verifies VLAN-ID range enforcement.
-//
-// Why it matters: VLAN IDs outside 1-4094 are invalid in 802.1Q and rejected by
-// Nautobot; validating locally gives the user a clear error before export.
-// Inputs: the inclusive boundaries (1 and 4094) and out-of-range values (0,
-// 4095, -1). Outputs: nil for in-range, error for out-of-range.
-// Data choice: boundary values catch off-by-one errors in the range check.
 func TestValidateVID(t *testing.T) {
 	for _, vid := range []int{1, 4094} {
 		if err := ValidateVID(vid); err != nil {

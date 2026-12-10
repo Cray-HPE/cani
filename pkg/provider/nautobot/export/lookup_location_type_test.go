@@ -41,18 +41,6 @@ import (
 // ContentTypes / Parent) is only reachable when a definition is supplied.
 // -----------------------------------------------------------------------------
 
-// TestCreateLocationType_CreatesWithDefinition verifies createLocationType builds
-// a request from a non-nil definition — setting Nestable, Description,
-// ContentTypes and a resolved Parent — and returns the created type.
-//
-// Why it matters: location-types define the shape of the Nautobot location
-// hierarchy; the export must faithfully translate a cani LocationTypeDefinition,
-// including nesting and the parent-type FK, or the hierarchy is malformed.
-// Inputs: a name and a *LocationTypeDefinition. Outputs: a *CachedItem and an
-// error; exactly one create POST is expected.
-// Data choice: the def sets every optional field and a Parent ("building") that
-// the server resolves to an existing type, exercising all def!=nil branches at
-// once.
 func TestCreateLocationType_CreatesWithDefinition(t *testing.T) {
 	parentID, createdID := uuid.New(), uuid.New()
 	var postCalls int
@@ -99,18 +87,6 @@ func TestCreateLocationType_CreatesWithDefinition(t *testing.T) {
 	}
 }
 
-// TestCreateLocationType_ContinuesWhenParentUnresolvable verifies the type is
-// still created (with the parent omitted) when the parent type cannot be
-// resolved and auto-creation is disabled.
-//
-// Why it matters: a missing parent type should not abort creating the child
-// type; the export degrades gracefully by creating the type without the parent
-// FK rather than failing the whole locations phase.
-// Inputs: a def whose Parent ("ghost-parent") does not resolve, with
-// createLocationTypes=false. Outputs: the created *CachedItem and an error; one
-// POST still occurs.
-// Data choice: a parent name with no matching type and creation disabled forces
-// the unresolved-parent branch while keeping the child create successful.
 func TestCreateLocationType_ContinuesWhenParentUnresolvable(t *testing.T) {
 	createdID := uuid.New()
 	var postCalls int

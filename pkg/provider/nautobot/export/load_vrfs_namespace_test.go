@@ -59,19 +59,6 @@ func exportVRFsThenPrefixes(t *testing.T, e *Exporter, inv *devicetypes.Inventor
 	return result
 }
 
-// TestLoadVRFs_CreatesNamespaceBeforeLookup verifies the first export of a VRF
-// in a namespace Nautobot lacks creates the namespace before looking the VRF
-// up, so the VRF and its prefix membership export in a single run.
-//
-// Why it matters: Nautobot answers 400 to a VRF list filtered by an unknown
-// namespace; looking up first failed the VRF and skipped its prefix
-// assignment until a second export.
-// Inputs: VRF "blue" and a member prefix in "tenant-a", run in Load's phase
-// order against a server where only Global exists. Outputs: one VRF and one
-// VRF-prefix assignment created, no errors, and the namespace POST ahead of
-// the VRF lookup.
-// Data choice: a namespace missing from the server is exactly the case the old
-// lookup order could not pass.
 func TestLoadVRFs_CreatesNamespaceBeforeLookup(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()
@@ -94,16 +81,6 @@ func TestLoadVRFs_CreatesNamespaceBeforeLookup(t *testing.T) {
 	}
 }
 
-// TestLoadVRFs_DryRunPlansNewNamespace verifies a dry run plans a VRF in a new
-// namespace, its member prefix and the membership without writing or failing.
-//
-// Why it matters: --dry-run must preview the same work a real run would do,
-// and it may neither create the namespace nor query inside it.
-// Inputs: the tenant-a VRF and prefix with DryRun set, against a server where
-// only Global exists. Outputs: one VRF, one prefix and one assignment planned,
-// no errors, and no write request.
-// Data choice: the same inventory as the real-run test, so the two runs differ
-// only by the dry-run switch.
 func TestLoadVRFs_DryRunPlansNewNamespace(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()

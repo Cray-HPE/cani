@@ -35,17 +35,6 @@ import (
 
 // ---------- MapToWritableDeviceRequest (full path with populated cache) ----------
 
-// TestMapToWritableDeviceRequestFull verifies that MapToWritableDeviceRequest
-// builds a complete request (name, serial, asset_tag, comments) when all
-// reference caches are pre-seeded.
-//
-// Why it matters: this is the single-device create/update path; like the bulk
-// path it must resolve every FK and copy scalar fields so updates to Nautobot
-// faithfully reflect cani data.
-// Inputs: a populated device and a cache with the DL380 slug, location,
-// "Planned" status, and "Compute" role. Outputs: a non-nil request, fields set.
-// Data choice: a different model/status/role than the bulk test guards against
-// hard-coded values leaking between the two mapping methods.
 func TestMapToWritableDeviceRequestFull(t *testing.T) {
 	cache := NewLookupCache(nil)
 
@@ -108,17 +97,6 @@ func TestMapToWritableDeviceRequestFull(t *testing.T) {
 
 // ---------- MapToWritableDeviceRequest with rack/position ----------
 
-// TestMapToWritableDeviceRequestWithRack verifies that MapToWritableDeviceRequest
-// succeeds and leaves Rack nil when the device has a rack position and face but
-// no resolvable parent rack (rack lookup needs an API client, which is nil).
-//
-// Why it matters: devices may carry position/face hints before their rack is
-// known; the mapper must still produce a valid request and simply omit the rack
-// FK rather than fail or panic.
-// Inputs: a device with RackPosition=10 and Face="rear" but no Parent.
-// Outputs: a non-nil request with Rack==nil.
-// Data choice: the nil API client deliberately suppresses rack resolution.
-// NOTE: the name says "WithRack" yet it asserts the no-rack-resolution branch.
 func TestMapToWritableDeviceRequestWithRack(t *testing.T) {
 	cache := NewLookupCache(nil)
 
@@ -177,17 +155,6 @@ func TestMapToWritableDeviceRequestWithRack(t *testing.T) {
 
 // ---------- MapToWritableDeviceRequest with custom fields ----------
 
-// TestMapToWritableDeviceRequestCustomFields verifies that
-// MapToWritableDeviceRequest populates the request's CustomFields from the
-// device's custom fields (e.g. "custom_key").
-//
-// Why it matters: the single-create export path (not just bulk) must also carry
-// a device's custom fields into Nautobot.
-// Inputs: a classified CaniDeviceType with CustomFields {"custom_key":
-// "custom_val"} and a fully seeded mapper. Outputs: a WritableDeviceRequest whose
-// *CustomFields contains custom_key.
-// Data choice: one plain text field confirms the mapper passes custom fields
-// through on the single-create request.
 func TestMapToWritableDeviceRequestCustomFields(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -240,15 +207,6 @@ func TestMapToWritableDeviceRequestCustomFields(t *testing.T) {
 
 // ---------- MapToWritableDeviceRequest with serial/asset/comments ----------
 
-// TestMapToWritableDeviceRequestSerial verifies MapToWritableDeviceRequest
-// copies Serial, AssetTag, and Comments into the create request.
-//
-// Why it matters: creating a new Nautobot device must carry over all
-// identifying metadata so the exported record matches cani inventory.
-// Inputs: a fully cached mapper and a device with Serial/AssetTag/Comments set.
-// Outputs: a request whose *Serial, *AssetTag, and *Comments match.
-// Data choice: all FK caches are pre-seeded so the create path succeeds and the
-// test focuses on the optional string fields.
 func TestMapToWritableDeviceRequestSerial(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -300,16 +258,6 @@ func TestMapToWritableDeviceRequestSerial(t *testing.T) {
 
 // ---------- MapToWritableDeviceRequest with rack from inventory ----------
 
-// TestMapToWritableDeviceRequestNoParentNoRack verifies
-// MapToWritableDeviceRequest leaves Rack and Position unset when the device has
-// no parent (Parent == uuid.Nil).
-//
-// Why it matters: only rack-mounted devices should carry rack/position in
-// Nautobot; an unparented device must export without a phantom rack assignment.
-// Inputs: a device with Parent=uuid.Nil but RackPosition/Face set, plus a
-// seeded cache and inventory. Outputs: a request with nil Rack and Position.
-// Data choice: RackPosition/Face are populated to prove they are ignored when
-// no parent resolves to a rack, avoiding the nil-client GetRackByName path.
 func TestMapToWritableDeviceRequestNoParentNoRack(t *testing.T) {
 	cache := NewLookupCache(nil)
 	dtID := uuid.New()
@@ -377,17 +325,6 @@ func TestMapToWritableDeviceRequestNoParentNoRack(t *testing.T) {
 
 // ---------- MapToWritableDeviceRequest with rack in Racks collection ----------
 
-// TestMapToWritableDeviceRequestWithRacksCollection verifies
-// MapToWritableDeviceRequest resolves a rack from the inventory's Racks
-// collection through the real Nautobot rack lookup path.
-//
-// Why it matters: new device creates must include rack UUID, position, and face
-// so Nautobot stores the device in the same physical slot as the cani inventory.
-// Inputs: a classified device whose Rack field points at inventory rack
-// "rack-1" and a fake Nautobot server returning that rack UUID. Outputs: a
-// writable request with Rack, Position=22, and Face=rear set.
-// Data choice: Rack (not Parent) is the field the create mapper resolves via
-// GetRackID, so this fixture exercises the create-specific rack branch.
 func TestMapToWritableDeviceRequestWithRacksCollection(t *testing.T) {
 	nautobotRackID := uuid.New()
 	rackID := uuid.New()

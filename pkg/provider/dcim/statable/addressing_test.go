@@ -38,26 +38,6 @@ func id(n byte) uuid.UUID {
 	return uuid.UUID{15: n}
 }
 
-// TestAddressing_ARecordThatSharesWhatFindsItHasNoRow verifies that a
-// sheet has a row for a VRF, a prefix and an address that is the only one
-// of its name, CIDR or host in its namespace, and none for records that
-// share it or have none.
-//
-// Why it matters: a row finds each of these by namespace and name, CIDR or
-// host, and is refused when several records have what it names. An
-// inventory from before a namespace was kept may hold such records. The
-// export leaves them out so the sheet imports back, and an import that
-// takes its sheet as the whole inventory must not remove them for having
-// no row.
-// Inputs: a VRF name, a CIDR and a host each held twice in the default
-// namespace, once by a record that stores the namespace as "Global" and
-// once by one that stores nothing; the same name, CIDR and host once in
-// tenant-a; a VRF with no name; a prefix that spells its CIDR with host
-// bits; and an address that has its namespace from its prefix alone.
-// Outputs: true for the records of tenant-a and false for the others.
-// Data choice: each pair differs in how it spells what it shares, the
-// namespace, the CIDR and the mask, because the inventory takes those
-// spellings as one and a comparison of the text would not.
 func TestAddressing_ARecordThatSharesWhatFindsItHasNoRow(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	vrf := func(n byte, name, namespace string) *devicetypes.CaniVRF {
@@ -98,22 +78,6 @@ func TestAddressing_ARecordThatSharesWhatFindsItHasNoRow(t *testing.T) {
 	}
 }
 
-// TestAddressing_OneOfSeveralRecordsOfAVLANHasTheRow verifies that a sheet
-// has a row for a VLAN with a name, and, of several records with one name,
-// location and ID, for the first by UUID alone.
-//
-// Why it matters: `cani alpha add vlan` run twice stores a VLAN twice, and
-// no command removes one. A row finds a VLAN by its name, its location and
-// its ID, so two rows for such a pair would be the same row. The first
-// record keeps the row, so the VLAN stays in the sheet and what refers to
-// it still can.
-// Inputs: mgmt with the ID 10 and no location stored three times; mgmt at
-// a location; mgmt with the ID 11; and a VLAN with no name. Outputs: true
-// for the record of the three with the lowest UUID and for the two that
-// differ in location or ID; false for the other two records and for the
-// VLAN with no name.
-// Data choice: the three records are added highest UUID first, so the one
-// kept is not the first that was stored.
 func TestAddressing_OneOfSeveralRecordsOfAVLANHasTheRow(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	vlan := func(n byte, name string, vid int, location uuid.UUID) *devicetypes.CaniVLAN {

@@ -123,23 +123,6 @@ func addNounHarness(t *testing.T, contentTypes ...string) *cmdtest.Harness {
 	return cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
 }
 
-// TestAddInheritedFlagsTakeEffectOrFail verifies that --tag, --status and
-// --custom-field, which `add` hands to every subcommand, change what each
-// noun stores or are refused by name; no noun parses one and drops it.
-//
-// Why it matters: `add module --tag`, `add location --status` and
-// `add cable --tag` exited 0 and stored nothing, so a value an operator
-// typed vanished without a word and only an export showed it was missing.
-// Inputs: every `add` noun and the bare slug form, run with no extra flag,
-// then with --tag audit, then with --status Planned, then with
-// --custom-field audit_note=checked.
-// Outputs: for each noun and flag, either an inventory that differs from
-// the flagless run or an error naming the flag.
-// Data choice: the flagless run is repeated to prove the fingerprint is
-// stable, so a difference can only come from the flag; Planned is no
-// noun's default status; the custom field is defined for every kind of
-// item, an interface included, so a noun that refuses it does so because
-// it has nowhere to send it and not for want of a definition.
 func TestAddInheritedFlagsTakeEffectOrFail(t *testing.T) {
 	inherited := [][]string{
 		{"--tag", "audit"}, {"--status", "Planned"}, {"--custom-field", inheritedFlagField + "=checked"},

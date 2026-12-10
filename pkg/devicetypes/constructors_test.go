@@ -501,19 +501,6 @@ func TestNewFruFromPartNumberUnknownPN(t *testing.T) {
 
 // ---------- NewLocationFromSlug ----------
 
-// TestNewLocationFromSlugHappyPath verifies NewLocationFromSlug builds a
-// location instance from a registered location-type definition, copying its
-// template fields and assigning a fresh UUID and Active status.
-//
-// Why it matters: operators create locations by slug, so the constructor must
-// faithfully project the library template (name, slug, nestable, content types,
-// description) onto a new inventory object.
-// Inputs: a registry seeded with a "datacenter" definition; a call for
-// "datacenter". Outputs: a non-nil location with a fresh UUID, Status "Active",
-// and template-derived fields.
-// Data choice: a Nestable definition with content types proves those specific
-// fields are carried over rather than defaulted, and the registry is restored
-// afterward to avoid cross-test leakage.
 func TestNewLocationFromSlugHappyPath(t *testing.T) {
 	orig := allLocationTypes
 	defer func() { allLocationTypes = orig }()
@@ -548,15 +535,6 @@ func TestNewLocationFromSlugHappyPath(t *testing.T) {
 	}
 }
 
-// TestNewLocationFromSlugUnknown verifies NewLocationFromSlug returns an error
-// and a nil location when the slug is not registered.
-//
-// Why it matters: constructing a location from an unknown type must fail loudly
-// so callers do not proceed with an empty, invalid location.
-// Inputs: an empty registry and a call for "nope". Outputs: a nil location and
-// a non-nil error mentioning the slug.
-// Data choice: an empty registry guarantees the miss, and asserting the slug
-// appears in the message confirms an actionable error.
 func TestNewLocationFromSlugUnknown(t *testing.T) {
 	orig := allLocationTypes
 	defer func() { allLocationTypes = orig }()

@@ -33,21 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapRacks verifies MapRacks converts racks, resolves each rack's status
-// name and location to a CANI UUID, passes custom fields through, and skips
-// racks with a nil Id.
-//
-// Why it matters: racks are imported after locations and before devices; a rack's
-// location must be rewritten from the Nautobot UUID to the CANI UUID via the
-// location map, and an unknown location must resolve to uuid.Nil so the rack does
-// not point at a location that was not imported.
-// Inputs: a location lookup map plus racks that are nil-Id, carry a known
-// location, carry an unknown location, and carry custom fields. Outputs: the CANI
-// rack map and Nautobot->CANI UUID map with name, status, serial, asset tag,
-// and location.
-// Data choice: a populated location map proves the known location resolves to its
-// CANI UUID, while a deliberately absent location UUID proves the miss leaves
-// Location at uuid.Nil.
 func TestMapRacks(t *testing.T) {
 	locNBID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	locCaniID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
@@ -178,20 +163,6 @@ func TestMapRacks(t *testing.T) {
 	})
 }
 
-// TestMapRacks_OptionalDimensionFields verifies MapRacks copies the optional
-// resolved role and physical-dimension fields (outer unit, width, type) when
-// present.
-//
-// Why it matters: racks anchor the device hierarchy in the imported CANI
-// inventory; their physical dimensions and role drive rack elevation rendering
-// and placement, so each optional Nautobot field must survive the transform
-// rather than silently defaulting to empty.
-// Inputs: a single rack with Role.Id, OuterUnit, Width, and Type all set.
-// Outputs: the mapped CaniRackType whose Role, OuterUnit, Width, and RackType
-// fields are asserted.
-// Data choice: distinct, schema-valid enum values ("in", 19, "4-post-cabinet")
-// are used so each assertion pins one specific field and the integer Width
-// proves the strconv conversion to "19".
 func TestMapRacks_OptionalDimensionFields(t *testing.T) {
 	nbID := uuid.MustParse("aaaaaaaa-0000-0000-0000-000000000001")
 	oaID := openapi_types.UUID(nbID)

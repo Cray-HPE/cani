@@ -35,16 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestGroupInterfacesByDevice verifies GroupInterfacesByDevice buckets interfaces
-// under their parent device's Nautobot UUID and skips interfaces with no device.
-//
-// Why it matters: MapDevices attaches interfaces to each device from this
-// grouping, so interfaces must land under the correct device UUID and orphaned
-// interfaces must be dropped rather than misattached.
-// Inputs: nil, an interface with a nil device, and three interfaces split across
-// two devices. Outputs: the device-UUID->interface-slice map.
-// Data choice: a 2-and-1 split across two distinct devices proves grouping keys
-// on device identity rather than coincidentally passing with a single bucket.
 func TestGroupInterfacesByDevice(t *testing.T) {
 	devID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 
@@ -92,16 +82,6 @@ func TestGroupInterfacesByDevice(t *testing.T) {
 	})
 }
 
-// TestBuildDeviceTypeMap verifies BuildDeviceTypeMap indexes device types by
-// their Nautobot UUID and skips entries with a nil Id.
-//
-// Why it matters: MapDevices resolves each device's model, U-height, depth, and
-// slug from its device type via this map, so a device type must be reachable by
-// UUID and a nil-Id entry must be excluded rather than indexed under uuid.Nil.
-// Inputs: nil, a device type with a UUID, and a nil-Id device type. Outputs: the
-// UUID->DeviceType map, asserted by length and model.
-// Data choice: a recognizable model ("DL380") confirms the stored value is the
-// indexed device type, and the nil-Id case isolates the skip guard.
 func TestBuildDeviceTypeMap(t *testing.T) {
 	t.Run("empty input returns empty map", func(t *testing.T) {
 		got := BuildDeviceTypeMap(nil)
@@ -137,23 +117,6 @@ func TestBuildDeviceTypeMap(t *testing.T) {
 	})
 }
 
-// TestMapDevices verifies MapDevices maps devices end to end - resolving device
-// type, rack parent, location, status/role names, comments, and interfaces -
-// while skipping nil-Id devices and defaulting face to "front" when a position
-// is set without a face.
-//
-// Why it matters: devices are the core imported entity; their CANI records must
-// carry the right model and dimensions, attach to the correct rack and location,
-// resolve status/role to names, preserve comments, and obey Nautobot's rule that
-// a racked device needs a face, so position-without-face must default rather
-// than import as invalid.
-// Inputs: rack/location/device-type/status/role lookup maps plus devices that
-// are nil-Id, fully populated with one interface, and positioned without a face.
-// Outputs: the CANI device map and Nautobot->CANI UUID map, asserted across every
-// resolved field.
-// Data choice: a device type present in the maps but whose slug is absent from
-// the embedded library proves slug resolution returns "" without breaking the
-// rest, and the separate position-only device isolates the face default.
 func TestMapDevices(t *testing.T) {
 	rackNBID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	rackCaniID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
@@ -331,16 +294,6 @@ func TestMapDevices(t *testing.T) {
 	})
 }
 
-// TestMapDevices_CustomFields verifies MapDevices copies a device's custom
-// fields through to the mapped CaniDeviceType.
-//
-// Why it matters: devices are the core of the imported CANI inventory; custom
-// fields hold operator-defined metadata (e.g. asset owner, rack elevation hints)
-// that must not be dropped during the Nautobot-to-CANI transform.
-// Inputs: a single device with a non-nil CustomFields map and otherwise minimal
-// references. Outputs: the mapped CaniDeviceType whose CustomFields are asserted.
-// Data choice: empty rack/location/device-type maps isolate the CustomFields
-// branch, proving it runs independently of foreign-key resolution.
 func TestMapDevices_CustomFields(t *testing.T) {
 	devNBID := uuid.MustParse("dddddddd-0000-0000-0000-000000000001")
 	oaID := openapi_types.UUID(devNBID)
@@ -377,19 +330,6 @@ func TestMapDevices_CustomFields(t *testing.T) {
 	}
 }
 
-// TestResolveDeviceSlug verifies resolveDeviceSlug matches a Nautobot device
-// type to a cani library slug by natural slug first, then case-insensitive
-// model name, and returns empty when neither matches.
-//
-// Why it matters: the slug links an imported device to the cani device-type
-// library, which supplies the hardware definition (U-height, ports, FRUs); a
-// wrong or missing slug breaks classification, so both resolution strategies and
-// the no-match fallback must behave correctly.
-// Inputs: synthetic DeviceTypes built from a real library entry. Outputs: the
-// resolved slug string.
-// Data choice: a known library entry (slug "hpe-dl380-gen-11") is fetched at
-// runtime so the fixture stays valid; the model case is upper-cased to prove the
-// comparison is case-insensitive rather than an exact-string coincidence.
 func TestResolveDeviceSlug(t *testing.T) {
 	const knownSlug = "hpe-dl380-gen-11"
 	libDT, ok := devicetypes.GetBySlug(knownSlug)

@@ -252,19 +252,6 @@ func TestModule_ResolvesByNameAndReportsMissing(t *testing.T) {
 	}
 }
 
-// TestModule_ResolvesBySerialAndAssetTag verifies a module is found by its
-// serial number or asset tag, ignoring case, so a stock of identical spares
-// that share the model as their name can each be addressed by the identity
-// printed on the card; and that an empty serial or asset tag never matches.
-//
-// Why it matters: `add module --spare` without --name gives every spare of a
-// type the same name, and Nautobot identifies a module by type, serial and
-// asset tag rather than a name.
-// Inputs: two spares named for their model, one with serial CX4000002 and
-// asset tag AT-7, one with no identity; lookups by "cx4000002", "at-7",
-// "" and the shared name.
-// Outputs: the identified spare for both identity values; an error for the
-// empty value; the duplicate-name ambiguity error for the shared name.
 func TestModule_ResolvesBySerialAndAssetTag(t *testing.T) {
 	tagged, blank := uuid.New(), uuid.New()
 	inv := &devicetypes.Inventory{
@@ -286,14 +273,6 @@ func TestModule_ResolvesBySerialAndAssetTag(t *testing.T) {
 	}
 }
 
-// TestModule_NameEqualToAnotherSerialIsAmbiguous verifies a value that is
-// one module's name and another module's serial is reported as ambiguous,
-// listing both with their identity values, rather than resolved to either.
-//
-// Why it matters: a first-field-wins match would let a name silently shadow
-// a serial, and the operator would act on the wrong card.
-// Inputs: module "A1" and a module whose serial is "a1".
-// Outputs: an error naming both UUIDs and the serial.
 func TestModule_NameEqualToAnotherSerialIsAmbiguous(t *testing.T) {
 	named, serialled := uuid.New(), uuid.New()
 	inv := &devicetypes.Inventory{
@@ -313,13 +292,6 @@ func TestModule_NameEqualToAnotherSerialIsAmbiguous(t *testing.T) {
 	}
 }
 
-// TestDevice_DoesNotResolveBySerial verifies the identity match is scoped to
-// modules: a device's serial is not a device identifier.
-//
-// Why it matters: device names are the identity cani and Nautobot share, and
-// widening devices would add an ambiguity surface without a workflow.
-// Inputs: a device with serial "SN-1" looked up by "SN-1".
-// Outputs: a not-found error.
 func TestDevice_DoesNotResolveBySerial(t *testing.T) {
 	id := uuid.New()
 	inv := &devicetypes.Inventory{

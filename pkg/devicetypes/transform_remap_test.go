@@ -89,13 +89,6 @@ func TestMergeTransformResultPreservesDynamicMetadataTypes(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultPreservesInterfaceCustomFields verifies interface
-// custom fields retain their types without aliasing the provider input.
-//
-// Why it matters: JSON-based transaction cloning must not degrade field data.
-// Inputs: an incoming device interface with an integer custom field.
-// Outputs: the stored spec and rebuilt interface retain an independent integer.
-// Data choice: integers otherwise become float64 during a JSON round trip.
 func TestMergeTransformResultPreservesInterfaceCustomFields(t *testing.T) {
 	inventory := NewInventory()
 	deviceID, interfaceID := uuid.New(), uuid.New()

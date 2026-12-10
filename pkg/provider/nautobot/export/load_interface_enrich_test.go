@@ -37,15 +37,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestInterfaceNeedsEnrichment verifies that only interfaces carrying LAG, mode,
-// or VLAN settings are selected for the enrichment pass.
-//
-// Why it matters: the enrichment pass issues an extra PATCH per interface;
-// selecting a plain interface would waste an API call, while missing a
-// configured one would drop LAG/VLAN state from the source of truth.
-// Inputs: a plain spec plus one spec per enrichable field. Outputs: false for
-// the plain spec, true for each configured spec.
-// Data choice: one case per field ensures every predicate term is covered.
 func TestInterfaceNeedsEnrichment(t *testing.T) {
 	cases := []struct {
 		name string
@@ -66,15 +57,6 @@ func TestInterfaceNeedsEnrichment(t *testing.T) {
 	}
 }
 
-// TestBuildVIDMap verifies VLAN IDs are mapped to the Nautobot UUIDs produced by
-// the VLAN phase.
-//
-// Why it matters: interface VLAN assignment references VLANs by Nautobot UUID,
-// but inventory expresses membership by VLAN ID; a wrong mapping would attach an
-// interface to the wrong (or no) VLAN.
-// Inputs: one inventory VLAN (VID 2000) and a cani-to-Nautobot ID map. Outputs:
-// a map whose VID 2000 entry is the Nautobot UUID.
-// Data choice: VID 2000 mirrors the legacy CSM VLAN used on real trunks.
 func TestBuildVIDMap(t *testing.T) {
 	caniVLANID := uuid.New()
 	nautobotVLANID := uuid.New()
@@ -91,15 +73,6 @@ func TestBuildVIDMap(t *testing.T) {
 	}
 }
 
-// TestModeRef verifies switchport-mode reference construction.
-//
-// Why it matters: an empty mode must leave the field unset (nil) so the PATCH
-// does not clear an interface's mode, while a valid mode must produce a non-nil
-// reference for the wire payload.
-// Inputs: the empty string and "tagged". Outputs: nil for empty, non-nil for
-// "tagged".
-// Data choice: covers the unset and set branches that drive the enrichment
-// "changed" flag.
 func TestModeRef(t *testing.T) {
 	var empty nautobotapi.PatchedWritableInterfaceRequest
 	setPatchedInterfaceMode(&empty, "")
@@ -113,17 +86,6 @@ func TestModeRef(t *testing.T) {
 	}
 }
 
-// TestBuildInterfaceEnrichment_SetsLagModeAndVLANs verifies the enrichment PATCH
-// carries the LAG parent, switchport mode, and untagged/tagged VLAN references.
-//
-// Why it matters: this is the payload that records aggregation and trunk
-// membership in Nautobot; missing any of these would leave the fabric interface
-// misconfigured in the source of truth.
-// Inputs: a member interface spec referencing a cached LAG and VLAN 2000, with a
-// VID-to-VLAN map resolving 2000. Outputs: changed=true and a payload containing
-// the LAG UUID, the VLAN UUID, and the mode "tagged".
-// Data choice: a tagged member joining lag256 with VLAN 2000 mirrors a real VSX
-// trunk port, exercising every enrichment field at once.
 func TestBuildInterfaceEnrichment_SetsLagModeAndVLANs(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -162,18 +124,6 @@ func TestBuildInterfaceEnrichment_SetsLagModeAndVLANs(t *testing.T) {
 	}
 }
 
-// TestBuildInterfaceEnrichment_CountsUnresolvedRefs verifies that references
-// which cannot be resolved (LAG, untagged/tagged VLANs, VRF) are reported via
-// the unresolved count instead of being silently dropped.
-//
-// Why it matters: FORGE-216 warns on and skips dangling references at export;
-// the count is what drives the aggregate warning and the LoadResult tally, so an
-// operator can tell that fabric state was left unapplied.
-// Inputs: a spec referencing a missing LAG, an unmapped untagged VLAN, two
-// unmapped tagged VLANs, and an uncached VRF, against an empty cache/VID map.
-// Outputs: changed=false (nothing resolved) and unresolved=5 (1 LAG + 1 untagged
-// + 2 tagged + 1 VRF).
-// Data choice: one unresolved item per reference kind proves each path counts.
 func TestBuildInterfaceEnrichment_CountsUnresolvedRefs(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -200,17 +150,6 @@ func TestBuildInterfaceEnrichment_CountsUnresolvedRefs(t *testing.T) {
 	}
 }
 
-// TestEnrichOneInterface_AccumulatesUnresolvedRefs verifies enrichOneInterface
-// records unresolved references into LoadResult.IfacesUnresolvedRefs.
-//
-// Why it matters: the export summary reports this tally; if enrichOneInterface
-// dropped the count, operators would get no signal that LAG/VLAN state was
-// skipped.
-// Inputs: a cached target interface whose spec references a missing LAG and one
-// unmapped tagged VLAN, an empty VID map, and a fresh LoadResult. Outputs:
-// IfacesUnresolvedRefs = 2 (nothing resolved, so no PATCH is sent).
-// Data choice: the target interface is cached so the flow reaches the build step
-// rather than erroring on a missing interface.
 func TestEnrichOneInterface_AccumulatesUnresolvedRefs(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))

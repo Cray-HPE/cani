@@ -11,17 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestExportWritesNodeAsServiceRoot verifies a CANI node device is emitted as a
-// Redfish-compatible ServiceRoot JSON object with BMC manager metadata.
-//
-// Why it matters: Redfish export is the provider's wire-format boundary, so the
-// exported JSON must preserve the device identity and management endpoint shape
-// consumed by Redfish import/transform workflows.
-// Inputs: an inventory with one TypeNode device containing ID, name, model, and
-// vendor. Outputs: stdout JSON containing one decoded serviceRoot with exact
-// top-level and OEM manager fields.
-// Data choice: explicit UUID/name/model/vendor values make every mapped field
-// independently assertable.
 func TestExportWritesNodeAsServiceRoot(t *testing.T) {
 	deviceID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
 	inventory := devicetypes.Inventory{Devices: map[uuid.UUID]*devicetypes.CaniDeviceType{
@@ -62,15 +51,6 @@ func TestExportWritesNodeAsServiceRoot(t *testing.T) {
 	assertField(t, "Manager.ManagerType", manager.ManagerType, "iLO 6")
 }
 
-// TestExportSkipsNilAndNonNodeDevices verifies export ignores nil device slots
-// and devices whose type is not TypeNode.
-//
-// Why it matters: Redfish export models BMC-discovered server roots only; switch,
-// module, or corrupt nil inventory entries must not leak into the JSON payload.
-// Inputs: an inventory with one node, one switch, and one nil device pointer.
-// Outputs: stdout JSON containing only the node's ServiceRoot.
-// Data choice: the skipped switch has a distinct UUID/model so a mistaken export
-// would be visible in the decoded result.
 func TestExportSkipsNilAndNonNodeDevices(t *testing.T) {
 	nodeID := uuid.MustParse("aaaaaaaa-0000-0000-0000-000000000001")
 	switchID := uuid.MustParse("bbbbbbbb-0000-0000-0000-000000000002")
@@ -106,15 +86,6 @@ func TestExportSkipsNilAndNonNodeDevices(t *testing.T) {
 	assertField(t, "Vendor", roots[0].Vendor, "HPE")
 }
 
-// TestExportEmptyInventoryWritesNull verifies an inventory without devices emits
-// valid JSON null from the nil roots slice.
-//
-// Why it matters: callers should be able to pipe or parse Redfish export output
-// even when there are no node devices to export.
-// Inputs: an empty Inventory value. Outputs: stdout containing null and a nil
-// decoded root slice.
-// Data choice: a zero-value inventory exercises the no-devices path without map
-// initialization noise.
 func TestExportEmptyInventoryWritesNull(t *testing.T) {
 	output, err := captureStdout(t, func() error { return Export(devicetypes.Inventory{}, false) })
 	if err != nil {
@@ -128,15 +99,6 @@ func TestExportEmptyInventoryWritesNull(t *testing.T) {
 	}
 }
 
-// TestExportReturnsEncodeError verifies stdout write failures are wrapped with
-// Redfish export context.
-//
-// Why it matters: command callers rely on Export returning output failures so a
-// broken pipe or closed descriptor does not look like a successful export.
-// Inputs: os.Stdout temporarily replaced with a closed file and an inventory with
-// one node. Outputs: a non-nil error containing the Redfish encoding context.
-// Data choice: a closed temp file deterministically makes json.Encoder fail
-// without external services or timing.
 func TestExportReturnsEncodeError(t *testing.T) {
 	closedStdout, err := os.CreateTemp(t.TempDir(), "closed-stdout")
 	if err != nil {
@@ -162,15 +124,6 @@ func TestExportReturnsEncodeError(t *testing.T) {
 	}
 }
 
-// TestExportDryRunWritesNoPayload verifies dry-run mode emits no Redfish JSON to
-// stdout, matching the dry-run semantics other providers' exporters honor.
-//
-// Why it matters: a uniform --dry-run contract lets operators preview an export
-// without producing the wire payload, regardless of which provider they target.
-// Inputs: an inventory with one node device and dryRun=true. Outputs: empty
-// stdout and a nil error.
-// Data choice: a single node device would otherwise produce exactly one
-// ServiceRoot, so empty stdout proves the payload was suppressed, not merely absent.
 func TestExportDryRunWritesNoPayload(t *testing.T) {
 	inventory := devicetypes.Inventory{Devices: map[uuid.UUID]*devicetypes.CaniDeviceType{
 		uuid.New(): {Name: "node-dry", Type: devicetypes.TypeNode},

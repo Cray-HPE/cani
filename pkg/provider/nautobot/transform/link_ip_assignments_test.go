@@ -51,20 +51,6 @@ func vmAssignmentRow(ipNB uuid.UUID) nautobotapi.IPAddressToInterface {
 	return row
 }
 
-// TestLinkIPAssignments_LinksDeviceAndModulePortsManyToMany verifies that
-// one address assigned to a device port and a module port ends up with both
-// interface IDs, that a duplicate row adds nothing, and that the list is
-// sorted.
-//
-// Why it matters: Nautobot 2+ lets one address sit on several interfaces
-// (anycast), and module ports are the ones the primary-IP phase most often
-// needs; an import that linked only device ports would lose the rest.
-// Inputs: an address, a device carrying eth0, a module carrying xe-0/0/0,
-// three rows (eth0, xe-0/0/0, eth0 again).
-// Outputs: Interfaces holds exactly the two spec IDs in sorted order; no
-// warnings.
-// Data choice: the duplicate row is the same assignment listed twice, the
-// shape a paginated listing can produce.
 func TestLinkIPAssignments_LinksDeviceAndModulePortsManyToMany(t *testing.T) {
 	ipNB, eth0, xe0 := uuid.New(), uuid.New(), uuid.New()
 	devID, modID, ipID := uuid.New(), uuid.New(), uuid.New()
@@ -89,18 +75,6 @@ func TestLinkIPAssignments_LinksDeviceAndModulePortsManyToMany(t *testing.T) {
 	}
 }
 
-// TestLinkIPAssignments_ReportsRowsItCannotPlace verifies that a VM
-// interface row, a row for an address the import left out, and a row for a
-// port no device or module carries are skipped and each named once.
-//
-// Why it matters: the Story requires every value the import cannot carry to
-// be named rather than dropped silently; a VM assignment is the one kind of
-// row CANI does not model at all.
-// Inputs: one imported address; rows for a VM interface, an unknown
-// address, and an unplaced port named in the interface map.
-// Outputs: the address keeps no assignments; three warnings, the third
-// naming the port.
-// Data choice: the three distinct reasons a row can fail, one each.
 func TestLinkIPAssignments_ReportsRowsItCannotPlace(t *testing.T) {
 	ipNB, strayNB, ipID := uuid.New(), uuid.New(), uuid.New()
 	result := &devicetypes.TransformResult{
@@ -123,21 +97,6 @@ func TestLinkIPAssignments_ReportsRowsItCannotPlace(t *testing.T) {
 	}
 }
 
-// TestLinkIPAssignments_KeepsAnAssignmentAndNamesTheFlagsItDrops verifies
-// that a row setting any of the seven is_* flags is still linked, and that
-// the set flags are named in one warning in Nautobot's field order, while a
-// row with every flag false or unset warns about nothing.
-//
-// Why it matters: CANI does not model the per-assignment flags; the Story
-// requires a value the import cannot carry to be named, not dropped
-// silently, and the assignment itself must survive because the address's
-// placement is what the export recreates.
-// Inputs: one address on one device port; a row with is_primary and
-// is_standby true and is_source explicitly false, and a row with no flags.
-// Outputs: the address is linked once; exactly one warning, naming the port
-// and "is_primary, is_standby" and not "is_source".
-// Data choice: one flag from each end of the field order plus an explicit
-// false show that only true flags are reported and that order is Nautobot's.
 func TestLinkIPAssignments_KeepsAnAssignmentAndNamesTheFlagsItDrops(t *testing.T) {
 	ipNB, eth0, devID, ipID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	result := &devicetypes.TransformResult{
@@ -167,19 +126,6 @@ func TestLinkIPAssignments_KeepsAnAssignmentAndNamesTheFlagsItDrops(t *testing.T
 	}
 }
 
-// TestTransformRaw_CarriesIPAssignmentsAndPrimaryIP verifies the pipeline
-// end to end: a device with one interface, an address assigned to it and
-// set as the device's primary IPv4 come out linked on both sides.
-//
-// Why it matters: the primary-IP export is refused by Nautobot unless the
-// address is assigned to one of the device's interfaces, so the two links
-// must travel together or the seed fails on the destination.
-// Inputs: raw data with one status, one device type, one device, one
-// interface, one namespace, one prefix, one address, one assignment row,
-// and the device's primary_ip4 naming the address.
-// Outputs: the mapped address's Interfaces is the interface's UUID and the
-// device's PrimaryIPv4 is the mapped address's ID.
-// Data choice: the minimum raw set that reaches both link steps.
 func TestTransformRaw_CarriesIPAssignmentsAndPrimaryIP(t *testing.T) {
 	devNB, ifaceNB, ipNB, statusNB, dtNB, nsNB := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	raw := &RawData{

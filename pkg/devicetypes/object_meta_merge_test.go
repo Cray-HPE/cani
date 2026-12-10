@@ -32,13 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestObjectMetaMergeCarriesSetFields verifies every set ObjectMeta field is
-// carried into the receiver and the merge reports the change.
-//
-// Why it matters: devices, modules, locations and racks all merge through this
-// one function, so a field it skips is lost on every re-import.
-// Inputs: an empty receiver and an incoming meta with every field set.
-// Expected: every field arrives and Merge returns true.
 func TestObjectMetaMergeCarriesSetFields(t *testing.T) {
 	ext := uuid.New()
 	m := ObjectMeta{}
@@ -65,13 +58,6 @@ func TestObjectMetaMergeCarriesSetFields(t *testing.T) {
 	}
 }
 
-// TestObjectMetaMergeKeepsAndOverwritesKeys verifies custom fields merge key
-// by key: an incoming key overwrites, an absent key is kept.
-//
-// Why it matters: a value changed in the source system must replace the local
-// one without wiping custom fields the source did not send.
-// Inputs: a receiver with keep=1 and x=old; incoming x=new.
-// Expected: keep=1, x=new, change reported.
 func TestObjectMetaMergeKeepsAndOverwritesKeys(t *testing.T) {
 	m := ObjectMeta{CustomFields: map[string]any{"keep": 1, "x": "old"}}
 
@@ -82,20 +68,6 @@ func TestObjectMetaMergeKeepsAndOverwritesKeys(t *testing.T) {
 	}
 }
 
-// TestObjectMetaMergeLeavesProviderBucketsAlone verifies a custom field an
-// import reports sets the custom field and changes nothing in provider
-// metadata, whichever bucket holds a key of that name.
-//
-// Why it matters: custom fields and provider metadata are separate stores
-// with separate owners. A merge used to delete the key from the importing
-// system's own bucket, so that copy could not override the custom field on
-// the next export; no export reads a bucket that way any more, and the
-// deletion would only destroy a provider's record.
-// Inputs: a receiver whose nautobot and csm buckets both hold vsx_role;
-// incoming identified by a nautobot external ID with custom field
-// vsx_role=primary.
-// Expected: custom field primary, a change reported, and both buckets as
-// they were.
 func TestObjectMetaMergeLeavesProviderBucketsAlone(t *testing.T) {
 	in := ObjectMeta{
 		CustomFields: map[string]any{"vsx_role": "primary"},
@@ -120,13 +92,6 @@ func TestObjectMetaMergeLeavesProviderBucketsAlone(t *testing.T) {
 	}
 }
 
-// TestObjectMetaMergeNoOp verifies an empty or identical incoming meta leaves
-// the receiver untouched and reports no change.
-//
-// Why it matters: a spurious change marks every re-import as dirty, and an
-// empty value must never clear what the inventory already holds.
-// Inputs: a populated receiver merged with an empty meta, then with itself.
-// Expected: no change reported either time; values intact.
 func TestObjectMetaMergeNoOp(t *testing.T) {
 	m := ObjectMeta{Status: "active", Tags: []string{"a"}, CustomFields: map[string]any{"x": "y"}}
 	same := ObjectMeta{Status: "active", Tags: []string{"a"}, CustomFields: map[string]any{"x": "y"}}

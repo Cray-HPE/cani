@@ -42,16 +42,6 @@ type fakeCSMSource struct {
 func (f fakeCSMSource) GetSls() *import_.SlsDumpstate     { return f.sls }
 func (f fakeCSMSource) GetSmd() *import_.SmdComponentList { return f.smd }
 
-// TestTransformDeclaresTheXnameAsIdentity verifies the result Transform
-// returns declares the xname as the one key that identifies a device.
-//
-// Why it matters: the merge compares only the keys a result declares; a
-// result that forgot to declare the xname would let two nodes of one name
-// with different xnames fold into one record on import.
-// Inputs: the river SLS and SMD fixtures through the provider getter.
-// Outputs: IdentityKeys equal to ["xname"], and no other key.
-// Data choice: the full fixture, so the declaration is shown on the path
-// the import command takes rather than on an empty result.
 func TestTransformDeclaresTheXnameAsIdentity(t *testing.T) {
 	// Arrange.
 	sls, smd := loadFixtures(t)

@@ -66,20 +66,6 @@ func canonical(rows []Row) []Row {
 	return out
 }
 
-// TestFixture_Datacenter verifies the reference datacenter fixture parses
-// into the documented mix of kinds and that the row-shuffled copy yields the
-// same objects.
-//
-// Why it matters: dcim.csv is the canonical example for docs, specs
-// and later transform tests; shuffled.csv is the executable claim that row
-// order carries no meaning.
-// Inputs: dcim.csv and shuffled.csv. Outputs: 36 rows with the
-// expected per-kind counts, and identical canonical row sets.
-// Data choice: counts mirror the legacy example dcim.csv it was ported from,
-// with the brace-expanded HSN connection expanded into two cable rows, a
-// NIC module added so one cable ends on a module-owned port, an interface
-// role and a custom field added so the catalog shows both, and the hmn
-// VLAN with its prefix and three addresses added so the sheet shows IPAM.
 func TestFixture_Datacenter(t *testing.T) {
 	rows, err := loadFixture(t, "dcim.csv")
 	if err != nil {
@@ -108,16 +94,6 @@ func TestFixture_Datacenter(t *testing.T) {
 	}
 }
 
-// TestFixture_RoundTrip verifies Parse -> ToTable -> WriteCSV -> ReadCSV ->
-// Parse reproduces the same rows, and that a second write is byte-identical
-// to the first.
-//
-// Why it matters: lossless round trip is a hard requirement of the format;
-// the exported sheet is what sales and engineers keep editing.
-// Inputs: dcim.csv. Outputs: an equal canonical row set after one trip
-// and identical bytes after two writes.
-// Data choice: the fixture has quoted attribute values, blank names and
-// every DCIM kind, so it covers the cells most likely to drift.
 func TestFixture_RoundTrip(t *testing.T) {
 	rows, err := loadFixture(t, "dcim.csv")
 	if err != nil {
@@ -149,17 +125,6 @@ func TestFixture_RoundTrip(t *testing.T) {
 	}
 }
 
-// TestFixture_Others verifies the remaining fixtures behave as their names
-// promise: the sales-subset and IPAM sheets parse, and the two bad sheets fail
-// with errors that point at the problem.
-//
-// Why it matters: functional specs and later transform tests rely on these
-// fixtures; pinning their shape here catches accidental edits.
-// Inputs: minimal.csv, ipam.csv, bad_header.csv, bad_rows.csv. Outputs: 4
-// and 11 rows respectively; a "no Kind column" error; an error naming lines
-// 4, 5 and 6.
-// Data choice: minimal.csv uses only the seven sales-facing columns, proving
-// the other seven are optional.
 func TestFixture_Others(t *testing.T) {
 	if rows, err := loadFixture(t, "minimal.csv"); err != nil || len(rows) != 4 {
 		t.Errorf("minimal.csv = %d rows, %v; want 4 rows, nil", len(rows), err)

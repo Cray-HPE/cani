@@ -44,17 +44,6 @@ func cableListJSON(cableID, terminationB uuid.UUID, label string) string {
 
 const emptyCableList = `{"count":0,"results":[]}`
 
-// TestGetCableByTerminations_FindsCableInAToBDirection verifies that the cable
-// (ID and label) is returned when the first A->B query yields a cable whose
-// termination_b matches interfaceB.
-//
-// Why it matters: before creating a cable the exporter checks whether one
-// already exists; the forward-direction match prevents duplicate cables on
-// re-export.
-// Inputs: interfaceA/interfaceB UUIDs; the server returns a one-cable list with
-// termination_b == ifaceB. Outputs: a CachedItem with ID==cableID, Name=="cab-1".
-// Data choice: a single result whose termination_b equals ifaceB exercises the
-// forward match and label extraction in one pass.
 func TestGetCableByTerminations_FindsCableInAToBDirection(t *testing.T) {
 	ifaceA, ifaceB := uuid.New(), uuid.New()
 	cableID := uuid.New()
@@ -75,18 +64,6 @@ func TestGetCableByTerminations_FindsCableInAToBDirection(t *testing.T) {
 	}
 }
 
-// TestGetCableByTerminations_FindsCableInReverseDirection verifies that a cable
-// stored B->A is still found: the forward query is empty and the reverse query
-// (termination_a_id == ifaceB) returns a cable terminating at interfaceA.
-//
-// Why it matters: Nautobot cables are bidirectional, so the duplicate check
-// must match regardless of which endpoint was stored as A; missing this would
-// create duplicate reverse cables.
-// Inputs: a server that returns empty for the A query and a cable
-// (termination_b == ifaceA) for the B query. Outputs: a CachedItem with
-// ID==cableID.
-// Data choice: keying the handler on termination_a_id == ifaceB.String() forces
-// the forward search to miss and the reverse branch to hit.
 func TestGetCableByTerminations_FindsCableInReverseDirection(t *testing.T) {
 	ifaceA, ifaceB := uuid.New(), uuid.New()
 	cableID := uuid.New()
@@ -113,16 +90,6 @@ func TestGetCableByTerminations_FindsCableInReverseDirection(t *testing.T) {
 	}
 }
 
-// TestGetCableByTerminations_ReturnsNilWhenNoCableExists verifies that
-// (nil, nil) is returned when neither direction yields a matching cable.
-//
-// Why it matters: a clean "no existing cable" signal is what lets
-// createCaniCableType proceed to create a new cable; a false positive would
-// wrongly skip it.
-// Inputs: two random interface UUIDs; the server always returns an empty cable
-// list. Outputs: nil item and nil error.
-// Data choice: emptyCableList for every request models the common first-time
-// export case where no cable exists yet.
 func TestGetCableByTerminations_ReturnsNilWhenNoCableExists(t *testing.T) {
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -141,16 +108,6 @@ func TestGetCableByTerminations_ReturnsNilWhenNoCableExists(t *testing.T) {
 	}
 }
 
-// TestGetCableByTerminations_ReturnsErrorOnNon200 verifies that an error is
-// returned when the cable list query responds with 500.
-//
-// Why it matters: the caller (createCaniCableType) treats this error as a
-// warn-and-continue signal, so the lookup must reliably surface non-200
-// responses.
-// Inputs: random UUIDs; the server returns 500 for any dcim/cables path.
-// Outputs: a non-nil error.
-// Data choice: gating the 500 on the dcim/cables path (other paths 200) ensures
-// the failure comes from the cable query itself, not unrelated setup traffic.
 func TestGetCableByTerminations_ReturnsErrorOnNon200(t *testing.T) {
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -170,17 +127,6 @@ func TestGetCableByTerminations_ReturnsErrorOnNon200(t *testing.T) {
 	}
 }
 
-// TestGetCableByTerminations_ReturnsErrorWhenContextMissing verifies that an
-// error is returned and zero HTTP calls are made when the cache context
-// (c.ctx) is nil.
-//
-// Why it matters: the lookup cache requires SetContext before use; failing fast
-// without a request guards against a nil-context panic and wasted API traffic
-// during export.
-// Inputs: a cache with ctx set to nil and a call-counting server. Outputs: a
-// non-nil error with calls==0.
-// Data choice: asserting calls==0 proves the guard short-circuits before any
-// DcimCablesList request is issued.
 func TestGetCableByTerminations_ReturnsErrorWhenContextMissing(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyCableList))

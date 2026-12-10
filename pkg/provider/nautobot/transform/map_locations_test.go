@@ -33,20 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapLocations verifies MapLocations converts locations, resolves status
-// names and parent links to CANI UUIDs, builds the Nautobot->CANI UUID map, and
-// skips nil-Id locations.
-//
-// Why it matters: locations are the first entity imported and seed the UUID map
-// every later mapper (racks, devices) depends on; parent links must be rewritten
-// from Nautobot to CANI UUIDs, and a parent outside the import set must resolve
-// to uuid.Nil rather than dangle.
-// Inputs: nil, a nil-Id location, a single location, a parent/child pair, a child
-// with an unknown parent, and a location with custom fields. Outputs: the CANI
-// location map and the Nautobot->CANI UUID map, including status name fields.
-// Data choice: a two-element parent/child pair proves cross-referencing rewrites
-// the child's parent to the parent's CANI UUID, and the unknown-parent case
-// proves the second-pass resolution falls back to uuid.Nil.
 func TestMapLocations(t *testing.T) {
 	t.Run("empty input returns empty maps", func(t *testing.T) {
 		locs, nbMap := MapLocations(nil, nil, nil)

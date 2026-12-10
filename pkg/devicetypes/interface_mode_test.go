@@ -27,17 +27,6 @@ package devicetypes
 
 import "testing"
 
-// TestValidateInterfaceMode verifies switchport-mode normalization and rejection
-// of unsupported values.
-//
-// Why it matters: interface mode is exported to Nautobot as a constrained enum;
-// accepting an out-of-range value would produce an API error at export time, so
-// the CLI must reject it up front and normalize case/whitespace.
-// Inputs: the three valid modes (with mixed case/spacing), the empty string, and
-// a bogus value. Outputs: normalized lowercase mode for valid inputs, empty for
-// empty, and an error for the bogus value.
-// Data choice: covers each accepted mode plus the empty (clear) and invalid
-// branches so every switch arm is exercised.
 func TestValidateInterfaceMode(t *testing.T) {
 	valid := map[string]string{
 		"access":       "access",

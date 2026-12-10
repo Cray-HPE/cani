@@ -78,17 +78,6 @@ func commandWith(t *testing.T, set []string, cleared []string) *cli.Command {
 	return cmd
 }
 
-// TestFromFlags_StampsValuesInTheTypeTheDefinitionDeclares verifies text
-// typed for --custom-field reaches a new object as the type each field's
-// definition declares, with the comma of a selection left to the definition.
-//
-// Why it matters: the flag is the only way to give an item a custom field
-// from the command line; a number or a list stored as text is rejected, or
-// kept as the wrong thing, by the system the inventory is exported to.
-// Inputs: --custom-field for a text, an integer and a multi-select field.
-// Outputs: a string, an int and a list of two choices on the object.
-// Data choice: the selection holds a comma, which a comma-splitting flag
-// type would have cut into two malformed pairs.
 func TestFromFlags_StampsValuesInTheTypeTheDefinitionDeclares(t *testing.T) {
 	// Arrange.
 	inv := definedInventory(t)
@@ -109,18 +98,6 @@ func TestFromFlags_StampsValuesInTheTypeTheDefinitionDeclares(t *testing.T) {
 	}
 }
 
-// TestFromFlags_RefusalsNameTheFlag verifies every value the definitions do
-// not allow is refused before anything is changed, with an error that names
-// the flag and, for a key nobody has defined, says how to define it.
-//
-// Why it matters: an undefined key used to be stored and then dropped by
-// Nautobot without a word; the refusal is only useful if it says which flag
-// and what to do next, and it must not tell the operator to define a field
-// that already exists for another kind of object.
-// Inputs: an undefined key, a rack-only key on a device, a value of the
-// wrong type, and one key both set and cleared.
-// Outputs: an error holding each wanted fragment and none of the unwanted.
-// Data choice: the undefined key is a plausible misspelling of a defined one.
 func TestFromFlags_RefusalsNameTheFlag(t *testing.T) {
 	const hint = "add metadata custom-field"
 	tests := []struct {
@@ -159,21 +136,6 @@ func TestFromFlags_RefusalsNameTheFlag(t *testing.T) {
 	}
 }
 
-// TestEditStamp_GivesEachObjectItsOwnCopy verifies two objects stamped from
-// one command line share neither a custom-field map nor a list or decoded
-// JSON value in it, even when both began as copies of one hardware type.
-//
-// Why it matters: `add --qty` builds each item as a shallow copy of the
-// library's type and stamps them from one parsed value; if they shared
-// either, stamping or editing one item would change the others and the
-// library's type itself.
-// Inputs: two objects that share the map of a template holding one field,
-// stamped with a multi-select and a JSON field; then the first object's
-// list and nested map are changed in place.
-// Outputs: the second object still holds what was typed, and the template
-// holds only the field it started with.
-// Data choice: the JSON nests a list in an object so a shallow copy of the
-// outer map alone would still be caught.
 func TestEditStamp_GivesEachObjectItsOwnCopy(t *testing.T) {
 	// Arrange.
 	cmd := commandWith(t, []string{"fabrics=hsn,mgmt", `bios={"boot":["pxe","disk"]}`}, nil)
@@ -202,17 +164,6 @@ func TestEditStamp_GivesEachObjectItsOwnCopy(t *testing.T) {
 	}
 }
 
-// TestEditApply_SetsThenClears verifies one command line can set a field,
-// null a defined one and delete a stray one on an existing object.
-//
-// Why it matters: this is the whole of what `update` can do to custom
-// fields; a defined field has to become an explicit null for the next export
-// to clear it remotely, while a key with no definition can only be removed.
-// Inputs: an object holding a defined field, a stray key and a selection;
-// --custom-field for an integer, --clear-custom-field for the first two.
-// Outputs: the integer set, the defined field present as nil, the stray key
-// gone, the selection untouched.
-// Data choice: the stray key is the kind of pair --metadata left behind.
 func TestEditApply_SetsThenClears(t *testing.T) {
 	// Arrange.
 	inv := definedInventory(t)
@@ -234,19 +185,6 @@ func TestEditApply_SetsThenClears(t *testing.T) {
 	}
 }
 
-// TestEditApply_LeavesObjectUntouchedWhenAClearIsRefused verifies a refused
-// clear undoes the sets and clears made before it on the same command line.
-//
-// Why it matters: a command that fails must not have half-edited the object
-// a caller may still hold.
-// Inputs: a valid clear followed by a clear of a required field, then by a
-// clear of a key that is neither defined nor held; each with and without a
-// set in front.
-// Outputs: an error naming --clear-custom-field and the key, and the object
-// exactly as it was.
-// Data choice: the valid edits come first, so they are the ones that would
-// leak if the object were edited in place; the run without a set matters
-// because setting a value already copies the object's fields.
 func TestEditApply_LeavesObjectUntouchedWhenAClearIsRefused(t *testing.T) {
 	for _, refused := range []string{"install_date", "no_such_field"} {
 		for name, set := range map[string][]string{"after a set": {"spare_slots=2"}, "clears only": nil} {
@@ -271,16 +209,6 @@ func TestEditApply_LeavesObjectUntouchedWhenAClearIsRefused(t *testing.T) {
 	}
 }
 
-// TestFromFlags_CommandWithoutTheFlagsChangesNothing verifies a command that
-// registered neither flag yields an edit that leaves an object as it is.
-//
-// Why it matters: `add` has no --clear-custom-field, and a noun's helper may
-// be shared with a command that has neither flag; reading a flag that is not
-// there must not be an error or allocate an empty map that then serializes.
-// Inputs: a command with no flags and an object with no custom fields.
-// Outputs: no error and a nil custom-field map after Stamp and after Apply.
-// Data choice: nil rather than empty is asserted because the two serialize
-// differently.
 func TestFromFlags_CommandWithoutTheFlagsChangesNothing(t *testing.T) {
 	// Arrange.
 	cmd := &cli.Command{Use: "location"}

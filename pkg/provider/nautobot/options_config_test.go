@@ -246,18 +246,6 @@ func TestLoadDefaultsFromConfig_LeavesOptionsUnchangedWhenAbsent(t *testing.T) {
 	}
 }
 
-// TestPlatformDefaults_ConfigMapReplacesTheBuiltInOne verifies the export's
-// manufacturer platform map is the built-in one until the config file sets
-// default_platforms, whose map then replaces it whole: {} turns the fallback
-// off, and a platform that is not text is refused by key.
-//
-// Why it matters: an operator who lists their own vendors must not keep the
-// built-in guesses for the rest, and a typo must stop the export before it
-// writes anything.
-// Inputs: a config without the key; {Arista: EOS}; {}; {NVIDIA: 7}.
-// Outputs: the six built-in entries with NVIDIA on Cumulus Linux; Arista
-// alone; no entries; an error naming default_platforms.NVIDIA.
-// Data choice: NVIDIA is a built-in key, so its absence proves replacement.
 func TestPlatformDefaults_ConfigMapReplacesTheBuiltInOne(t *testing.T) {
 	setProviderConfig(t, map[string]any{})
 	builtin, err := New().platformDefaults()
@@ -282,19 +270,6 @@ func TestPlatformDefaults_ConfigMapReplacesTheBuiltInOne(t *testing.T) {
 	}
 }
 
-// TestPlatformDefaults_ConfigSaveKeepsTheFilesMap verifies that saving the
-// config file, as every cani command does at startup, keeps the
-// default_platforms map the file holds and writes the built-in map only into
-// a file without one.
-//
-// Why it matters: the file's map replaces the built-in one, so a save that
-// merged the built-in entries back in would undo an operator's deletion and
-// turn {} back on.
-// Inputs: config files holding default_platforms: {}, holding only NVIDIA,
-// and without the key, each loaded, saved and loaded again.
-// Outputs: no entries, NVIDIA alone, and the six built-in entries.
-// Data choice: NVIDIA is a built-in key, so a trimmed map that keeps only it
-// shows the other built-in keys were not merged back.
 func TestPlatformDefaults_ConfigSaveKeepsTheFilesMap(t *testing.T) {
 	cases := []struct {
 		name string

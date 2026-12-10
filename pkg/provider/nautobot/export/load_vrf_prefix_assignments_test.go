@@ -58,17 +58,6 @@ func remotePrefixJSON(id uuid.UUID, cidr string) string {
 	return `{"count":1,"results":[{"id":"` + id.String() + `","prefix":"` + cidr + `","display":"` + cidr + `"}]}`
 }
 
-// TestLoadPrefixes_DryRunReportsAnExistingVRFAssignmentAsSkipped verifies a
-// dry run against a prefix and VRF that both exist in Nautobot asks whether
-// their assignment exists and reports it as skipped, not as a planned create.
-//
-// Why it matters: the dry-run summary is the operator's preview; counting an
-// assignment Nautobot already holds as "would create" misstates the run.
-// Inputs: VRF "blue" cached as found, a prefix the server reports as existing,
-// and a server that lists that prefix among the VRF's assignments; DryRun on.
-// Outputs: VRFPrefixAssignmentsSkipped == 1, no creates, and no write request.
-// Data choice: an existing prefix is the only case in which the assignment can
-// already exist, so it is the only case the read-only check is worth.
 func TestLoadPrefixes_DryRunReportsAnExistingVRFAssignmentAsSkipped(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()
@@ -108,17 +97,6 @@ func TestLoadPrefixes_DryRunReportsAnExistingVRFAssignmentAsSkipped(t *testing.T
 	}
 }
 
-// TestLoadPrefixes_DryRunPlansTheAssignmentOfAPlannedPrefix verifies a dry run
-// counts the assignment of a prefix it would create as planned without asking
-// Nautobot about it.
-//
-// Why it matters: nothing can be assigned to a prefix that does not exist yet,
-// and Nautobot answers 400 to an assignment filter naming an unknown prefix,
-// so the read-only check must be skipped for a planned end.
-// Inputs: VRF "blue" cached as found and a prefix the server does not hold;
-// DryRun on. Outputs: VRFPrefixAssignmentsCreated == 1, no assignment lookup,
-// and no write request.
-// Data choice: a found VRF isolates the prefix as the planned end.
 func TestLoadPrefixes_DryRunPlansTheAssignmentOfAPlannedPrefix(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()
@@ -149,22 +127,6 @@ func TestLoadPrefixes_DryRunPlansTheAssignmentOfAPlannedPrefix(t *testing.T) {
 	}
 }
 
-// TestLoadPrefixes_ListsAVRFsAssignmentsOncePerExport verifies the existing
-// assignments of a VRF are read once, through every page, and that each
-// member prefix is then decided from that listing.
-//
-// Why it matters: one lookup per (VRF, prefix) pair made a large export pay a
-// round trip per membership; one paginated listing per VRF replaces them, and
-// a page boundary must not hide an assignment on the next page, even when the
-// server returns fewer results per page than were requested.
-// Inputs: VRF "blue" cached as found; three member prefixes the server holds;
-// a server that lists blue's assignments as two one-result pages,
-// 10.0.1.0/24 on the first and 10.0.2.0/24 on the second. Outputs: exactly
-// two listing requests, both filtered by the VRF alone, the second starting
-// at offset 1; two memberships skipped; one POST for 10.0.3.0/24.
-// Data choice: a one-result first page against a 100-result request shows
-// the client advances by what it received; the assignment on the second page
-// is the one a listing that stopped at the first page would re-create.
 func TestLoadPrefixes_ListsAVRFsAssignmentsOncePerExport(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()
@@ -237,17 +199,6 @@ func TestLoadPrefixes_ListsAVRFsAssignmentsOncePerExport(t *testing.T) {
 	}
 }
 
-// TestLoadPrefixes_AssignsAVRFWhoseNameContainsASlash verifies a prefix's
-// membership in a VRF named with a slash is exported.
-//
-// Why it matters: the loader holds the VRF record, so it must not go through
-// the "namespace/name" reference grammar, which would read "Global/blue/green"
-// as VRF "green" in namespace "Global/blue" and report the VRF as not exported.
-// Inputs: VRF "blue/green" in Global cached as found; a prefix that is a member
-// of it; a server holding no assignments. Outputs: one assignment POST naming
-// the VRF's ID and no error.
-// Data choice: a slash in the name is the one character the reference grammar
-// gives meaning to.
 func TestLoadPrefixes_AssignsAVRFWhoseNameContainsASlash(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()
@@ -286,16 +237,6 @@ func TestLoadPrefixes_AssignsAVRFWhoseNameContainsASlash(t *testing.T) {
 	}
 }
 
-// TestLoadPrefixes_AssignsADuplicatedMembershipOnce verifies a VRF listed
-// twice in a prefix's memberships yields one assignment.
-//
-// Why it matters: Nautobot holds one assignment per (VRF, prefix) and rejects
-// a second; a link this run created must count as existing for the rest of
-// the run, not only after the next listing.
-// Inputs: VRF "blue" cached as found and a prefix whose VRFs name it twice;
-// a server holding no assignments. Outputs: one POST, one skipped, no error.
-// Data choice: the duplicate is the only way one run asks about the same pair
-// twice.
 func TestLoadPrefixes_AssignsADuplicatedMembershipOnce(t *testing.T) {
 	// Arrange.
 	server := newNamespaceServer()

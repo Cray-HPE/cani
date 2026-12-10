@@ -87,16 +87,6 @@ func containsName(names []string, want string) bool {
 // createDevice
 // -----------------------------------------------------------------------------
 
-// TestCreateDevice_DryRunRecordsWithoutHTTP verifies that with DryRun enabled
-// createDevice records the device name (with the dry-run suffix) in
-// result.Created and issues no HTTP request.
-//
-// Why it matters: a dry run must preview the export of a cani device without
-// mutating Nautobot, so operators can audit changes before committing them.
-// Inputs: a mappable device, DryRun=true. Outputs: result.Created gains
-// "compute-001"+suffixDryRun and the fake server's call counter stays at 0.
-// Data choice: seedDeviceRefs pre-caches every reference so the mapper resolves
-// offline, isolating the dry-run short-circuit from any cache-fill HTTP.
 func TestCreateDevice_DryRunRecordsWithoutHTTP(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))
@@ -116,16 +106,6 @@ func TestCreateDevice_DryRunRecordsWithoutHTTP(t *testing.T) {
 	}
 }
 
-// TestCreateDevice_CreatesOn201 verifies that a 201 response causes createDevice
-// to record the device name in result.Created and issue exactly one POST.
-//
-// Why it matters: creating a device is the core write path for exporting cani
-// inventory to Nautobot, so the success accounting and single round-trip must
-// be exact. Inputs: a mappable device, DryRun off. Outputs: "compute-001" in
-// result.Created and calls==1.
-// Data choice: the handler returns 201 with an empty body because createDevice
-// checks only the status code, and seedDeviceRefs keeps the mapper HTTP-free so
-// the one counted call is the device POST itself.
 func TestCreateDevice_CreatesOn201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))
@@ -144,15 +124,6 @@ func TestCreateDevice_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateDevice_ReturnsErrorOnNon201 verifies that a 400 response makes
-// createDevice return an error instead of recording a success.
-//
-// Why it matters: a rejected device write must surface as an error so the
-// export never reports inventory as present in Nautobot when it was not stored.
-// Inputs: a mappable device, server replying 400. Outputs: a non-nil error.
-// Data choice: a plain {"detail":"bad request"} body (without the status and
-// content-type markers) exercises the generic unexpected-status path rather
-// than the specialized friendly-error branch.
 func TestCreateDevice_ReturnsErrorOnNon201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{"detail":"bad request"}`))
@@ -168,17 +139,6 @@ func TestCreateDevice_ReturnsErrorOnNon201(t *testing.T) {
 	}
 }
 
-// TestCreateDevice_ReturnsFriendlyStatusContentTypeError verifies that a 400
-// whose body mentions both "status" and "Related object not found" is
-// translated into guidance about an unsupported device status.
-//
-// Why it matters: a status not enabled for the dcim.device content type is a
-// common Nautobot misconfiguration; a raw 400 dump is opaque, so the export
-// rewrites it into actionable advice. Inputs: a mappable device, server
-// replying 400 with that specific body. Outputs: an error containing "does not
-// support dcim.device content type".
-// Data choice: the body reproduces Nautobot's exact wording so the
-// strings.Contains guards in createDevice fire and the friendly branch is hit.
 func TestCreateDevice_ReturnsFriendlyStatusContentTypeError(t *testing.T) {
 	var calls int
 	body := `{"status":["Related object not found using the provided value"]}`
@@ -196,14 +156,6 @@ func TestCreateDevice_ReturnsFriendlyStatusContentTypeError(t *testing.T) {
 	}
 }
 
-// TestCreateDevice_ReturnsMapperErrorForNilDevice verifies that a nil device
-// makes createDevice fail during mapping, before any HTTP is attempted.
-//
-// Why it matters: mapping turns a cani device into a Nautobot request, so a nil
-// input must short-circuit with an error rather than POST a malformed body.
-// Inputs: device=nil. Outputs: a non-nil error and zero HTTP calls.
-// Data choice: the cache is deliberately left unseeded — mapping fails on the
-// nil device first, so no reference resolution or request is ever reached.
 func TestCreateDevice_ReturnsMapperErrorForNilDevice(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))
@@ -221,16 +173,6 @@ func TestCreateDevice_ReturnsMapperErrorForNilDevice(t *testing.T) {
 // updateDevice
 // -----------------------------------------------------------------------------
 
-// TestUpdateDevice_DryRunRecordsWithoutHTTP verifies that with DryRun enabled
-// updateDevice records the device name (with the dry-run suffix) in
-// result.Updated and issues no HTTP request.
-//
-// Why it matters: previewing an update to an already-exported cani device must
-// not PATCH Nautobot, mirroring the create dry-run contract. Inputs: a mappable
-// device, an existing ID, DryRun=true. Outputs: "compute-001"+suffixDryRun in
-// result.Updated and zero calls.
-// Data choice: seedDeviceRefs pre-caches references so the patch mapper resolves
-// offline, isolating the dry-run guard from any cache-fill HTTP.
 func TestUpdateDevice_DryRunRecordsWithoutHTTP(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -250,15 +192,6 @@ func TestUpdateDevice_DryRunRecordsWithoutHTTP(t *testing.T) {
 	}
 }
 
-// TestUpdateDevice_UpdatesOn200 verifies that a 200 response causes updateDevice
-// to record the device name in result.Updated and issue exactly one PATCH.
-//
-// Why it matters: updating reconciles drift between cani inventory and an
-// existing Nautobot device, so the success tally and single round-trip must be
-// exact. Inputs: a mappable device, an existing ID, DryRun off. Outputs:
-// "compute-001" in result.Updated and calls==1.
-// Data choice: the handler returns 200 (the only code updateDevice accepts for a
-// PATCH) with an empty body, since only the status code is inspected.
 func TestUpdateDevice_UpdatesOn200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -277,16 +210,6 @@ func TestUpdateDevice_UpdatesOn200(t *testing.T) {
 	}
 }
 
-// TestUpdateDevice_ReturnsErrorOnNon200 verifies that a 500 response makes
-// updateDevice return an error instead of recording a success.
-//
-// Why it matters: a failed reconciliation must surface so the export does not
-// claim a device was updated in Nautobot when the PATCH was rejected. Inputs: a
-// mappable device, an existing ID, server replying 500. Outputs: a non-nil
-// error.
-// Data choice: unlike createDevice, updateDevice treats any non-200 (including
-// 201) as an error; 500 represents a server-side failure exercising that strict
-// check.
 func TestUpdateDevice_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -302,15 +225,6 @@ func TestUpdateDevice_ReturnsErrorOnNon200(t *testing.T) {
 	}
 }
 
-// TestUpdateDevice_ReturnsMapperErrorForNilDevice verifies that a nil device
-// makes updateDevice fail during patch mapping, before any HTTP is attempted.
-//
-// Why it matters: building a PATCH from a nil cani device must short-circuit
-// with an error rather than send a malformed update to Nautobot. Inputs:
-// device=nil with a non-nil existing ID. Outputs: a non-nil error and zero HTTP
-// calls.
-// Data choice: the cache is left unseeded because mapping fails on the nil
-// device first, so reference resolution and the PATCH are never reached.
 func TestUpdateDevice_ReturnsMapperErrorForNilDevice(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -328,16 +242,6 @@ func TestUpdateDevice_ReturnsMapperErrorForNilDevice(t *testing.T) {
 // createRack
 // -----------------------------------------------------------------------------
 
-// TestCreateRack_DryRunRecordsWithoutHTTP verifies that with DryRun enabled
-// createRack records the rack name (with the dry-run suffix) in
-// result.RacksCreated and issues no HTTP request.
-//
-// Why it matters: racks are the location containers cani devices export into, so
-// a dry run must preview rack creation without mutating Nautobot. Inputs: a
-// mappable device used as a rack, DryRun=true. Outputs: "rack-1"+suffixDryRun in
-// result.RacksCreated and zero calls.
-// Data choice: seedDeviceRefs supplies the location/status the rack mapper needs
-// so it resolves offline, isolating the dry-run guard from cache-fill HTTP.
 func TestCreateRack_DryRunRecordsWithoutHTTP(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))
@@ -357,15 +261,6 @@ func TestCreateRack_DryRunRecordsWithoutHTTP(t *testing.T) {
 	}
 }
 
-// TestCreateRack_CreatesOn201 verifies that a 201 response causes createRack to
-// record the rack name in result.RacksCreated and issue exactly one POST.
-//
-// Why it matters: racks must exist before devices can reference them, so the
-// success accounting and single round-trip must be exact. Inputs: a mappable
-// device used as a rack, DryRun off. Outputs: "rack-1" in result.RacksCreated
-// and calls==1.
-// Data choice: the handler returns 201 with an empty body because createRack
-// inspects only the status code, and seeded refs keep the mapper HTTP-free.
 func TestCreateRack_CreatesOn201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))
@@ -384,15 +279,6 @@ func TestCreateRack_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateRack_ReturnsErrorOnNon201 verifies that a 400 response makes
-// createRack return an error instead of recording a success.
-//
-// Why it matters: a rejected rack write must surface as an error so downstream
-// devices are not exported against a rack that never persisted in Nautobot.
-// Inputs: a mappable device used as a rack, server replying 400. Outputs: a
-// non-nil error.
-// Data choice: a generic {"detail":"bad"} body drives the unexpected-status
-// path; createRack has no specialized friendly-error branch to bypass.
 func TestCreateRack_ReturnsErrorOnNon201(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{"detail":"bad"}`))
@@ -408,14 +294,6 @@ func TestCreateRack_ReturnsErrorOnNon201(t *testing.T) {
 	}
 }
 
-// TestCreateRack_ReturnsMapperErrorForNilDevice verifies that a nil device makes
-// createRack fail during mapping, before any HTTP is attempted.
-//
-// Why it matters: mapping a nil cani device to a rack request must short-circuit
-// with an error rather than POST a malformed rack to Nautobot. Inputs:
-// device=nil. Outputs: a non-nil error and zero HTTP calls.
-// Data choice: the cache is left unseeded because mapping fails on the nil
-// device first, so reference resolution and the rack POST are never reached.
 func TestCreateRack_ReturnsMapperErrorForNilDevice(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated, `{}`))

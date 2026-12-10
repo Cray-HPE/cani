@@ -42,14 +42,6 @@ type rawRef struct {
 
 func (r rawRef) MarshalJSON() ([]byte, error) { return r.b, r.err }
 
-// TestRefUUIDCheckedRoundTripsGeneratedUnion verifies that a UUID written with
-// SetRefUUID into a generated per-field union is read back by RefUUIDChecked.
-//
-// Why it matters: every provider reference (status, role, location, parent) is
-// carried through these unions; the write and read halves must agree on the
-// member that holds the UUID or exports would silently reference nothing.
-// Inputs: a fixed UUID set on Device_Status_Id. Outputs: the same UUID, no error.
-// Data choice: Device_Status_Id is the union the transform stage reads most.
 func TestRefUUIDCheckedRoundTripsGeneratedUnion(t *testing.T) {
 	want := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	var ref Device_Status_Id
@@ -65,14 +57,6 @@ func TestRefUUIDCheckedRoundTripsGeneratedUnion(t *testing.T) {
 	}
 }
 
-// TestRefUUIDCheckedAbsentVariants verifies that a nil interface, a typed-nil
-// pointer, a JSON null and an integer id all decode to uuid.Nil without error.
-//
-// Why it matters: Nautobot omits references freely and may emit integer ids;
-// callers treat uuid.Nil as "absent" and must not see spurious shape errors.
-// Inputs: the four absent/integer shapes. Outputs: uuid.Nil and a nil error.
-// Data choice: the typed-nil pointer case is the one that would panic inside
-// a value-receiver MarshalJSON if the guard were missing.
 func TestRefUUIDCheckedAbsentVariants(t *testing.T) {
 	var typedNil *Device_Status_Id
 	cases := map[string]interface{ MarshalJSON() ([]byte, error) }{
@@ -92,16 +76,6 @@ func TestRefUUIDCheckedAbsentVariants(t *testing.T) {
 	}
 }
 
-// TestRefUUIDCheckedReportsMalformedOutput verifies that marshal failures,
-// empty output, non-JSON bytes, unexpected JSON types and bad UUID strings are
-// returned as errors naming the union type.
-//
-// Why it matters: generated-shape drift after a client regeneration must be
-// loud at the first decode rather than degrade every reference to uuid.Nil.
-// Inputs: five malformed marshal outputs. Outputs: a non-nil error for each,
-// and the marshal error is wrapped so errors.Is still finds it.
-// Data choice: the JSON object case models a union that marshals its struct
-// instead of its member, the most likely regeneration regression.
 func TestRefUUIDCheckedReportsMalformedOutput(t *testing.T) {
 	marshalErr := errors.New("boom")
 	cases := map[string]rawRef{

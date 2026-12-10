@@ -33,17 +33,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
 )
 
-// TestAddDeviceQuantityFansOut verifies --qty adds that many distinct devices
-// in a single invocation and still persists only once.
-//
-// Why it matters: bulk add is the common path for filling a rack. Reusing one
-// UUID or saving per device would either lose hardware or multiply datastore
-// writes.
-// Inputs: an inventory with one empty rack, --qty 3 with a sequential naming
-// prefix and no explicit position.
-// Outputs: a nil error, one Save call, and three uniquely named devices.
-// Data choice: omitting --position avoids rack slot contention so the test
-// isolates fan-out from placement.
 func TestAddDeviceQuantityFansOut(t *testing.T) {
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
 	harness := cmdtest.New(t, NewCommand(), newDeviceCommand(), inventory)
@@ -78,15 +67,6 @@ func TestAddDeviceQuantityFansOut(t *testing.T) {
 	}
 }
 
-// TestAddDeviceDryRunDoesNotPersist verifies --dry-run with a placement
-// strategy plans without writing.
-//
-// Why it matters: dry-run is the safety valve users rely on before a bulk add.
-// If it saves, it silently mutates the inventory it claimed only to preview.
-// Inputs: an inventory with one empty rack and --rack %{FILL} --dry-run.
-// Outputs: a nil error, zero Save calls, and an unchanged device count.
-// Data choice: %{FILL} is used because dry-run is only meaningful on the
-// strategy path, where cani computes placements rather than taking them.
 func TestAddDeviceDryRunDoesNotPersist(t *testing.T) {
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
 	before := len(inventory.Devices)
@@ -109,16 +89,6 @@ func TestAddDeviceDryRunDoesNotPersist(t *testing.T) {
 	}
 }
 
-// TestAddDeviceRejectsOccupiedPosition verifies a second device cannot be
-// placed into a slot that is already taken.
-//
-// Why it matters: rack slots are physical; double-booking a U would render the
-// rack view and any downstream export wrong.
-// Inputs: an inventory whose rack already holds a device at U10, and an add
-// targeting that same position and face.
-// Outputs: a non-nil error and zero Save calls.
-// Data choice: the same face is used deliberately, since front and rear are
-// independently addressable and would not collide.
 func TestAddDeviceRejectsOccupiedPosition(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -138,17 +108,6 @@ func TestAddDeviceRejectsOccupiedPosition(t *testing.T) {
 	}
 }
 
-// TestAddRackAddsRackFromSlug verifies "add rack <slug>" creates a rack from
-// the embedded library rather than from hand-supplied dimensions.
-//
-// Why it matters: resolving the slug is what keeps the same hardware identical
-// across providers; hand-coding a rack would let two providers disagree.
-// Inputs: an empty inventory and a real rack slug with --name.
-// Outputs: a nil error, one Save call, and a rack carrying the requested name
-// and a non-zero U height taken from the library.
-// Data choice: hpe-42u-800mmx1200mm-g2-enterprise-shock-rack is used because it
-// declares u_height in the library, so a populated UHeight proves the template
-// was applied rather than a bare struct being created.
 func TestAddRackAddsRackFromSlug(t *testing.T) {
 	harness := cmdtest.New(t, NewCommand(), newRackAddCommand(), nil)
 
@@ -176,17 +135,6 @@ func TestAddRackAddsRackFromSlug(t *testing.T) {
 	}
 }
 
-// TestAddIsProviderAgnostic verifies add works with no provider registered.
-//
-// Why it matters: a concrete provider import in cmd/add would register itself
-// on init and fail here, at the point it is introduced. This covers only the
-// import route; name-literal branching and registry-dependent behaviour are
-// covered by the architectural tests in internal/testutil/cmdtest.
-// Inputs: the registry as it stands during this package's tests, plus a normal
-// device add.
-// Outputs: an empty provider registry and a device created from the library.
-// Data choice: pairing the registry assertion with a real add proves the verb
-// genuinely runs without providers rather than merely importing none.
 func TestAddIsProviderAgnostic(t *testing.T) {
 	cmdtest.RequireNoProviders(t)
 
@@ -205,18 +153,6 @@ func TestAddIsProviderAgnostic(t *testing.T) {
 	}
 }
 
-// TestAddRejectsExtraPositionalArgs verifies the bare "add <slug>" form
-// accepts one positional argument only and names the rest.
-//
-// Why it matters: addAny reads args[0] alone, so a second token (a status
-// typed where a flag was meant) used to be ignored without a word; the
-// message matches the one the noun subcommands give so users see one
-// vocabulary.
-// Inputs: the add command's Args validator with two positional tokens, and
-// again with one.
-// Outputs: an error quoting the stray token for two; nil for one.
-// Data choice: the validator is called directly because the bare form's RunE
-// would go on to resolve the slug, which is not under test here.
 func TestAddRejectsExtraPositionalArgs(t *testing.T) {
 	// Arrange.
 	cmd := NewCommand()

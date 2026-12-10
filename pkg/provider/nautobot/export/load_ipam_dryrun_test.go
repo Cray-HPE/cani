@@ -36,19 +36,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestDryRunPlansIPAMInNewNamespaceWithoutWriting verifies a dry run of a
-// prefix and an address in a namespace Nautobot does not have yet sends no
-// write and reports both as planned.
-//
-// Why it matters: --dry-run must never write to Nautobot, yet the new namespace
-// cannot be queried either, because Nautobot answers 400 to a list filtered by
-// an unknown namespace; the run must treat everything in it as absent.
-// Inputs: 10.0.0.0/24 and its host 10.0.0.5/24 in "tenant-new", against a
-// server that knows no namespace and rejects unknown namespace filters the way
-// Nautobot 3.2 does. Outputs: one planned prefix and one planned address, no
-// errors, no write request, and a single namespace lookup.
-// Data choice: the 400 is what a guard that only suppressed the POST would
-// still trip over.
 func TestDryRunPlansIPAMInNewNamespaceWithoutWriting(t *testing.T) {
 	// Arrange.
 	var writes []string

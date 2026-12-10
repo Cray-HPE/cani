@@ -34,19 +34,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestAttachModuleInterfacesKeepsOwnership verifies module-owned interfaces
-// land on their module's specs with the Nautobot UUID as the spec ID, while
-// device-owned interfaces are left to the device grouping.
-//
-// Why it matters: the device grouping skips every interface with a module
-// reference, so this pass is the only owner of module ports; two modules with
-// the same port name must each keep their own port.
-// Inputs: two modules each owning an interface named "p1", both installed in
-// one device that Nautobot 3.2 names on their ports, plus a device interface.
-// Outputs: each module has exactly one "p1" spec carrying its own Nautobot
-// interface ID; the device interface is attached to neither.
-// Data choice: identical port names and a shared device make the module
-// reference the only thing that can route each interface correctly.
 func TestAttachModuleInterfacesKeepsOwnership(t *testing.T) {
 	modANB, modBNB, portANB, portBNB := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	modACani, modBCani := uuid.New(), uuid.New()
@@ -77,18 +64,6 @@ func TestAttachModuleInterfacesKeepsOwnership(t *testing.T) {
 	}
 }
 
-// TestAttachModuleInterfacesReportsUnimportedModule verifies an interface
-// whose owning module is not among the imported modules is left out and
-// reported, while the imported module still receives its own port.
-//
-// Why it matters: dropping the interface silently would make a Nautobot
-// module port vanish from the inventory with no trace; the other records the
-// transform cannot place are reported through the same warning list.
-// Inputs: one imported module with port "p1", and a port "p2" referencing a
-// module ID that was not imported. Outputs: one warning naming p2 and the
-// missing module ID; the imported module has exactly one spec.
-// Data choice: both ports carry module references so only the index miss
-// explains the different outcome.
 func TestAttachModuleInterfacesReportsUnimportedModule(t *testing.T) {
 	modNB, missingNB, modCani := uuid.New(), uuid.New(), uuid.New()
 	modules := map[uuid.UUID]*devicetypes.CaniModuleType{
@@ -109,16 +84,6 @@ func TestAttachModuleInterfacesReportsUnimportedModule(t *testing.T) {
 	}
 }
 
-// TestGroupInterfacesByDeviceLeavesModulePortsToTheirModule verifies only
-// device-owned interfaces are grouped onto a device.
-//
-// Why it matters: Nautobot 3.2 sets the root device on a port of an installed
-// module; grouping that port onto the device as well as attaching it to its
-// module would import it twice and give the device a port its module owns.
-// Inputs: a device-owned port, an installed-module port named like it that
-// carries both device and module references, and a spare-module port carrying
-// only a module reference. Outputs: the device's group holds only its own port.
-// Data choice: these are the three interface shapes Nautobot 3.2 returns.
 func TestGroupInterfacesByDeviceLeavesModulePortsToTheirModule(t *testing.T) {
 	devNB, devPortNB := uuid.New(), uuid.New()
 	devicePort := nautobotapi.Interface{Id: oaPtr(devPortNB), Name: "HSN 0"}

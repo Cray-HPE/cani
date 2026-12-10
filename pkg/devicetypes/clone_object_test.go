@@ -143,20 +143,6 @@ func assertIndependentCopy[T any](t *testing.T, source, clone *T) {
 	}
 }
 
-// TestCloneDeviceCopiesEveryFieldAndSharesNothing verifies CloneDevice
-// returns an equal device that holds none of the source's maps, slices or
-// pointers.
-//
-// Why it matters: the DCIM sheet copies a stored device into its result so a
-// row can change it. A copy that shared the interface list or a metadata map
-// with the stored device would write through to the inventory the provider
-// was only lent, and a refused import would no longer leave it untouched.
-// Inputs: a device with every field set by reflection, so a field added to
-// the type later is covered without touching this test. Outputs: a clone that
-// is deeply equal (which includes Rack, ParentDevice, Children and Source,
-// the fields a JSON round trip drops) and shares no container at any depth.
-// Data choice: a plain struct copy is checked first as a control; it shares
-// its containers, which proves the walker reports sharing when there is some.
 func TestCloneDeviceCopiesEveryFieldAndSharesNothing(t *testing.T) {
 	source := &CaniDeviceType{}
 	populate(reflect.ValueOf(source).Elem(), 0)
@@ -169,17 +155,6 @@ func TestCloneDeviceCopiesEveryFieldAndSharesNothing(t *testing.T) {
 	assertIndependentCopy(t, source, CloneDevice(source))
 }
 
-// TestCloneModuleCopiesEveryFieldAndSharesNothing verifies CloneModule
-// returns an equal module that holds none of the source's maps, slices or
-// pointers.
-//
-// Why it matters: an interface row may annotate a port a stored module owns,
-// and the sheet changes a copy of that module for the same reason it changes
-// a copy of a device.
-// Inputs: a module with every field set by reflection. Outputs: a deeply
-// equal clone that shares no container at any depth.
-// Data choice: reflection fills the interface specs' custom fields and
-// provider metadata, the nested maps a row writes into.
 func TestCloneModuleCopiesEveryFieldAndSharesNothing(t *testing.T) {
 	source := &CaniModuleType{}
 	populate(reflect.ValueOf(source).Elem(), 0)
@@ -187,17 +162,6 @@ func TestCloneModuleCopiesEveryFieldAndSharesNothing(t *testing.T) {
 	assertIndependentCopy(t, source, CloneModule(source))
 }
 
-// TestCloneLeavesTheSourceUnchangedWhenTheCopyChanges verifies a write
-// through the clone's nested containers does not reach the source.
-//
-// Why it matters: it is the behaviour the sharing walk stands for, stated
-// with the two writes the sheet actually makes: a custom field on an
-// interface and a port added to the list.
-// Inputs: a device with one interface carrying a custom field, cloned, then
-// changed only through the clone. Outputs: the source still has one
-// interface with the original value.
-// Data choice: the interface slice has spare capacity, so an append to the
-// clone would land in the source's backing array if the two shared it.
 func TestCloneLeavesTheSourceUnchangedWhenTheCopyChanges(t *testing.T) {
 	interfaces := make([]InterfaceSpec, 1, 4)
 	interfaces[0] = InterfaceSpec{Name: "eth0", CustomFields: map[string]any{"speed": 25}}
@@ -215,20 +179,6 @@ func TestCloneLeavesTheSourceUnchangedWhenTheCopyChanges(t *testing.T) {
 	}
 }
 
-// TestCloneCopiesAnObjectThatIsNotHardware verifies Clone copies a prefix
-// with every value and shares no list or map with it, and passes nil
-// through.
-//
-// Why it matters: a sheet row for a stored prefix, address or VLAN starts
-// from a copy of the stored object and writes its cells onto it. A copy
-// that shared the VRF list or the custom fields would write them into the
-// inventory the import was lent, before the merge had accepted the sheet.
-// Inputs: a prefix with a VRF list that has spare capacity, a tag and a
-// custom field, cloned, then changed only through the clone; and a nil
-// prefix. Outputs: the clone equals the source before the changes; the
-// source is as it was after them; the nil stays nil.
-// Data choice: a list with spare capacity, so an append to the clone would
-// land in the source's backing array if the two shared it.
 func TestCloneCopiesAnObjectThatIsNotHardware(t *testing.T) {
 	vrfs := make([]uuid.UUID, 1, 4)
 	vrfs[0] = uuid.New()
@@ -253,13 +203,6 @@ func TestCloneCopiesAnObjectThatIsNotHardware(t *testing.T) {
 	}
 }
 
-// TestCloneOfNilIsNil verifies both clone functions pass nil through.
-//
-// Why it matters: callers look a stored object up by ID and clone what they
-// find; a miss must stay a miss instead of becoming an empty object that the
-// merge would add to the inventory.
-// Inputs: nil pointers. Outputs: nil pointers.
-// Data choice: typed nils, which is what a failed map lookup yields.
 func TestCloneOfNilIsNil(t *testing.T) {
 	if got := CloneDevice(nil); got != nil {
 		t.Errorf("CloneDevice(nil) = %+v, want nil", got)

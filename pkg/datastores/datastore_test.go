@@ -36,13 +36,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/config"
 )
 
-// TestSetDeviceStoreJSON verifies the datastore factory selects JSON storage.
-//
-// Why it matters: command startup depends on SetDeviceStore wiring the global
-// datastore implementation before CRUD commands load or save inventory data.
-// Inputs: the json store type string. Outputs: nil error and a global Datastore
-// containing a *JSONStore.
-// Data choice: json is the only implemented datastore type in this package.
 func TestSetDeviceStoreJSON(t *testing.T) {
 	original := config.Cfg
 	config.Cfg = &config.Config{
@@ -67,14 +60,6 @@ func TestSetDeviceStoreJSON(t *testing.T) {
 	}
 }
 
-// TestSetDeviceStoreUnsupported verifies unsupported datastore names fail.
-//
-// Why it matters: accepting an unknown datastore type would leave command CRUD
-// operations without a reliable persistence backend.
-// Inputs: the unsupported store type string. Outputs: an error that names the
-// unsupported type and no JSON datastore selection.
-// Data choice: "unsupported" is outside the StoreType constants and exercises
-// the default branch.
 func TestSetDeviceStoreUnsupported(t *testing.T) {
 	Datastore = nil
 	defer func() { Datastore = nil }()

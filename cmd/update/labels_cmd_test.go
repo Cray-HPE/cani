@@ -55,21 +55,6 @@ func labelledInventory() *devicetypes.Inventory {
 	return inventory
 }
 
-// TestUpdateChecksTheRoleAndStatusItGives verifies `update` checks a role
-// and a status as `add` does, whether --role, --status or --set gives them,
-// for a device and for a rack.
-//
-// Why it matters: `add --status` refused a misspelt status, but `update`
-// stored whatever was typed for a device, a module and a cable, and
-// accepted only builtin statuses for a rack. No role was checked at all.
-// The Nautobot export then created the misspelt names.
-// Inputs: the catalog and objects of labelledInventory; one update each.
-// Outputs: a misspelt status and a role the catalog rules out are refused
-// and nothing is saved; a status in another case is stored under its
-// canonical name; a registered role and a registered custom status are
-// stored; a rack role nothing registers is accepted.
-// Data choice: each refusal is given once by its flag and once by --set,
-// the path that had no check for any noun.
 func TestUpdateChecksTheRoleAndStatusItGives(t *testing.T) {
 	// Arrange.
 	misspeltRole := `role "ComptueNode" is not registered for dcim.device (did you mean ComputeNode?)`

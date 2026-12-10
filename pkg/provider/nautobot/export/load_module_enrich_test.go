@@ -63,28 +63,6 @@ func (s *patchRecorder) handler(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, emptyListJSON)
 }
 
-// TestEnrichInterfaces_PatchesAModulePortAgainstItsParentDevice verifies
-// that Phase 7b enriches a module-owned port: the port is looked up on its
-// module, its LAG on the parent device, its VLAN in the parent device's
-// location, and one PATCH carries the LAG, mode and untagged VLAN; a module
-// the run did not export is left alone.
-//
-// Why it matters: enrichment used to run over device ports only, so the
-// switching settings of a module port stayed in the inventory although
-// Nautobot accepts them through the module's parent device; a host NIC's
-// port arrived outside its bond, leaving the bond empty.
-// Inputs: a device with a LAG port and a module in it whose port names the
-// LAG, access mode and VLAN 100; a second module with a port needing
-// enrichment but no exported ID; a fake Nautobot answering empty listings
-// and recording PATCHes; the module port and the LAG cached under their
-// owners, VLAN 100 resolvable at the device's location.
-// Outputs: exactly one PATCH, to the module port's path, carrying the LAG's
-// ID, mode access, the VLAN's ID and the parent device, which Nautobot
-// requires to be the device the module is installed in; nothing unresolved.
-// Data choice: the LAG lives on the device and the port on the module, so
-// a lookup against the wrong owner would miss and show up as an error; the
-// device port needs no enrichment, so the PATCH can only come from the
-// module pass that enrichInterfaces runs.
 func TestEnrichInterfaces_PatchesAModulePortAgainstItsParentDevice(t *testing.T) {
 	server := &patchRecorder{}
 	e, cleanup := newExporterWithServer(t, server.handler)
@@ -131,19 +109,6 @@ func TestEnrichInterfaces_PatchesAModulePortAgainstItsParentDevice(t *testing.T)
 	}
 }
 
-// TestEnrichInterfaces_DryRunReportsAPlannedModulesPortsWithoutWriting
-// verifies that a dry run names the enrichment of a module it only planned
-// and sends nothing.
-//
-// Why it matters: a planned module has no Nautobot ID, so its ports cannot
-// be looked up; the preview must still show that their LAG will be set, and
-// a dry run must never write.
-// Inputs: an exported device and a module in it that the dry run planned,
-// whose port p1 names a LAG; a fake Nautobot that records PATCHes; the
-// package logger captured.
-// Outputs: no PATCH, no error, and a dry-run line naming card:p1.
-// Data choice: a LAG alone is enough to need enrichment, and the device has
-// no port that needs it, so the line can only come from the module pass.
 func TestEnrichInterfaces_DryRunReportsAPlannedModulesPortsWithoutWriting(t *testing.T) {
 	server := &patchRecorder{}
 	e, cleanup := newExporterWithServer(t, server.handler)

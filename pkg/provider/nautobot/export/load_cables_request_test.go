@@ -39,14 +39,6 @@ func requestEnds() (cableEnd, cableEnd) {
 		cableEnd{device: &devicetypes.CaniDeviceType{Name: "leaf-01"}, port: "eth1", iface: &CachedItem{ID: uuid.New()}}
 }
 
-// TestCableRequestCarriesOptionalFields verifies that the create request
-// takes the cable's explicit termination types, length, unit and colour, and
-// the resolved interfaces as termination IDs.
-//
-// Why it matters: these fields reach Nautobot only through this request.
-// Inputs: a cable with every optional field set, a named colour and unit "ft".
-// Outputs: each value in the request, the colour as hex, the IDs of the ends.
-// Data choice: a named colour shows the hex conversion runs.
 func TestCableRequestCarriesOptionalFields(t *testing.T) {
 	length := 3.0
 	a, b := requestEnds()
@@ -74,14 +66,6 @@ func TestCableRequestCarriesOptionalFields(t *testing.T) {
 	}
 }
 
-// TestCableRequestDefaultsBareCable verifies that a cable with no optional
-// fields gets interface terminations and sends no length, unit or colour.
-//
-// Why it matters: an empty string or zero sent for these would be an invalid
-// choice or a wrong value in Nautobot, not an omission.
-// Inputs: a cable with only a label. Outputs: dcim.interface on both ends,
-// nil length, unit and colour.
-// Data choice: the label is the one field a cable always has.
 func TestCableRequestDefaultsBareCable(t *testing.T) {
 	a, b := requestEnds()
 
@@ -98,13 +82,6 @@ func TestCableRequestDefaultsBareCable(t *testing.T) {
 	}
 }
 
-// TestLengthUnitDropsUnknownUnits verifies the unit mapping: Nautobot's four
-// units map and anything else, the empty string included, stays unset.
-//
-// Why it matters: an unknown unit sent as a choice fails the whole create.
-// Inputs: m, cm, ft, in, "", "furlong". Outputs: the four enum values, then
-// nil twice.
-// Data choice: "furlong" is a unit, just not one Nautobot has.
 func TestLengthUnitDropsUnknownUnits(t *testing.T) {
 	want := map[string]nautobotapi.LengthUnitEnum{
 		"m": nautobotapi.LengthUnitEnumM, "cm": nautobotapi.LengthUnitEnumCm,
@@ -122,16 +99,6 @@ func TestLengthUnitDropsUnknownUnits(t *testing.T) {
 	}
 }
 
-// TestCableEndsResolveModuleTerminations verifies that a termination naming a
-// module resolves to the module's parent device, and that a termination
-// naming nothing known is an error that names both ends.
-//
-// Why it matters: cables on module ports (NIC, HSN) are stored against the
-// module in the inventory but belong to the parent device in Nautobot.
-// Inputs: a device, a module in it, a cable from the module to the device;
-// then a cable from the device to a random ID.
-// Outputs: both ends of the first resolve to the device; the second errors.
-// Data choice: the same device on both ends keeps the fixture to one device.
 func TestCableEndsResolveModuleTerminations(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	devID, modID := uuid.New(), uuid.New()
@@ -148,26 +115,6 @@ func TestCableEndsResolveModuleTerminations(t *testing.T) {
 	}
 }
 
-// TestCableEndsUseInterfaceOwnerForDeviceAddressedPort verifies a cable that
-// names the parent device with a module's port name is exported against the
-// module the resolved interface records as its owner, with the Nautobot ID
-// this run confirmed for that module, while a device-owned port keeps no
-// module; a persisted external ID alone yields no module ID.
-//
-// Why it matters: the inventory admits module ports through the parent
-// device, so the interface index, not the termination device field, is the
-// only reliable record of which module owns the port; without it two sibling
-// modules with identical port names cannot be told apart in Nautobot. The
-// persisted external ID may name a module Nautobot has since lost, and a
-// lookup filtered on such an ID is a 400, so only an ID the module phase
-// created or found this run is used.
-// Inputs: a device with port "eth0" and a module in it with port "p1" whose
-// persisted external ID is stale; a cable from the device to "p1" and to
-// "eth0"; then the module recorded as found this run.
-// Outputs: the "p1" end names the module and carries Nil before the record
-// and the recorded ID after it; the "eth0" end carries no module.
-// Data choice: both cables address the device so only the port name differs
-// between the module-owned and device-owned ends.
 func TestCableEndsUseInterfaceOwnerForDeviceAddressedPort(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	devID, modID, staleNBID, nbModID := uuid.New(), uuid.New(), uuid.New(), uuid.New()

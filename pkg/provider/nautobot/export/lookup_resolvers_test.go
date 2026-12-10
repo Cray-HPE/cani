@@ -40,17 +40,6 @@ import (
 // (the Exporter default), which is how a strict export resolves references.
 // -----------------------------------------------------------------------------
 
-// TestGetDeviceType_FetchesAndCaches verifies GetDeviceType resolves a device
-// type by model from the API on a cache miss and stores the result for reuse.
-//
-// Why it matters: every exported device references a device type by slug;
-// resolving and caching it once keeps a large export from re-querying the same
-// model for every device.
-// Inputs: model slug "hpe-dl380" with the server returning one matching type.
-// Outputs: a *CachedItem carrying the type UUID, with the slug present in the
-// deviceTypes cache afterwards. Data choice: the first (slug) lookup hits, so the
-// local-library fallback is intentionally not triggered, isolating the primary
-// resolve-and-cache path.
 func TestGetDeviceType_FetchesAndCaches(t *testing.T) {
 	dtID := uuid.New()
 	var calls int
@@ -74,13 +63,6 @@ func TestGetDeviceType_FetchesAndCaches(t *testing.T) {
 	}
 }
 
-// TestGetDeviceType_NonOKReturnsError verifies a non-200 device-type list
-// response is surfaced as an error.
-//
-// Why it matters: a server fault must abort resolution rather than be mistaken
-// for "type absent", which could otherwise trigger an unwanted auto-create.
-// Inputs: a slug with the server returning 500. Outputs: a non-nil error.
-// Data choice: a 500 with a detail body models a transient Nautobot failure.
 func TestGetDeviceType_NonOKReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{"detail":"boom"}`))
@@ -91,15 +73,6 @@ func TestGetDeviceType_NonOKReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetDeviceType_NotFoundWithoutCreateReturnsError verifies GetDeviceType
-// errors when the model is absent and auto-creation is disabled.
-//
-// Why it matters: by default cani must not invent device types; an unknown model
-// is an operator/library error that should stop the export.
-// Inputs: a slug absent from both Nautobot (empty list) and the local library,
-// with createDeviceTypes=false (default). Outputs: a non-nil error. Data choice:
-// the fabricated slug "ghost-device-type" guarantees the local-library fallback
-// also misses, so the not-found error path is reached deterministically.
 func TestGetDeviceType_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -110,15 +83,6 @@ func TestGetDeviceType_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetStatus_FetchesAndCaches verifies GetStatus resolves a status by name
-// from the API on a cache miss and stores the result for reuse.
-//
-// Why it matters: device, rack, prefix and IP records all reference a status;
-// caching the resolved status avoids repeated lookups across a single export.
-// Inputs: name "Active" with the server returning one match and create flags off.
-// Outputs: a *CachedItem carrying the status UUID, with "Active" present in the
-// statuses cache. Data choice: a single matching result is the plain
-// resolve-and-cache path.
 func TestGetStatus_FetchesAndCaches(t *testing.T) {
 	stID := uuid.New()
 	var calls int
@@ -142,13 +106,6 @@ func TestGetStatus_FetchesAndCaches(t *testing.T) {
 	}
 }
 
-// TestGetStatus_NonOKReturnsError verifies a non-200 status list response is
-// surfaced as an error.
-//
-// Why it matters: a server fault must abort resolution rather than be treated as
-// a missing status that triggers auto-create.
-// Inputs: a name with the server returning 503. Outputs: a non-nil error.
-// Data choice: a 503 models Nautobot being temporarily unavailable.
 func TestGetStatus_NonOKReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusServiceUnavailable, `{"detail":"down"}`))
@@ -159,14 +116,6 @@ func TestGetStatus_NonOKReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetStatus_NotFoundWithoutCreateReturnsError verifies GetStatus errors when
-// the status is absent and auto-creation is disabled.
-//
-// Why it matters: by default cani must resolve against pre-defined statuses; a
-// missing required status is an operator error that should stop the export.
-// Inputs: a name with an empty result list and createStatuses=false (default).
-// Outputs: a non-nil error. Data choice: name "Ghost" against an empty list
-// models a required status the operator forgot to define.
 func TestGetStatus_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -177,15 +126,6 @@ func TestGetStatus_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetRole_FetchesAndCaches verifies GetRole resolves a role by name from the
-// API on a cache miss and stores the result for reuse.
-//
-// Why it matters: every device carries a role; caching the resolved role keeps a
-// large export from re-querying the same role for every device.
-// Inputs: name "Compute" with the server returning one match and create flags
-// off. Outputs: a *CachedItem carrying the role UUID, with "Compute" present in
-// the roles cache. Data choice: a single matching result is the plain
-// resolve-and-cache path.
 func TestGetRole_FetchesAndCaches(t *testing.T) {
 	roleID := uuid.New()
 	var calls int
@@ -209,13 +149,6 @@ func TestGetRole_FetchesAndCaches(t *testing.T) {
 	}
 }
 
-// TestGetRole_NonOKReturnsError verifies a non-200 role list response is surfaced
-// as an error.
-//
-// Why it matters: a server fault must abort resolution rather than be treated as
-// a missing role that triggers auto-create.
-// Inputs: a name with the server returning 500. Outputs: a non-nil error.
-// Data choice: a 500 with a detail body models a transient Nautobot failure.
 func TestGetRole_NonOKReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{"detail":"boom"}`))
@@ -226,14 +159,6 @@ func TestGetRole_NonOKReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetRole_NotFoundWithoutCreateReturnsError verifies GetRole errors when the
-// role is absent and auto-creation is disabled.
-//
-// Why it matters: by default cani must resolve against pre-defined roles; a
-// missing required role is an operator error that should stop the export.
-// Inputs: a name with an empty result list and createRoles=false (default).
-// Outputs: a non-nil error. Data choice: name "Ghost" against an empty list
-// models a required role the operator forgot to define.
 func TestGetRole_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -244,15 +169,6 @@ func TestGetRole_NotFoundWithoutCreateReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetDeviceByName_FetchesAndCaches verifies GetDeviceByName resolves a device
-// by name from the API on a cache miss and stores the result for reuse.
-//
-// Why it matters: cable and relationship resolution look devices up by name;
-// caching the hit avoids repeated lookups while wiring an inventory.
-// Inputs: name "compute-001" with the server returning one match. Outputs: a
-// *CachedItem carrying the device UUID, with the name present in the devices
-// cache. Data choice: a single matching result is the canonical hit and the test
-// inspects the cache directly to confirm the write.
 func TestGetDeviceByName_FetchesAndCaches(t *testing.T) {
 	devID := uuid.New()
 	var calls int
@@ -276,13 +192,6 @@ func TestGetDeviceByName_FetchesAndCaches(t *testing.T) {
 	}
 }
 
-// TestGetDeviceByName_NonOKReturnsError verifies a non-200 device list response
-// is surfaced as an error.
-//
-// Why it matters: a server fault must abort resolution rather than be silently
-// treated as "device absent", which could corrupt cable wiring decisions.
-// Inputs: a name with the server returning 500. Outputs: a non-nil error.
-// Data choice: a 500 with a detail body models a transient Nautobot failure.
 func TestGetDeviceByName_NonOKReturnsError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{"detail":"boom"}`))
@@ -293,15 +202,6 @@ func TestGetDeviceByName_NonOKReturnsError(t *testing.T) {
 	}
 }
 
-// TestGetDeviceByName_NotFoundReturnsNilNil verifies GetDeviceByName returns a
-// nil item and nil error when no device matches.
-//
-// Why it matters: unlike required references, a missing device is a normal
-// condition (the device may not exist remotely yet), so the lookup signals
-// absence without raising an error that would abort the export.
-// Inputs: a name with an empty result list. Outputs: a nil *CachedItem and nil
-// error. Data choice: an empty list for an unknown name models the not-yet-
-// created device case the contract explicitly tolerates.
 func TestGetDeviceByName_NotFoundReturnsNilNil(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, emptyListJSON))
@@ -316,18 +216,6 @@ func TestGetDeviceByName_NotFoundReturnsNilNil(t *testing.T) {
 	}
 }
 
-// TestGetRoleFor_LeavesARoleThatListsTheKindAsItIs verifies that a role
-// Nautobot already lists for the kind of object asking is used as it is,
-// with create_roles on.
-//
-// Why it matters: the export used to give every role it found the device and
-// IPAM content types, so a role registered for devices alone reached Nautobot
-// registered for prefixes, IP addresses and VLANs as well.
-// Inputs: a role SpineSwitch whose Nautobot record lists dcim.device, asked
-// for twice for devices, with create_roles on. Outputs: the role, and one
-// request in all: the lookup. Data choice: create_roles on is the setting the
-// role was widened under; asking twice proves the content types are cached
-// with the role.
 func TestGetRoleFor_LeavesARoleThatListsTheKindAsItIs(t *testing.T) {
 	// Arrange.
 	roleID := uuid.New()

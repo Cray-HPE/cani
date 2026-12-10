@@ -58,17 +58,6 @@ func TestExpandChildrenEX235A(t *testing.T) {
 	}
 }
 
-// TestExpandBaysSkipBranches verifies expandBays ignores bays with no default,
-// an empty slug list, or an unresolvable slug, and expands only the valid bay.
-//
-// Why it matters: device-bay defaults are author-supplied and frequently sparse
-// or stale; expansion must tolerate every malformed shape and still wire up the
-// bays that do resolve, or whole device trees would fail to materialize.
-// Inputs: a parent device with four bays — nil default, empty slug, unknown
-// slug, and one referencing a freshly registered child slug. Outputs: exactly
-// one accumulated child whose Parent points back at the device. Data choice:
-// one bay per skip branch plus a single valid bay isolates each continue path
-// and the successful append+recurse in a single call.
 func TestExpandBaysSkipBranches(t *testing.T) {
 	RegisterDeviceType(CaniDeviceType{Slug: "expand-bay-child", Model: "Child", Manufacturer: "TestCo"})
 	t.Cleanup(func() { delete(allDeviceTypes, "expand-bay-child") })

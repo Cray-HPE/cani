@@ -60,16 +60,6 @@ func swapInventoryServer(rackNautobotID, deviceID uuid.UUID) http.HandlerFunc {
 // clearDevicePosition — PATCH /dcim/devices/{id}/ clearing rack/position/face.
 // -----------------------------------------------------------------------------
 
-// TestClearDevicePosition_SucceedsOn200 verifies clearDevicePosition issues
-// exactly one PATCH and returns nil when Nautobot answers 200.
-//
-// Why it matters: clearing a device's rack/position/face is how the exporter
-// frees a slot to break a swap cycle; it must fire once and report success so
-// the freed device can be re-placed by the normal merge pass.
-// Inputs: a device UUID; a fake server returning 200 "{}". Outputs: a nil error
-// and a call count of 1.
-// Data choice: counting calls guards against accidental retries or duplicate
-// PATCHes against the single slot-clearing endpoint.
 func TestClearDevicePosition_SucceedsOn200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -83,16 +73,6 @@ func TestClearDevicePosition_SucceedsOn200(t *testing.T) {
 	}
 }
 
-// TestClearDevicePosition_ReturnsErrorOnNon200 verifies clearDevicePosition
-// returns an error when the PATCH responds with a non-200 status.
-//
-// Why it matters: if freeing a slot silently failed, the subsequent
-// re-placement PATCH would hit Nautobot's unique (rack, position, face)
-// constraint and the swap would be left half-applied.
-// Inputs: a device UUID; a fake server returning 400 with a detail body.
-// Outputs: a non-nil error.
-// Data choice: 400 represents Nautobot rejecting the clear via validation, the
-// realistic failure mode this guard must surface.
 func TestClearDevicePosition_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{"detail":"bad"}`))
@@ -107,18 +87,6 @@ func TestClearDevicePosition_ReturnsErrorOnNon200(t *testing.T) {
 // collectPendingMoves — detect devices whose rack slot is changing.
 // -----------------------------------------------------------------------------
 
-// TestCollectPendingMoves_RecordsChangedPosition verifies collectPendingMoves
-// records one move when a device's desired rack slot differs from its remote
-// placement.
-//
-// Why it matters: swap resolution only acts on devices whose slot is actually
-// changing, so the move list must capture the device name and target position
-// the merge intends to apply.
-// Inputs: an Inventory placing compute-001 at rack-1 U2/front with a nautobot
-// external ID; the fake server resolves the rack and returns the remote device.
-// Outputs: one pendingMove with DeviceName "compute-001" and To.Position 2.
-// Data choice: deviceObjectJSON returns a device with no position/rack, so the
-// remote slot is nil and a move is unambiguously detected.
 func TestCollectPendingMoves_RecordsChangedPosition(t *testing.T) {
 	deviceID := uuid.New()
 	rackLocalID := uuid.New()
@@ -155,15 +123,6 @@ func TestCollectPendingMoves_RecordsChangedPosition(t *testing.T) {
 	}
 }
 
-// TestCollectPendingMoves_SkipsUnplacedDevices verifies collectPendingMoves
-// produces no moves for a device with a non-positive rack position.
-//
-// Why it matters: unplaced devices have no slot to swap into, so including them
-// would generate spurious moves and needless PATCHes during a merge export.
-// Inputs: an Inventory with one device at RackPosition 0 carrying a nautobot
-// external ID. Outputs: an empty move slice and a nil error.
-// Data choice: RackPosition 0 is the sentinel for "unplaced" that the
-// RackPosition<=0 guard is meant to skip.
 func TestCollectPendingMoves_SkipsUnplacedDevices(t *testing.T) {
 	deviceID := uuid.New()
 	e, cleanup := newExporterWithServer(t, swapInventoryServer(uuid.New(), deviceID))
@@ -193,15 +152,6 @@ func TestCollectPendingMoves_SkipsUnplacedDevices(t *testing.T) {
 // resolvePositionSwaps — top-level guard behavior.
 // -----------------------------------------------------------------------------
 
-// TestResolvePositionSwaps_NoopWhenNotMerging verifies resolvePositionSwaps does
-// nothing and makes no HTTP calls when Merge is disabled.
-//
-// Why it matters: swap reconciliation only applies to merge exports; on a fresh
-// create-only run it must not touch Nautobot or mutate existing placements.
-// Inputs: an empty Inventory with Options.Merge=false. Outputs: a nil error and
-// a call count of 0.
-// Data choice: asserting zero calls proves the merge guard short-circuits before
-// any device fetch or PATCH is attempted.
 func TestResolvePositionSwaps_NoopWhenNotMerging(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))
@@ -216,15 +166,6 @@ func TestResolvePositionSwaps_NoopWhenNotMerging(t *testing.T) {
 	}
 }
 
-// TestResolvePositionSwaps_NoopWhenNoMoves verifies resolvePositionSwaps returns
-// nil without error when merging an inventory that yields no pending moves.
-//
-// Why it matters: with no slots changing there is no swap cycle to break, so the
-// function must exit cleanly rather than issue any clear-position PATCHes.
-// Inputs: an empty Inventory with Options.Merge=true. Outputs: a nil error and
-// zero HTTP calls.
-// Data choice: an empty inventory has no placed devices, the simplest way to
-// drive collectPendingMoves to an empty result on the merge path.
 func TestResolvePositionSwaps_NoopWhenNoMoves(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{}`))

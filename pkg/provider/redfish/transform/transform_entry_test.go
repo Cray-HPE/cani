@@ -31,17 +31,6 @@ func withProviderGetter(t *testing.T, roots []import_.ServiceRoot) {
 	})
 }
 
-// TestTransform_TransformsProviderRoots verifies Transform pulls ServiceRoots from
-// the registered provider and converts each into a CANI device.
-//
-// Why it matters: Transform is the provider entry point the import command calls,
-// so roots collected from a BMC must surface as inventory devices; this also
-// proves SetProviderGetter wires the singleton in.
-// Inputs: an empty existing inventory; the provider returns one testRoot().
-// Outputs: a TransformResult holding one device whose Name equals the root
-// Product.
-// Data choice: a single well-formed root proves the getter is consulted and the
-// one-root-to-one-device contract holds without ordering ambiguity.
 func TestTransform_TransformsProviderRoots(t *testing.T) {
 	withProviderGetter(t, []import_.ServiceRoot{testRoot()})
 
@@ -59,15 +48,6 @@ func TestTransform_TransformsProviderRoots(t *testing.T) {
 	}
 }
 
-// TestTransform_NoRoots_ReturnsEmpty verifies Transform returns an empty result
-// and no error when the provider yields zero ServiceRoots.
-//
-// Why it matters: importing from a source with nothing to offer must be a
-// graceful no-op rather than a failure that aborts the import pipeline.
-// Inputs: an empty existing inventory; the provider returns nil roots. Outputs: a
-// non-nil TransformResult with zero devices and zero modules.
-// Data choice: a nil root slice is the canonical "nothing to import" signal the
-// early-return guard checks for.
 func TestTransform_NoRoots_ReturnsEmpty(t *testing.T) {
 	withProviderGetter(t, nil)
 
@@ -83,15 +63,6 @@ func TestTransform_NoRoots_ReturnsEmpty(t *testing.T) {
 	}
 }
 
-// TestBuildProviderMetadata_MinimalRoot verifies optional BMC and HPE keys are
-// omitted when the ServiceRoot carries no OEM data.
-//
-// Why it matters: provider metadata should record only what the BMC actually
-// reported, so absent fields must not appear as empty-string noise.
-// Inputs: a ServiceRoot with the four base fields set and no OEM block. Outputs:
-// the nested redfish sub-map.
-// Data choice: omitting OEM data exercises the false branch of every optional
-// non-empty-value guard, complementing the full-root metadata test.
 func TestBuildProviderMetadata_MinimalRoot(t *testing.T) {
 	root := import_.ServiceRoot{
 		OdataType:      "#ServiceRoot.v1_13_0.ServiceRoot",
@@ -150,15 +121,6 @@ func withStepMode(t *testing.T, stdinData string) {
 	})
 }
 
-// TestTransformRoots_StepModeAdvancesOnEnter verifies step-through mode renders
-// each root and proceeds when the operator presses Enter.
-//
-// Why it matters: StepMode lets operators inspect every mapping before it is
-// committed, so the transform must pause and then continue cleanly per root.
-// Inputs: one testRoot() with StepMode enabled and a newline queued on stdin.
-// Outputs: a TransformResult with one device and no error.
-// Data choice: a single newline is the minimal input that satisfies the per-root
-// "Press Enter" prompt for exactly one root.
 func TestTransformRoots_StepModeAdvancesOnEnter(t *testing.T) {
 	withStepMode(t, "\n")
 
@@ -171,15 +133,6 @@ func TestTransformRoots_StepModeAdvancesOnEnter(t *testing.T) {
 	}
 }
 
-// TestTransformRoots_StepModeInterrupted verifies a closed stdin (EOF) at the
-// prompt aborts the transform with a wrapped "step interrupted" error.
-//
-// Why it matters: if the operator's input stream ends mid-review, the import must
-// fail loudly instead of silently committing partial work.
-// Inputs: one testRoot() with StepMode enabled and an immediately closed stdin.
-// Outputs: a nil result and an error containing "step interrupted".
-// Data choice: empty stdin data makes ReadString hit EOF on the first prompt,
-// driving the error-wrap branch.
 func TestTransformRoots_StepModeInterrupted(t *testing.T) {
 	withStepMode(t, "")
 

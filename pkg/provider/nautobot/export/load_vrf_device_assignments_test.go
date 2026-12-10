@@ -62,20 +62,6 @@ func vrfDeviceAssignmentServer(t *testing.T, refusedNID uuid.UUID, posted *[]map
 	}
 }
 
-// TestLoadVRFDeviceAssignments_AssignsExportedDevicesAndReportsTheRest
-// verifies the devices a VRF lists are each assigned, skipped or reported
-// according to what the inventory and Nautobot know about them.
-//
-// Why it matters: a VRF's device list is operator-authored; a device that was
-// never exported, or that Nautobot refuses, must be counted and named rather
-// than fail the VRF phase or vanish from the summary.
-// Inputs: VRF blue listing four devices: one absent from the inventory, one
-// without a Nautobot ID, one exported, one exported but refused by the server
-// with a 500 on create; the server lists no existing assignments.
-// Outputs: one POST carrying the exported device's and the VRF's Nautobot
-// IDs; created=1, skipped=2, one error naming the refused device.
-// Data choice: each outcome has its own device so the counters distinguish
-// the four branches.
 func TestLoadVRFDeviceAssignments_AssignsExportedDevicesAndReportsTheRest(t *testing.T) {
 	// Arrange.
 	vrfNID, exportedNID, refusedNID := uuid.New(), uuid.New(), uuid.New()
@@ -109,15 +95,6 @@ func TestLoadVRFDeviceAssignments_AssignsExportedDevicesAndReportsTheRest(t *tes
 	assertContainsAll(t, "first POST vrf", stringify(posted[0]["vrf"]), vrfNID.String())
 }
 
-// TestLoadVRFDeviceAssignments_DryRunMakesNoRequest verifies a dry run counts
-// the assignment it would create without touching Nautobot.
-//
-// Why it matters: the dry-run summary must show the assignments a real run
-// would add, and a dry run must issue no request for them.
-// Inputs: DryRun set; a VRF listing one exported device; a server that fails
-// the test on any request.
-// Outputs: created=1, skipped=0, no errors, no request.
-// Data choice: an exported device is the only one that would reach Nautobot.
 func TestLoadVRFDeviceAssignments_DryRunMakesNoRequest(t *testing.T) {
 	// Arrange.
 	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {

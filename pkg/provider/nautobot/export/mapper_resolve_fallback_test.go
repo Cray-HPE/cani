@@ -36,16 +36,6 @@ import (
 
 // ---------- resolveDeviceType error paths ----------
 
-// TestResolveDeviceTypeStrictNoSlug verifies that resolveDeviceType returns the
-// error "device type slug is required" when Strict is true and the device has no
-// slug or model.
-//
-// Why it matters: in strict mode the exporter must refuse to guess a device type,
-// failing loudly so unclassified hardware is never silently mis-exported.
-// Inputs: a CaniDeviceType with empty Slug and Model and a Strict mapper.
-// Outputs: a non-nil error with the exact required-slug message.
-// Data choice: empty slug+model with Strict=true is the precise condition that
-// triggers the hard required-slug failure, and the message is asserted verbatim.
 func TestResolveDeviceTypeStrictNoSlug(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{Strict: true})
@@ -60,16 +50,6 @@ func TestResolveDeviceTypeStrictNoSlug(t *testing.T) {
 	}
 }
 
-// TestResolveDeviceTypeNonStrictNoSlug verifies that resolveDeviceType returns a
-// value satisfying errors.Is(err, ErrDeviceUnclassified) when Strict is false and
-// the device has no slug or model.
-//
-// Why it matters: non-strict export must tag unclassifiable devices with a known
-// sentinel so callers can skip them gracefully instead of erroring hard.
-// Inputs: a CaniDeviceType with empty Slug and Model and a non-strict mapper.
-// Outputs: an error wrapping ErrDeviceUnclassified.
-// Data choice: empty slug+model with Strict=false isolates the sentinel-error
-// branch; using errors.Is tolerates any wrapping around the sentinel.
 func TestResolveDeviceTypeNonStrictNoSlug(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{Strict: false})
@@ -83,16 +63,6 @@ func TestResolveDeviceTypeNonStrictNoSlug(t *testing.T) {
 
 // ---------- resolveStatus error path ----------
 
-// TestResolveStatusNoDefaultNoCreate verifies that resolveStatus returns the
-// error "status is required (use --default-status)" when the device has no status
-// and the mapper has no DefaultStatus.
-//
-// Why it matters: Nautobot devices require a status; the exporter must fail with
-// actionable guidance rather than push a device with no status.
-// Inputs: an empty CaniDeviceType and a mapper with DefaultStatus "". Outputs: a
-// non-nil error with the exact guidance message.
-// Data choice: empty device status plus empty default removes every status source,
-// forcing the required-status error, which is asserted verbatim.
 func TestResolveStatusNoDefaultNoCreate(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultStatus: ""})
@@ -109,16 +79,6 @@ func TestResolveStatusNoDefaultNoCreate(t *testing.T) {
 
 // ---------- resolveRole error path ----------
 
-// TestResolveRoleNoDefaultNoCreate verifies that resolveRole returns the error
-// "role is required (use --default-role)" when the device has no role and the
-// mapper has no DefaultRole.
-//
-// Why it matters: Nautobot devices require a role; the exporter must fail with a
-// clear hint instead of exporting a role-less device.
-// Inputs: an empty CaniDeviceType and a mapper with DefaultRole "". Outputs: a
-// non-nil error with the exact guidance message.
-// Data choice: empty role plus empty default eliminates every role source so the
-// required-role error path is the only outcome, asserted verbatim.
 func TestResolveRoleNoDefaultNoCreate(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultRole: ""})
@@ -135,16 +95,6 @@ func TestResolveRoleNoDefaultNoCreate(t *testing.T) {
 
 // ---------- resolveLocation error path ----------
 
-// TestResolveLocationNoDefaultNoCreate verifies that resolveLocation returns an
-// actionable "location is required" error when the device has no location and
-// the mapper has no DefaultLocation.
-//
-// Why it matters: every exported device must land at a Nautobot location; absent
-// any source the exporter must fail with actionable guidance, not a blank location.
-// Inputs: an empty CaniDeviceType and a mapper with DefaultLocation "". Outputs: a
-// non-nil error naming both remedies (rack location, --default-location).
-// Data choice: empty location plus empty default removes all location sources,
-// forcing the required-location error.
 func TestResolveLocationNoDefaultNoCreate(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultLocation: ""})
@@ -161,15 +111,6 @@ func TestResolveLocationNoDefaultNoCreate(t *testing.T) {
 
 // ---------- resolveStatus auto-create path ----------
 
-// TestResolveStatusAutoCreateActive verifies resolveStatus falls back to the
-// "Active" status when auto-create is enabled and the device sets no status.
-//
-// Why it matters: every Nautobot device requires a status, so cani must supply a
-// sensible default rather than fail the export.
-// Inputs: a device with no status, createStatuses=true, and a cache pre-seeded
-// with "Active". Outputs: the cached "Active" CachedItem.
-// Data choice: seeding the cache lets the default resolve without hitting the
-// nil HTTP client that a real create would use.
 func TestResolveStatusAutoCreateActive(t *testing.T) {
 	cache := NewLookupCache(nil)
 	cache.SetCreateStatuses(true)
@@ -189,15 +130,6 @@ func TestResolveStatusAutoCreateActive(t *testing.T) {
 	}
 }
 
-// TestResolveStatusNoAutoCreateFails verifies resolveStatus errors when the
-// device has no status and auto-create is disabled.
-//
-// Why it matters: without a status and without permission to create one, the
-// export must stop rather than push an invalid device to Nautobot.
-// Inputs: a device with no status and the default createStatuses=false cache.
-// Outputs: a non-nil error.
-// Data choice: leaving both the device status and default empty isolates the
-// failure path.
 func TestResolveStatusNoAutoCreateFails(t *testing.T) {
 	cache := NewLookupCache(nil)
 	// createStatuses is false by default
@@ -211,14 +143,6 @@ func TestResolveStatusNoAutoCreateFails(t *testing.T) {
 
 // ---------- resolveRole auto-create path ----------
 
-// TestResolveRoleAutoCreateGeneric verifies resolveRole falls back to the
-// "Generic" role when auto-create is enabled and the device sets no role.
-//
-// Why it matters: Nautobot devices need a role, so cani defaults unclassified
-// devices to "Generic" instead of aborting the export.
-// Inputs: a device with no role, createRoles=true, and a cache seeded with
-// "Generic". Outputs: the cached "Generic" CachedItem.
-// Data choice: the seeded cache resolves the default without a live API call.
 func TestResolveRoleAutoCreateGeneric(t *testing.T) {
 	cache := NewLookupCache(nil)
 	cache.SetCreateRoles(true)
@@ -237,15 +161,6 @@ func TestResolveRoleAutoCreateGeneric(t *testing.T) {
 	}
 }
 
-// TestResolveRoleNoAutoCreateFails verifies resolveRole errors when the device
-// has no role and auto-create is disabled.
-//
-// Why it matters: a device with no resolvable role must fail fast rather than be
-// exported into Nautobot without one.
-// Inputs: a bare device and a cache with createRoles=false.
-// Outputs: a non-nil error.
-// Data choice: the empty device and default cache isolate the no-role error
-// branch.
 func TestResolveRoleNoAutoCreateFails(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -258,14 +173,6 @@ func TestResolveRoleNoAutoCreateFails(t *testing.T) {
 
 // ---------- resolveLocation without any location ----------
 
-// TestResolveLocationWithoutLocationFails verifies resolveLocation returns an
-// error, even with auto-create enabled, when a device has no location source.
-//
-// Why it matters: the exporter used to invent a "Default" location with no
-// datastore counterpart; a device without a location must be reported instead.
-// Inputs: a device with no location, createLocations=true, and a cache seeded
-// with "Default". Outputs: a non-nil error and no lookup of "Default".
-// Data choice: seeding "Default" proves the old fallback is no longer taken.
 func TestResolveLocationWithoutLocationFails(t *testing.T) {
 	cache := NewLookupCache(nil)
 	cache.SetCreateLocations(true)
@@ -280,14 +187,6 @@ func TestResolveLocationWithoutLocationFails(t *testing.T) {
 	}
 }
 
-// TestResolveLocationNoAutoCreateFails verifies resolveLocation errors when no
-// location is set and auto-create is disabled.
-//
-// Why it matters: exporting a device with no resolvable location would orphan it
-// in Nautobot, so the mapper must refuse.
-// Inputs: a bare device and a cache with createLocations=false.
-// Outputs: a non-nil error.
-// Data choice: the empty device and default cache isolate the failure path.
 func TestResolveLocationNoAutoCreateFails(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})

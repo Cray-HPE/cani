@@ -33,17 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestOneEditApart verifies which pairs of names count as one typing
-// mistake apart: one character added, dropped or replaced, or two
-// neighbours exchanged, whatever the case, and never for a short name.
-//
-// Why it matters: a status one edit from a known one is refused as a typing
-// mistake. Too loose a rule refuses real statuses; too tight a rule lets
-// "Actve" through to Nautobot, where the export creates it.
-// Inputs: pairs of names. Outputs: whether each pair is one edit apart.
-// Data choice: one pair for each kind of edit, the pairs that must not
-// match (equal names, two edits, the builtin pair Staged and Staging), and
-// "Done" beside the builtin "Down", which a four-letter rule would refuse.
 func TestOneEditApart(t *testing.T) {
 	// Arrange.
 	tests := []struct {
@@ -88,21 +77,6 @@ func labelInventory() *Inventory {
 	return inv
 }
 
-// TestCheckLabels verifies how a role and a status are judged against what
-// the inventory knows: known values pass, a value the catalog rules out and
-// a status one edit from a known one are refused, and a value that is
-// merely new is accepted with a notice.
-//
-// Why it matters: a misspelt role or status used to be stored as written,
-// warned about at most, and then created in Nautobot by the export. The
-// catalog is optional, so a sheet without one must still import its own
-// statuses, and must still be told when one looks like a typing mistake.
-// Inputs: the catalog and device of labelInventory, and a role or a status
-// for an object of a content type.
-// Outputs: nothing for a known value; the refusal, with a suggestion where
-// there is one; or the notice.
-// Data choice: devices have a role catalog and racks a status catalog, so
-// each rule is seen with and without one.
 func TestCheckLabels(t *testing.T) {
 	// Arrange.
 	tests := []struct {
@@ -152,16 +126,6 @@ func TestCheckLabels(t *testing.T) {
 	}
 }
 
-// TestLabelledObjects verifies every kind of object that carries a role and
-// a status is listed with its content type, in a fixed order.
-//
-// Why it matters: the merge check and the audit both walk this list, so a
-// kind missing from it is never checked. The IPAM kinds were not checked at
-// all before.
-// Inputs: one object of each of the ten kinds, each with a status.
-// Outputs: ten entries, sorted by kind, each with its content type.
-// Data choice: one of each kind is the smallest inventory that shows none
-// is left out.
 func TestLabelledObjects(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

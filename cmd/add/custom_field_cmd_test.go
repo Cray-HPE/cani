@@ -53,19 +53,6 @@ var addNounContentTypes = map[string]string{
 	"bare cable slug":  devicetypes.ContentTypeCable,
 }
 
-// TestAddChecksCustomFieldAgainstTheNounsOwnKind verifies each noun accepts a
-// custom field defined for the kind of item it creates and for no other.
-//
-// Why it matters: a definition lists the kinds of object it applies to, and
-// Nautobot drops a value sent for any other kind; a noun that checked against
-// the wrong kind would refuse a valid field or store one that never arrives.
-// Inputs: every noun that stores custom fields, run with --custom-field
-// against an inventory that defines the field for that noun's kind only,
-// then for interfaces only.
-// Outputs: the field stored in the first run, and in the second an error
-// naming the flag and no save.
-// Data choice: one content type per run, so a noun using another noun's
-// kind fails the first run; interfaces are the kind no listed noun creates.
 func TestAddChecksCustomFieldAgainstTheNounsOwnKind(t *testing.T) {
 	flag := []string{"--custom-field", inheritedFlagField + "=checked"}
 	for _, tc := range addNounCases(t) {
@@ -100,17 +87,6 @@ func TestAddChecksCustomFieldAgainstTheNounsOwnKind(t *testing.T) {
 	}
 }
 
-// TestAddDeviceStampsEachDeviceWithItsOwnTypedValues verifies one command
-// line gives every device it adds the custom fields in the type their
-// definitions declare, and that no two devices share a value.
-//
-// Why it matters: --qty builds each device from the same parsed flags; a
-// number stored as text is rejected on export, and a shared list would let an
-// edit to one device change the others.
-// Inputs: `add device --qty 2` with an integer and a multi-select field.
-// Outputs: two devices, each holding an int and its own list of two choices.
-// Data choice: the selection holds a comma, which only a flag type that
-// splits on the first "=" alone delivers whole.
 func TestAddDeviceStampsEachDeviceWithItsOwnTypedValues(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -146,18 +122,6 @@ func TestAddDeviceStampsEachDeviceWithItsOwnTypedValues(t *testing.T) {
 	}
 }
 
-// TestAddRefusesCustomFieldWithNoDefinition verifies a key the inventory does
-// not define is refused before anything is added, with an error that says
-// how to define it.
-//
-// Why it matters: an undefined key used to be stored and was then dropped by
-// Nautobot, which answers 2xx for it; the operator has to learn at the
-// command line, not after an export.
-// Inputs: `add device` with --custom-field for a key one letter short of a
-// defined one.
-// Outputs: an error naming the flag, the key and the command that defines a
-// field; zero Save calls and no device.
-// Data choice: a near-miss key is the mistake a definition check exists for.
 func TestAddRefusesCustomFieldWithNoDefinition(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")

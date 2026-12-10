@@ -62,23 +62,6 @@ func extractRackID(t *testing.T, id json.Marshaler) uuid.UUID {
 	return transform.RefUUID(id)
 }
 
-// TestMapToWritableDeviceRequest_FullRackPlacement verifies the single-create
-// mapper populates the rack reference, U-position, face, and the optional
-// serial/asset-tag/comments/custom-field attributes when a device is mounted in
-// a rack present in the inventory's Racks collection.
-//
-// Why it matters: a device exported to Nautobot is anchored to its rack slot and
-// carries operational metadata; if the mapper omitted the rack/position/face or
-// dropped the optional fields, the remote device would be created floating and
-// stripped of its provenance, breaking placement and audit.
-// Inputs: a fully populated CaniDeviceType (rack FK, RackPosition=12, Face=rear,
-// serial, asset tag, comments, a custom field) whose references are seeded in
-// the cache, with the parent rack resolved by a fake server. Outputs: a
-// WritableDeviceRequest whose Rack decodes to the Nautobot rack UUID, Position
-// is 12, Face is rear, and Serial/AssetTag/Comments/CustomFields are set.
-// Data choice: Face "rear" is the non-default mounting face and a non-zero
-// position plus every optional field exercises each conditional copy in the
-// rack branch that the nil/minimal-device tests skip.
 func TestMapToWritableDeviceRequest_FullRackPlacement(t *testing.T) {
 	caniRackID := uuid.New()
 	nautobotRackID := uuid.New()
@@ -141,19 +124,6 @@ func TestMapToWritableDeviceRequest_FullRackPlacement(t *testing.T) {
 	}
 }
 
-// TestMapToWritableDeviceRequest_LegacyRackDevice verifies the single-create
-// mapper resolves a rack that is modelled as a rack-type entry in the Devices
-// collection (the legacy representation) rather than the Racks collection.
-//
-// Why it matters: older inventories store racks as devices with Type=rack, and
-// the exporter must still place child devices into those racks; without the
-// fallback branch, legacy-sourced devices would lose their rack placement.
-// Inputs: a device whose Rack FK points at a Type=rack entry in inv.Devices,
-// with RackPosition=3 and the rack resolvable via the fake server. Outputs: a
-// WritableDeviceRequest whose Rack decodes to the Nautobot rack UUID and
-// Position is 3. Data choice: putting the rack only in inv.Devices (not
-// inv.Racks) forces the Racks-collection lookup to miss and exercises the
-// else-if legacy fallback exclusively.
 func TestMapToWritableDeviceRequest_LegacyRackDevice(t *testing.T) {
 	legacyRackID := uuid.New()
 	nautobotRackID := uuid.New()
@@ -191,20 +161,6 @@ func TestMapToWritableDeviceRequest_LegacyRackDevice(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequest_FullRackPlacement verifies the update (PATCH) mapper
-// populates the rack reference, position, face, and optional attributes when the
-// device's explicit Rack FK identifies a rack in the inventory's Racks collection.
-//
-// Why it matters: merge exports update existing Nautobot devices in place, so a
-// re-placed or re-tagged device must carry its new rack slot and metadata into
-// the PATCH; dropping them would silently revert remote state on every sync.
-// Inputs: a device whose Rack points at a rack in inv.Racks, with
-// RackPosition=7, Face=rear, serial, asset tag, comments and a custom field,
-// references seeded in the cache, rack resolved via the fake server, and an
-// existing device UUID. Outputs: a PatchedWritableDeviceRequest whose Rack
-// decodes to the Nautobot rack UUID, Position is 7, Face is rear, and the
-// optional fields are set. Data choice: driving the patch path via device.Rack
-// verifies PATCH uses the same portable rack FK as create.
 func TestMapToPatchRequest_FullRackPlacement(t *testing.T) {
 	caniRackID := uuid.New()
 	nautobotRackID := uuid.New()
@@ -267,21 +223,6 @@ func TestMapToPatchRequest_FullRackPlacement(t *testing.T) {
 	}
 }
 
-// TestMapToPatchRequest_LegacyRackDevice verifies the update (PATCH) mapper
-// resolves a rack modelled as a rack-type entry in the Devices collection (the
-// legacy representation) when reached through the device's rack reference.
-//
-// Why it matters: merge syncs of legacy-sourced inventories must keep updating
-// the rack placement of child devices whose rack is stored as a Type=rack
-// device; without the patch-path fallback, every merge would strip those
-// devices' rack and position.
-// Inputs: a device whose Rack points at a Type=rack entry in inv.Devices (and
-// deliberately absent from inv.Racks), with RackPosition=5, references seeded in
-// the cache, and the rack resolvable via the fake server. Outputs: a
-// PatchedWritableDeviceRequest whose Rack decodes to the Nautobot rack UUID and
-// Position is 5. Data choice: placing the rack only in inv.Devices forces the
-// primary Racks lookup to miss and exercises the patch-path legacy else-if
-// fallback exclusively.
 func TestMapToPatchRequest_LegacyRackDevice(t *testing.T) {
 	legacyRackID := uuid.New()
 	nautobotRackID := uuid.New()

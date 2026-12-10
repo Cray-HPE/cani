@@ -105,19 +105,6 @@ func TestInterfaceTemplateYAMLFields(t *testing.T) {
 	}
 }
 
-// TestProviderMetadataYAMLKeyIsTheSameOnATypeAndItsInterfaces verifies that
-// a YAML document spells provider metadata the same way on a device type and
-// on one of its interfaces.
-//
-// Why it matters: the interface key was the one camelCase key among the
-// snake_case YAML keys, and differed from the same field on the type. The
-// YAML readers skip a key they do not know, so an author who wrote the key
-// on an interface the way it is written on the type lost the value.
-// Inputs: one device-type document with provider_metadata on the type and on
-// one interface.
-// Outputs: both decode into ProviderMetadata.
-// Data choice: a different provider's bucket at each level, so a value read
-// into the wrong level would be seen.
 func TestProviderMetadataYAMLKeyIsTheSameOnATypeAndItsInterfaces(t *testing.T) {
 	// Arrange.
 	const document = `
@@ -517,17 +504,6 @@ func TestDeviceBaySpecYAMLExtra(t *testing.T) {
 	}
 }
 
-// TestDeviceBaySlugRefSlugs verifies Slugs normalizes the Slug field from a
-// single string, a list of strings, and an unsupported type.
-//
-// Why it matters: device-bay YAML allows "slug" to be either a scalar or a
-// sequence, so the accessor must flatten both into a uniform []string for
-// downstream allowed-type checks.
-// Inputs: Slug set to "blade", to []interface{}{"a","b"}, and to an int.
-// Outputs: ["blade"], ["a","b"], and nil respectively.
-// Data choice: the list case includes a non-string element implicitly excluded
-// elsewhere; here the int-typed Slug proves the default branch returns nil
-// rather than panicking on an unexpected YAML shape.
 func TestDeviceBaySlugRefSlugs(t *testing.T) {
 	if got := (DeviceBaySlugRef{Slug: "blade"}).Slugs(); len(got) != 1 || got[0] != "blade" {
 		t.Errorf("Slugs(string) = %v, want [blade]", got)
@@ -541,16 +517,6 @@ func TestDeviceBaySlugRefSlugs(t *testing.T) {
 	}
 }
 
-// TestDeviceBaySlugRefAllowedTypes verifies AllowedTypes normalizes the Types
-// field from a single string, a list of strings, and an unsupported type.
-//
-// Why it matters: the "types" key constrains which hardware can occupy a bay
-// and is likewise either scalar or sequence, so the accessor must flatten both
-// to []string for validation.
-// Inputs: Types set to "server", to []interface{}{"x","y"}, and to nil.
-// Outputs: ["server"], ["x","y"], and nil respectively.
-// Data choice: nil Types (the common "no constraint" case) drives the default
-// branch, proving an unconstrained bay yields an empty allow-list.
 func TestDeviceBaySlugRefAllowedTypes(t *testing.T) {
 	if got := (DeviceBaySlugRef{Types: "server"}).AllowedTypes(); len(got) != 1 || got[0] != "server" {
 		t.Errorf("AllowedTypes(string) = %v, want [server]", got)

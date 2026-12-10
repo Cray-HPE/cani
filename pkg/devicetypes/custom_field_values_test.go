@@ -61,19 +61,6 @@ func customFieldInventory(t *testing.T) *Inventory {
 	return inv
 }
 
-// TestSetCustomFieldStoresTheTypedValue verifies that text typed for a custom
-// field is stored as the type its definition declares, for every type.
-//
-// Why it matters: a value written as text reaches a typed field as the wrong
-// JSON type, so the system that owns the definition rejects it or stores
-// something other than what was meant; false, 0 and "" are real values that
-// must survive.
-// Inputs: one value per field type set on a device's metadata, including
-// false, 0, the empty string and a selection with spaces after the comma.
-// Outputs: a bool, an int, a decoded JSON object, a list of two choices and
-// the typed text for the rest.
-// Data choice: the falsy value of each kind proves nothing is filtered on
-// truthiness; the JSON value nests a list so decoding is visible.
 func TestSetCustomFieldStoresTheTypedValue(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -103,18 +90,6 @@ func TestSetCustomFieldStoresTheTypedValue(t *testing.T) {
 	}
 }
 
-// TestSetCustomFieldRejectsWhatTheDefinitionForbids verifies that a key with
-// no definition for the object's kind, a value of the wrong type and a
-// selection outside the choices are each refused, and that nothing is stored.
-//
-// Why it matters: an unchecked value was stored without complaint and was
-// first rejected, or silently dropped, by the system it was exported to.
-// Inputs: an undefined key, a rack-only key set on a device, and one
-// malformed value for each typed field.
-// Outputs: an error naming the key for every case, and metadata that still
-// holds only the value it started with.
-// Data choice: each bad value is one a person plausibly types: a number
-// with a unit, a date in day-first order, a choice from another field.
 func TestSetCustomFieldRejectsWhatTheDefinitionForbids(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -138,16 +113,6 @@ func TestSetCustomFieldRejectsWhatTheDefinitionForbids(t *testing.T) {
 	}
 }
 
-// TestCustomFieldForTellsUndefinedFromMisapplied verifies only a key with no
-// definition at all reports ErrCustomFieldNotDefined.
-//
-// Why it matters: a command tells the operator to define a field that has
-// no definition; saying so about a field that is defined for another kind
-// of object would send them to create a second definition of the same key.
-// Inputs: a key no definition has, and a rack-only key looked up for a
-// device. Outputs: the sentinel for the first, and for the second an error
-// that is not the sentinel and names the kind the field applies to.
-// Data choice: the misspelling is one character short of a defined key.
 func TestCustomFieldForTellsUndefinedFromMisapplied(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -165,22 +130,6 @@ func TestCustomFieldForTellsUndefinedFromMisapplied(t *testing.T) {
 	}
 }
 
-// TestClearCustomFieldNullsDefinedAndDeletesStrayKeys verifies the three
-// outcomes of clearing: a defined field becomes an explicit null, a stray
-// key with no definition is deleted, and a required field or an unknown key
-// is refused.
-//
-// Why it matters: a system that already holds the object keeps the value of
-// a key a write leaves out, so a defined field can only be cleared by
-// sending null; a stray key has nothing on the other side and must simply
-// go, or it could never be removed.
-// Inputs: metadata holding a defined field, a required field and a stray
-// key; each is cleared, then a key that is neither defined nor held.
-// Outputs: vsx_role present with a nil value, legacy_note gone, the
-// required install_date unchanged with an error, and an error for the
-// unknown key.
-// Data choice: the nil is asserted with the two-value lookup, because a
-// deleted key also reads as nil.
 func TestClearCustomFieldNullsDefinedAndDeletesStrayKeys(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)

@@ -37,15 +37,6 @@ func fakeEnv(vars map[string]string) func(string) string {
 	return func(name string) string { return vars[name] }
 }
 
-// TestResolveFollowsPrecedence verifies each directory comes from the first
-// source that names it: its own CANI_*_HOME, then CANI_HOME, then the XDG base
-// directory, then the default under the home directory.
-//
-// Why it matters: the directories decide which config and inventory a command
-// reads, so two runs in one environment must agree, and an override must win
-// over everything below it.
-// Data choice: every case sets a home directory unless it tests its absence,
-// so a wrong precedence shows up as a path under /home/ada.
 func TestResolveFollowsPrecedence(t *testing.T) {
 	cases := []struct {
 		name string
@@ -108,14 +99,6 @@ func TestResolveFollowsPrecedence(t *testing.T) {
 	}
 }
 
-// TestResolveFailsWhenNothingNamesADirectory verifies Resolve returns an error
-// that names the variables to set, instead of a path relative to the working
-// directory.
-//
-// Why it matters: a container or systemd unit often has no HOME. Falling back
-// to ./.cani scattered a config and an inventory into whatever directory the
-// command happened to run in.
-// Data choice: a relative HOME is as unusable as a missing one.
 func TestResolveFailsWhenNothingNamesADirectory(t *testing.T) {
 	for _, env := range []map[string]string{
 		{},
@@ -135,13 +118,6 @@ func TestResolveFailsWhenNothingNamesADirectory(t *testing.T) {
 	}
 }
 
-// TestResolveRejectsRelativeCaniValue verifies a relative CANI_* value is an
-// error that names the variable, unlike a relative XDG value, which the
-// specification says to ignore.
-//
-// Why it matters: a CANI_* variable is an explicit instruction. Ignoring a
-// mistyped one would send the command to the default directories and a
-// different inventory.
 func TestResolveRejectsRelativeCaniValue(t *testing.T) {
 	for _, name := range []string{"CANI_HOME", "CANI_CONFIG_HOME", "CANI_DATA_HOME"} {
 		env := map[string]string{"HOME": "/home/ada", name: "work/cani"}

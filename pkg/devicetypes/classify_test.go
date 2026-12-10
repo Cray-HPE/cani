@@ -209,19 +209,6 @@ func TestHardwareTypeFallbackZeroMax(t *testing.T) {
 
 // ---------- FindUnclassifiedDevices ----------
 
-// TestFindUnclassifiedDevices verifies FindUnclassifiedDevices returns only
-// devices lacking both a Slug and a Model, sorted by name, and skips nil
-// entries.
-//
-// Why it matters: the interactive classifier operates on devices that cannot be
-// matched to a CaniType, so the scan must select exactly those (no slug and no
-// model) and present them deterministically.
-// Inputs: an inventory with one unclassified device ("zeta"), one classified by
-// slug, one classified by model, and a nil map entry. Outputs: a single summary
-// for "zeta".
-// Data choice: covering both classification escape hatches (slug-set and
-// model-set) plus a nil entry proves each skip branch; a lone qualifying device
-// keeps the expected result unambiguous.
 func TestFindUnclassifiedDevices(t *testing.T) {
 	inv := NewInventory()
 	uID := uuid.New()
@@ -239,22 +226,6 @@ func TestFindUnclassifiedDevices(t *testing.T) {
 	}
 }
 
-// TestFindUntypedDevicesIncludesADeviceThatKeepsAModel verifies
-// FindUntypedDevices returns every device with no Slug, with or without a
-// Model, sorted by name, and carries the model on its summary.
-//
-// Why it matters: a sheet that says "XD670 8x H200 SXM" leaves a device with
-// that label as its model and no type from the library, so no ports and no
-// bays. The classify command is how such a device gets a type, and the model
-// ranks its suggestions; a worklist of devices with no model never offered
-// it.
-// Inputs: an inventory with a device that has neither slug nor model, one
-// that keeps a label as its model, one with a slug, and a nil map entry.
-// Outputs: the two without a slug in name order, the label on its summary,
-// while FindUnclassifiedDevices still returns the first alone.
-// Data choice: both finders read one inventory, so the labelled device is
-// all that tells them apart, and the strict-mode warning and DEV005, which
-// use the narrower one, are shown to keep their meaning.
 func TestFindUntypedDevicesIncludesADeviceThatKeepsAModel(t *testing.T) {
 	inv := NewInventory()
 	bareID, labelledID := uuid.New(), uuid.New()
@@ -278,17 +249,6 @@ func TestFindUntypedDevicesIncludesADeviceThatKeepsAModel(t *testing.T) {
 
 // ---------- ApplyDeviceType ----------
 
-// TestApplyDeviceTypeFillsEmptyFields verifies ApplyDeviceType copies template
-// fields onto a device only where the device's fields are empty.
-//
-// Why it matters: classification enriches a discovered device from the library
-// without clobbering data the operator already provided, so non-empty fields
-// must be preserved while empty ones are filled.
-// Inputs: a registered "srv-x" template (model, manufacturer, U-height 2) and a
-// device with a pre-set Model "Custom". Outputs: nil error; Slug set from the
-// template, Model preserved as "Custom", Manufacturer and UHeight filled.
-// Data choice: pre-setting only Model isolates the "keep existing" branch while
-// the untouched Manufacturer/UHeight exercise the "fill empty" branches.
 func TestApplyDeviceTypeFillsEmptyFields(t *testing.T) {
 	resetRegistries()
 	RegisterDeviceType(CaniDeviceType{
@@ -316,17 +276,6 @@ func TestApplyDeviceTypeFillsEmptyFields(t *testing.T) {
 	}
 }
 
-// TestApplyDeviceTypeFillsAnEmptyPlatformOnly verifies ApplyDeviceType copies
-// the template's platform onto a device that has none and keeps one the device
-// already records.
-//
-// Why it matters: classifying an imported switch gives it the platform its type
-// declares, which the export then sends, but must not replace a platform the
-// operator or the source system set.
-// Inputs: a registered "sw-x" template with platform "AOS-CX"; a device with no
-// platform and a device with "Custom OS". Outputs: "AOS-CX" and "Custom OS".
-// Data choice: "Custom OS" is no template's platform, so keeping it proves the
-// device's value won.
 func TestApplyDeviceTypeFillsAnEmptyPlatformOnly(t *testing.T) {
 	resetRegistries()
 	RegisterDeviceType(CaniDeviceType{Slug: "sw-x", Model: "SwitchX", Platform: "AOS-CX"})
@@ -342,21 +291,6 @@ func TestApplyDeviceTypeFillsAnEmptyPlatformOnly(t *testing.T) {
 	}
 }
 
-// TestApplyDeviceTypeGivesEachDeviceItsOwnInterfaces verifies two devices
-// given the same type keep separate interface IDs once the inventory indexes
-// them, and that the library template keeps none.
-//
-// Why it matters: a sheet names many devices with one label, so one classify
-// run gives them all the same type. While they shared the template's
-// interface specs, each device in turn was re-identified in that shared
-// storage and all of them were saved under the last device's IDs, so a cable
-// or an address bound to one device's port could name another's.
-// Inputs: a registered "srv-x" template with two interfaces and two bare
-// devices classified as "srv-x". Outputs: four distinct interface IDs after
-// RebuildDerivedState, none of them on the template.
-// Data choice: RebuildDerivedState is what stamps the IDs when an inventory
-// is saved or loaded, so the test reaches the fault the way a classify run
-// does; two interfaces show the whole slice is separate, not its first entry.
 func TestApplyDeviceTypeGivesEachDeviceItsOwnInterfaces(t *testing.T) {
 	resetRegistries()
 	RegisterDeviceType(CaniDeviceType{
@@ -399,16 +333,6 @@ func TestApplyDeviceTypeGivesEachDeviceItsOwnInterfaces(t *testing.T) {
 	}
 }
 
-// TestApplyDeviceTypeErrors verifies ApplyDeviceType rejects a nil device and
-// an unknown slug.
-//
-// Why it matters: classification must fail loudly on bad inputs rather than
-// silently producing a half-populated device.
-// Inputs: a nil device pointer; a valid device with slug "ghost" against an
-// empty registry. Outputs: ErrNilDevice for the first; a non-nil error
-// mentioning the slug for the second.
-// Data choice: errors.Is pins the nil case to the sentinel ErrNilDevice, and an
-// empty registry guarantees the slug miss.
 func TestApplyDeviceTypeErrors(t *testing.T) {
 	resetRegistries()
 	if err := ApplyDeviceType(nil, "any"); !errors.Is(err, ErrNilDevice) {

@@ -32,25 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergeTransformResult_ReturnsWhatItChanged verifies that the summary
-// of a merge lists what the merge did to the inventory: the objects it
-// added and the stored values it changed, and nothing when it is given the
-// same result again.
-//
-// Why it matters: the command that imports prints this list as its report,
-// and a run that saves nothing prints it as the preview. It has to be what
-// the merge did. A list made from what the result asked for would show a
-// device the merge left out as added, and a blank the merge ignored as a
-// cleared value.
-// Inputs: the inventory of every kind, and a result that restates the
-// server srv1 with a new serial number and no model, adds a server srv2
-// with one port to the same rack, and adds a server srv3 of a type the
-// hardware library does not have. The result is merged twice. Outputs: the
-// first summary lists srv2 and its port as added and srv1's serial as the
-// one changed value; the second summary has no changes.
-// Data choice: the merge leaves a device of an unknown type out and keeps
-// a stored model when the incoming one is blank, so srv3 and srv1's model
-// are where a list made from the result would differ from what was done.
 func TestMergeTransformResult_ReturnsWhatItChanged(t *testing.T) {
 	inv := changeInventory(t)
 	restated, added, port, unknown := uuid.New(), uuid.New(), uuid.New(), uuid.New()

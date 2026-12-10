@@ -56,18 +56,6 @@ func siteOf(inv *Inventory, chassis *CaniDeviceType) uuid.UUID {
 
 func joinWarnings(res *RelationshipResult) string { return strings.Join(res.Warnings, "\n") }
 
-// TestPlacementAcceptsDeclaredBaysAndSpares verifies children in declared
-// bays, modules in declared slots, and a spare module at a location pass
-// without errors or warnings.
-//
-// Why it matters: the happy path must stay silent so the diagnostics that
-// follow are meaningful; it also proves the spare shape (location, no parent)
-// is a valid placement.
-// Inputs: two blades in bay1/bay2, two modules in slot1/slot2 (one with its
-// location authored equal to the chassis's), and a spare module at the site.
-// Outputs: an empty RelationshipResult.
-// Data choice: the authored-equal location exercises the legacy inherited
-// location rule without triggering the conflict error.
 func TestPlacementAcceptsDeclaredBaysAndSpares(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	for i, bay := range []string{"bay1", "bay2"} {
@@ -89,22 +77,6 @@ func TestPlacementAcceptsDeclaredBaysAndSpares(t *testing.T) {
 	}
 }
 
-// TestPlacementRejectsUndeclaredDuplicateAndConflicting verifies an undeclared
-// bay, a second claim on one bay, and a module whose authored location
-// disagrees with its parent's are all errors.
-//
-// Why it matters: these are the two ways a seed would describe hardware
-// Nautobot cannot install; each must block rather than be repaired. An
-// installed module's authored location is stale data the parent's location
-// overrides, so it must be reported without refusing every write to an
-// inventory whose device moved.
-// Inputs: a blade in "bay9", two blades both in "bay1", a module in "slot9",
-// two modules both in "slot1", and a module in slot2 authored at a different
-// location. Outputs: four errors naming the bays — one per undeclared bay,
-// one for the second claimant of each contested bay — and one warning naming
-// both locations.
-// Data choice: every other attribute is valid so only the placement rules can
-// explain each report.
 func TestPlacementRejectsUndeclaredDuplicateAndConflicting(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	elsewhere := uuid.New()
@@ -144,17 +116,6 @@ func TestPlacementRejectsUndeclaredDuplicateAndConflicting(t *testing.T) {
 	}
 }
 
-// TestPlacementReportsMissingLegacyBayIdentity verifies a child device and a
-// module installed without a named bay load with warnings, not errors, and
-// that no bay is invented for them.
-//
-// Why it matters: inventories written before v1alpha8 carry no bay names;
-// they must keep loading, and export must be told rather than guess.
-// Inputs: a blade parented to the chassis with no ParentBay, and a module
-// in the chassis with no ModuleBayName. Outputs: two warnings, zero errors,
-// the device bay still empty and the module's effective bay equal to its name.
-// Data choice: the chassis declares bays, which is exactly when guessing would
-// be tempting.
 func TestPlacementReportsMissingLegacyBayIdentity(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	bladeID, modID := uuid.New(), uuid.New()
@@ -175,18 +136,6 @@ func TestPlacementReportsMissingLegacyBayIdentity(t *testing.T) {
 	}
 }
 
-// TestInterfaceIndexRecordsModuleOwner verifies a module's interface is
-// indexed with ModuleID set to the module and DeviceID set to the parent,
-// while a device interface leaves ModuleID empty, so OwnerID distinguishes
-// same-named ports on two modules.
-//
-// Why it matters: typed ownership is what lets export create the port on the
-// module and lets two modules with identical port names stay distinct.
-// Inputs: a chassis with port "eth0" and two modules each with port "p1".
-// Outputs: the device port has no ModuleID and OwnerID == chassis; each
-// module port has ModuleID == its module and OwnerID differs between them.
-// Data choice: identical port names on both modules make the owner the only
-// distinguishing attribute.
 func TestInterfaceIndexRecordsModuleOwner(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	chassis.Interfaces = []InterfaceSpec{{Name: "eth0", Type: InterfacesElemTypeA1000BaseT}}
@@ -219,19 +168,6 @@ func TestInterfaceIndexRecordsModuleOwner(t *testing.T) {
 	}
 }
 
-// TestValidateModuleRelationshipsNilAndNoParent verifies validateModuleRelationships
-// skips nil module entries and stays silent on a module that has no parent
-// device, leaving the unplaced-module warning to validatePlacement so a spare
-// stored at a location is not reported twice or at all.
-//
-// Why it matters: import data frequently contains modules not yet attached to a
-// device; these must surface as a single warning rather than hard errors, and
-// nil map slots must never panic the validator.
-// Inputs: an inventory with a nil module entry and a module whose ParentDevice
-// is uuid.Nil. Outputs: no errors and no warnings from the relationship pass,
-// and exactly one warning from the placement pass. Data choice: pairing the nil
-// entry with an unparented module covers both the continue guard and the
-// hand-off to placement that the happy-path and missing-device tests skip.
 func TestValidateModuleRelationshipsNilAndNoParent(t *testing.T) {
 	inv := NewInventory()
 	inv.Modules[uuid.New()] = nil
@@ -247,19 +183,6 @@ func TestValidateModuleRelationshipsNilAndNoParent(t *testing.T) {
 	}
 }
 
-// TestPlacementWarnsWhenLegacyBayNamesCollide verifies two modules that fall
-// back to the module name as their bay, or one such module and one authored
-// into the same bay, produce a warning and no error.
-//
-// Why it matters: before v1alpha9 two identical modules on one device were
-// authored without bays and share the model name; treating that fallback as a
-// hard claim would refuse every save of an upgraded inventory.
-// Inputs: two bay-less modules both named "nic" on the chassis, plus a module
-// authored into slot1 and a bay-less module named "slot1". Outputs: zero
-// errors; warnings naming the "already occupied" bay twice plus the
-// unnamed-bay report for each of the three bay-less modules.
-// Data choice: the chassis declares bays so the fallback is reported as well,
-// proving the collision does not escalate it.
 func TestPlacementWarnsWhenLegacyBayNamesCollide(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	for _, mod := range []*CaniModuleType{
@@ -284,18 +207,6 @@ func TestPlacementWarnsWhenLegacyBayNamesCollide(t *testing.T) {
 	}
 }
 
-// TestPlacementReportsModuleWithNoBayAndNoName verifies an unnamed module
-// installed without a bay on a parent that declares no bays is reported with
-// the remedy and claims no bay, so two such modules do not collide.
-//
-// Why it matters: a module needs no name, so nothing stands in for a missing
-// bay; export would otherwise send an empty bay name to Nautobot, and a claim
-// on the empty name would report two such modules as occupying one bay.
-// Inputs: a parent with no module bays holding two modules with neither a
-// name nor a bay, and one named module without a bay. Outputs: no errors,
-// exactly two warnings, both naming the remedy, and no occupancy report.
-// Data choice: the named module proves the legacy name fallback still
-// applies on a parent without bays and is not reported.
 func TestPlacementReportsModuleWithNoBayAndNoName(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	bare := uuid.New()
@@ -319,16 +230,6 @@ func TestPlacementReportsModuleWithNoBayAndNoName(t *testing.T) {
 	}
 }
 
-// TestPlacementReportsBayNameOnSpare verifies a spare stored at a location
-// that still names a module bay is accepted with a warning, not refused.
-//
-// Why it matters: a bay belongs to a parent device, so a bay on a spare is
-// stale or mistaken data; the operator must be told, but a datastore holding
-// such a spare must stay writable and the spare must stay a spare.
-// Inputs: a spare at the site with ModuleBayName "slot1". Outputs: no
-// errors, one warning naming the bay, IsSpare still true.
-// Data choice: "slot1" is a bay the fixture chassis declares, proving the
-// report does not depend on the bay being unknown.
 func TestPlacementReportsBayNameOnSpare(t *testing.T) {
 	inv, chassis := chassisWithBays()
 	spare := &CaniModuleType{ID: uuid.New(), Location: siteOf(inv, chassis), ModuleBayName: "slot1"}

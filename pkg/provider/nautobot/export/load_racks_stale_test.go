@@ -43,18 +43,6 @@ func rackWithID(id uuid.UUID) *devicetypes.CaniRackType {
 	}
 }
 
-// TestPruneStaleRackID_DropsAnIDTheDestinationLacks verifies that a stored
-// rack ID the destination answers 404 for is removed after one retrieve of
-// that rack.
-//
-// Why it matters: an inventory imported from one Nautobot carries that
-// Nautobot's rack IDs; trusted on a fresh destination, Phase 1 skips every
-// rack as already exported and every device placed in one fails to create.
-// Inputs: a rack storing an ID; a Nautobot that answers 404 and records the
-// path it was asked for.
-// Outputs: the ID is gone, and the one request was the rack's retrieve.
-// Data choice: the recorded path pins that the rack endpoint, not the device
-// one, decides.
 func TestPruneStaleRackID_DropsAnIDTheDestinationLacks(t *testing.T) {
 	stale := uuid.New()
 	var paths []string
@@ -75,17 +63,6 @@ func TestPruneStaleRackID_DropsAnIDTheDestinationLacks(t *testing.T) {
 	}
 }
 
-// TestPruneStaleRackID_KeepsAnIDTheDestinationHoldsOrCannotConfirm verifies
-// that a stored rack ID survives a 200 and a 500, and that a rack without an
-// ID asks nothing.
-//
-// Why it matters: a rack Nautobot holds must keep its ID so a repeated export
-// reuses it, and a transient failure must never read as absence, which would
-// re-resolve by name and could duplicate it.
-// Inputs: racks storing an ID against servers answering 200 and 500, and a
-// rack with no ID against a server that fails the test if called.
-// Outputs: both IDs unchanged; no request for the rack without one.
-// Data choice: 500 stands in for any status outside 200 and 404.
 func TestPruneStaleRackID_KeepsAnIDTheDestinationHoldsOrCannotConfirm(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusInternalServerError} {
 		var calls int

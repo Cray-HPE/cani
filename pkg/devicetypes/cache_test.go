@@ -39,15 +39,6 @@ import (
 	"testing"
 )
 
-// TestDirCacheRoundTrip verifies writeDirCache serializes a cache to disk and
-// readDirCache reads it back with all type slices intact.
-//
-// Why it matters: the on-disk cache lets subsequent loads skip YAML parsing, so
-// a write/read mismatch would silently drop hardware types from the library.
-// Inputs: a dirCache holding one device type, written to a temp path and read
-// back. Outputs: a cache whose DeviceTypes slice contains the original slug.
-// Data choice: a single device type is enough to prove JSON marshalling and the
-// directory-creation step both succeed without coupling to other kinds.
 func TestDirCacheRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "nested", cacheFileName)
@@ -64,15 +55,6 @@ func TestDirCacheRoundTrip(t *testing.T) {
 	}
 }
 
-// TestReadDirCacheErrors verifies readDirCache returns an error for a missing
-// file and for malformed JSON.
-//
-// Why it matters: a corrupt or absent cache must surface an error so the loader
-// falls back to parsing YAML rather than registering empty data.
-// Inputs: a path that does not exist, and a file containing invalid JSON.
-// Outputs: a non-nil error in both cases. Data choice: these are the only two
-// failure modes readDirCache can encounter (ReadFile error and Unmarshal
-// error), so one input targets each.
 func TestReadDirCacheErrors(t *testing.T) {
 	if _, err := readDirCache(filepath.Join(t.TempDir(), "absent.json")); err == nil {
 		t.Error("expected error for missing cache file, got nil")
@@ -87,13 +69,6 @@ func TestReadDirCacheErrors(t *testing.T) {
 	}
 }
 
-// TestReadDirCacheRejectsOldVersion verifies readDirCache refuses a cache
-// written with a different format version.
-//
-// Why it matters: a cache built by an older loader (for example one that
-// skipped slug-less types) would otherwise hide types the current loader can
-// parse. Inputs: a valid JSON cache with no version field. Outputs: an error,
-// forcing the YAML slow path.
 func TestReadDirCacheRejectsOldVersion(t *testing.T) {
 	old := filepath.Join(t.TempDir(), cacheFileName)
 	if err := os.WriteFile(old, []byte(`{"device_types":[]}`), 0o644); err != nil {
@@ -104,19 +79,6 @@ func TestReadDirCacheRejectsOldVersion(t *testing.T) {
 	}
 }
 
-// TestRegisterCachedTypes verifies registerCachedTypes registers every kind from
-// a cache, stamps the source, skips empty slugs, and skips already-registered
-// slugs on a second pass.
-//
-// Why it matters: cached registration is the fast path on startup, so it must
-// populate all six registries exactly once and never clobber a slug already
-// loaded from a higher-priority source.
-// Inputs: a dirCache with one device, module, cable, rack, FRU, and location
-// type plus an empty-slug device entry, registered twice with source "cache".
-// Outputs: each registry contains the slug with Source="cache", and the second
-// pass leaves counts unchanged. Data choice: one entry per kind covers every
-// registration branch, the empty-slug entry covers the skip guard, and the
-// repeat pass covers the already-exists guard.
 func TestRegisterCachedTypes(t *testing.T) {
 	t.Cleanup(func() {
 		delete(allDeviceTypes, "cache-dev")
@@ -170,17 +132,6 @@ func TestRegisterCachedTypes(t *testing.T) {
 	}
 }
 
-// TestRemoveDirCache verifies removeDirCache deletes an existing cache file and
-// is a no-op when the file is absent.
-//
-// Why it matters: after a source changes (e.g. a git pull) the stale cache must
-// be removed so the next load re-parses, and removal must not panic when there
-// is nothing to delete.
-// Inputs: a directory with a cache file present, then the same call against a
-// directory with no cache file. Outputs: the file no longer exists after the
-// first call and the second call returns without error or panic. Data choice:
-// exercising both the present and absent cases covers the os.Remove success and
-// ignored-error branches.
 func TestRemoveDirCache(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, cacheFileName)

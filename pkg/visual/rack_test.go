@@ -218,15 +218,6 @@ func assertRackSlotEmpty(t *testing.T, rackView *RackView, position int) {
 	}
 }
 
-// TestFindAllRacks verifies rack discovery returns the rack device from a mixed
-// inventory.
-//
-// Why it matters: rack rendering starts by discovering rack-typed devices before
-// building the user-visible diagram.
-// Inputs: an inventory with one rack and three child devices. Outputs: exactly
-// one discovered rack named Rack-006U.
-// Data choice: the fixture includes non-rack children so the test proves type
-// filtering rather than simple inventory length.
 func TestFindAllRacks(t *testing.T) {
 	inventory := sampleRackInventory()
 
@@ -240,15 +231,6 @@ func TestFindAllRacks(t *testing.T) {
 	}
 }
 
-// TestBuildRackVisualization verifies rack height, slot occupancy, and device
-// counts are derived from inventory relationships.
-//
-// Why it matters: the rack diagram can only be trusted if the intermediate view
-// preserves rack identity and physical U occupancy correctly.
-// Inputs: a 6U rack inventory with three positioned devices. Outputs: rack name,
-// height, unique device count, occupied U count, and empty U count.
-// Data choice: one 2U node plus two 1U devices proves that physical occupancy is
-// distinct from unique device count.
 func TestBuildRackVisualization(t *testing.T) {
 	_, rackView := sampleRackView(t)
 
@@ -269,15 +251,6 @@ func TestBuildRackVisualization(t *testing.T) {
 	}
 }
 
-// TestRackPositions verifies each U slot points to the expected device and slot
-// role.
-//
-// Why it matters: top-to-bottom rack diagrams rely on exact U placement, start
-// markers, and continued markers for multi-U hardware.
-// Inputs: a rack view with a 2U node at U1, a 1U node at U4, and a switch at U6.
-// Outputs: slot names and IsStart/IsContinued flags for occupied and empty U rows.
-// Data choice: gaps at U3 and U5 make empty-slot assertions meaningful instead
-// of only checking occupied rows.
 func TestRackPositions(t *testing.T) {
 	_, rackView := sampleRackView(t)
 
@@ -305,15 +278,6 @@ func TestRackPositions(t *testing.T) {
 	}
 }
 
-// TestRenderRackASCII verifies classic rack rendering matches the exact diagram
-// users see when cables are hidden.
-//
-// Why it matters: this package is responsible for human-friendly output, so
-// box-drawing glyphs, U ordering, spacing, and summary text are user-facing API.
-// Inputs: a rendered 6U rack with color disabled. Outputs: the complete rack
-// diagram string without ANSI escapes or cable rows.
-// Data choice: the fixture includes occupied, continued, and empty rows so a
-// formatting regression changes the golden-style output.
 func TestRenderRackASCII(t *testing.T) {
 	_, rackView := sampleRackView(t)
 
@@ -327,15 +291,6 @@ func TestRenderRackASCII(t *testing.T) {
 	assertExactOutput(t, output.String(), expectedRackASCIIOutput(false))
 }
 
-// TestRenderRackASCIIRowsHaveStableDisplayWidth verifies every boxed rack row
-// renders as an 80-column line when Unicode marker glyphs are present.
-//
-// Why it matters: rack diagrams use box-drawing and occupancy glyphs, so byte
-// length padding can make the borders visibly drift in a terminal.
-// Inputs: a no-color classic rack diagram with occupied, continued, and empty
-// marker glyphs. Outputs: each boxed row has an 80-rune visible width.
-// Data choice: the sample fixture includes multiple non-ASCII markers that would
-// expose byte-count padding regressions.
 func TestRenderRackASCIIRowsHaveStableDisplayWidth(t *testing.T) {
 	_, rackView := sampleRackView(t)
 
@@ -356,15 +311,6 @@ func TestRenderRackASCIIRowsHaveStableDisplayWidth(t *testing.T) {
 	}
 }
 
-// TestRenderRackWithCables verifies classic rack rendering includes the exact
-// cable section users see when cable display is enabled.
-//
-// Why it matters: cable output uses special arrow and bullet glyphs whose layout
-// should be protected from accidental formatting changes.
-// Inputs: a rendered 6U rack, its inventory, and ShowCables enabled. Outputs: the
-// complete rack diagram plus cable count and resolved endpoint labels.
-// Data choice: one cable between a node and switch keeps ordering deterministic
-// while proving interface UUIDs resolve to device and port names.
 func TestRenderRackWithCables(t *testing.T) {
 	inventory, rackView := sampleRackView(t)
 
@@ -382,15 +328,6 @@ func TestRenderRackWithCables(t *testing.T) {
 	assertExactOutput(t, output.String(), expectedRackASCIIOutput(true))
 }
 
-// TestRenderAllRacks verifies rendering through the package-level rack entry
-// point emits the same user-visible classic diagram for discovered racks.
-//
-// Why it matters: callers usually render all racks from an inventory rather than
-// calling RenderRackASCII directly.
-// Inputs: an inventory with one rack and NoColor enabled. Outputs: the complete
-// no-cable classic rack diagram.
-// Data choice: a single rack avoids map-order ambiguity while still covering the
-// RenderAllRacksTo discovery and build path.
 func TestRenderAllRacks(t *testing.T) {
 	inventory := sampleRackInventory()
 
@@ -404,15 +341,6 @@ func TestRenderAllRacks(t *testing.T) {
 	assertExactOutput(t, output.String(), expectedRackASCIIOutput(false))
 }
 
-// TestRenderAllRacksWithFilter verifies matching and non-matching rack filters
-// produce the expected visible output.
-//
-// Why it matters: rack filtering is a user-facing selector, and misses should be
-// reported clearly instead of producing an empty diagram.
-// Inputs: one inventory with a matching filter and then a non-matching filter.
-// Outputs: the matching rack diagram and the explicit no-match message.
-// Data choice: mixed-case filter text proves filtering is case-insensitive while
-// NonExistent exercises the miss branch.
 func TestRenderAllRacksWithFilter(t *testing.T) {
 	inventory := sampleRackInventory()
 
@@ -435,15 +363,6 @@ func TestRenderAllRacksWithFilter(t *testing.T) {
 	assertExactOutput(t, output.String(), "No racks matching 'NonExistent' found in inventory.\n")
 }
 
-// TestEmptyInventory verifies an inventory without racks renders the rackless
-// summary path instead of failing.
-//
-// Why it matters: users can inspect partial inventories before rack data exists,
-// and the visual layer should still produce a useful message.
-// Inputs: an initialized inventory with no devices or cables. Outputs: zero rack
-// discovery results and a rackless summary containing the no-racks title.
-// Data choice: devicetypes.NewInventory supplies initialized maps so the test
-// covers the empty-valid case rather than nil-map behavior.
 func TestEmptyInventory(t *testing.T) {
 	inventory := devicetypes.NewInventory()
 
@@ -463,15 +382,6 @@ func TestEmptyInventory(t *testing.T) {
 	}
 }
 
-// TestDeviceWithoutPosition verifies child devices without a rack position are
-// preserved in the unpositioned-device list.
-//
-// Why it matters: a device missing U placement should not disappear from the
-// visual model, because users need to notice incomplete inventory data.
-// Inputs: one rack with one child device whose RackPosition is zero. Outputs: one
-// unpositioned device named Unpositioned-Server.
-// Data choice: the child has a valid parent relationship but no U position to
-// isolate the unpositioned branch.
 func TestDeviceWithoutPosition(t *testing.T) {
 	rackID := uuid.MustParse("00000000-0000-0000-0007-000000000001")
 	serverID := uuid.MustParse("00000000-0000-0000-0008-000000000001")

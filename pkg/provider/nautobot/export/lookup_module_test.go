@@ -74,17 +74,6 @@ func moduleIfaceServer(postCalls *int, createStatus int, createBody string) http
 // getOrCreateModuleType
 // -----------------------------------------------------------------------------
 
-// TestGetOrCreateModuleType_FindsExisting verifies that getOrCreateModuleType
-// returns the existing ModuleType (mapped to a CachedItem) when the Nautobot
-// list returns a match, without attempting a create.
-//
-// Why it matters: module-types must exist before the modules that reference
-// them; reusing an existing one keeps the export idempotent and avoids
-// duplicating hardware definitions in the source-of-truth.
-// Inputs: a CaniModuleType{Model:"NVIDIA A100"} plus a fake server whose list
-// returns one match. Outputs: *CachedItem{ID, Name:"NVIDIA A100"}, nil error.
-// Data choice: a realistic GPU model and a single-result list (count:1) drive
-// the find-existing branch; the random UUID confirms the server id is mapped.
 func TestGetOrCreateModuleType_FindsExisting(t *testing.T) {
 	mtID := uuid.New()
 	body := fmt.Sprintf(`{"count":1,"results":[{"id":%q,"model":"NVIDIA A100","display":"NVIDIA A100"}]}`, mtID.String())
@@ -102,17 +91,6 @@ func TestGetOrCreateModuleType_FindsExisting(t *testing.T) {
 	}
 }
 
-// TestGetOrCreateModuleType_ErrorsWhenNotFoundAndCreateDisabled verifies that
-// getOrCreateModuleType returns an error (and attempts no create) when the list
-// is empty and CreateModuleTypes is false, its default.
-//
-// Why it matters: by default the export must not invent module-types; a missing
-// type should fail loudly so operators explicitly opt in to creation rather
-// than silently diverging from Nautobot.
-// Inputs: a CaniModuleType{Model:"Unknown NIC"} plus an empty list; the create
-// flag left at its default false. Outputs: a non-nil error.
-// Data choice: empty results (count:0) force the not-found path, and leaving
-// the option unset exercises the guard without extra setup.
 func TestGetOrCreateModuleType_ErrorsWhenNotFoundAndCreateDisabled(t *testing.T) {
 	// CreateModuleTypes defaults to false, so an absent module type is fatal.
 	var calls int
@@ -125,18 +103,6 @@ func TestGetOrCreateModuleType_ErrorsWhenNotFoundAndCreateDisabled(t *testing.T)
 	}
 }
 
-// TestGetOrCreateModuleType_CreatesWhenEnabled verifies that, with
-// CreateModuleTypes enabled and an empty list, getOrCreateModuleType POSTs a
-// new ModuleType and returns the created CachedItem.
-//
-// Why it matters: opt-in creation lets the export seed Nautobot from cani
-// inventory so modules can attach to a type that did not previously exist.
-// Inputs: a CaniModuleType{ConnectX-6, NVIDIA, PartNumber}, a seeded
-// manufacturer, and a server that lists empty then answers 201. Outputs: a
-// *CachedItem carrying the created id and model.
-// Data choice: seeding "NVIDIA" avoids an extra manufacturer round-trip;
-// PartNumber exercises the optional-field path; moduleListCreateServer drives
-// the empty-list and 201-create on a single resource path.
 func TestGetOrCreateModuleType_CreatesWhenEnabled(t *testing.T) {
 	mtID := uuid.New()
 	createBody := fmt.Sprintf(`{"id":%q,"model":"ConnectX-6","display":"ConnectX-6"}`, mtID.String())
@@ -155,16 +121,6 @@ func TestGetOrCreateModuleType_CreatesWhenEnabled(t *testing.T) {
 	}
 }
 
-// TestGetOrCreateModuleType_ErrorsOnCreateNon201 verifies that
-// getOrCreateModuleType surfaces an error when the create POST returns a
-// non-201 (here 400) status.
-//
-// Why it matters: a failed type creation must abort rather than leave modules
-// referencing a type that was never persisted in Nautobot.
-// Inputs: an empty list plus a 400 create body, with creation enabled and a
-// seeded manufacturer. Outputs: a non-nil error.
-// Data choice: a 400 with a {"detail"} body mimics a Nautobot validation
-// rejection; the seeded manufacturer isolates the failure to the create step.
 func TestGetOrCreateModuleType_ErrorsOnCreateNon201(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, moduleListCreateServer(`{"count":0,"results":[]}`, http.StatusBadRequest, `{"detail":"bad"}`))
 	defer cleanup()
@@ -181,17 +137,6 @@ func TestGetOrCreateModuleType_ErrorsOnCreateNon201(t *testing.T) {
 // getOrCreateModuleBay
 // -----------------------------------------------------------------------------
 
-// TestGetOrCreateModuleBay_FindsExisting verifies that getOrCreateModuleBay
-// returns the existing ModuleBay when the name+parent-device list returns a
-// match, without issuing a create.
-//
-// Why it matters: module bays are the slots modules plug into; reusing an
-// existing bay keeps re-exports idempotent and prevents duplicate bays on a
-// device.
-// Inputs: a parent device UUID and bay name "GPU Bay 0" plus a single-result
-// list. Outputs: the existing *CachedItem{ID, Name}.
-// Data choice: a count:1 result drives the find branch, and a random device
-// UUID matches the lookup's parent-device filter shape.
 func TestGetOrCreateModuleBay_FindsExisting(t *testing.T) {
 	bayID := uuid.New()
 	body := fmt.Sprintf(`{"count":1,"results":[{"id":%q,"name":"GPU Bay 0","display":"GPU Bay 0"}]}`, bayID.String())
@@ -208,17 +153,6 @@ func TestGetOrCreateModuleBay_FindsExisting(t *testing.T) {
 	}
 }
 
-// TestGetOrCreateModuleBay_CreatesWhenNotFound verifies that
-// getOrCreateModuleBay creates the bay (POST -> 201) when the list is empty and
-// returns the created CachedItem.
-//
-// Why it matters: a bay must exist before a module can be installed into one;
-// auto-creating it lets the export place modules accurately. Unlike
-// module-types, bay creation has no opt-in flag.
-// Inputs: an empty list then a 201 create, a device UUID, and bay name
-// "GPU Bay 1". Outputs: the created *CachedItem.
-// Data choice: moduleListCreateServer supplies empty-list-then-201 on one path,
-// and a fresh UUID stands in for the parent device.
 func TestGetOrCreateModuleBay_CreatesWhenNotFound(t *testing.T) {
 	bayID := uuid.New()
 	createBody := fmt.Sprintf(`{"id":%q,"name":"GPU Bay 1","display":"GPU Bay 1"}`, bayID.String())
@@ -234,14 +168,6 @@ func TestGetOrCreateModuleBay_CreatesWhenNotFound(t *testing.T) {
 	}
 }
 
-// TestGetOrCreateModuleBay_ErrorsOnCreateNon201 verifies that
-// getOrCreateModuleBay returns an error when the create responds with 500.
-//
-// Why it matters: if a bay cannot be persisted the export must stop, otherwise
-// module placement would reference a bay that does not exist in Nautobot.
-// Inputs: an empty list then a 500 create. Outputs: a non-nil error.
-// Data choice: a 500 with an empty body models a server-side failure, distinct
-// from the 400 validation case used for module-type creation.
 func TestGetOrCreateModuleBay_ErrorsOnCreateNon201(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, moduleListCreateServer(`{"count":0,"results":[]}`, http.StatusInternalServerError, `{}`))
 	defer cleanup()
@@ -255,20 +181,6 @@ func TestGetOrCreateModuleBay_ErrorsOnCreateNon201(t *testing.T) {
 // createModuleInterfaces
 // -----------------------------------------------------------------------------
 
-// TestCreateModuleInterfaces_CreatesValidSkipsInvalid verifies that
-// createModuleInterfaces creates only interfaces whose type Nautobot supports,
-// counts the skipped interconnect in IfacesUnsupported, and bumps
-// IfacesCreated and the POST count by exactly one.
-//
-// Why it matters: a module's interfaces (e.g. HSN ports from a NIC) become
-// module-owned interfaces in Nautobot; filtering unsupported types (nvlink) avoids
-// create failures while still recording real network ports, and the count
-// keeps the omission visible in the export summary.
-// Inputs: a module with one 100gbase-x-qsfp28 and one nvlink interface, plus a
-// seeded Active status. Outputs: IfacesCreated == 1, IfacesUnsupported == 1
-// and one interface POST.
-// Data choice: pairing a Nautobot-valid type with nvlink, an internal GPU
-// interconnect, directly exercises the supportedInterfaceSpecs filter.
 func TestCreateModuleInterfaces_CreatesValidSkipsInvalid(t *testing.T) {
 	var postCalls int
 	created := fmt.Sprintf(`{"id":%q,"name":"hsn0","display":"hsn0"}`, uuid.NewString())
@@ -300,17 +212,6 @@ func TestCreateModuleInterfaces_CreatesValidSkipsInvalid(t *testing.T) {
 	}
 }
 
-// TestCreateModuleInterfaces_SkipsExistingInterface verifies that
-// createModuleInterfaces skips an interface the module already has in the
-// cache, issuing no POST, and counts it as already existing.
-//
-// Why it matters: a re-export must stay idempotent, and the summary must
-// account for ports created by an earlier run.
-// Inputs: a module declaring "hsn0" with that interface pre-seeded via
-// CacheInterface on the module's Nautobot ID. Outputs: IfacesCreated == 0,
-// IfacesSkipped == 1, zero POSTs.
-// Data choice: pre-seeding the cache under the same module+name key models the
-// "created by an earlier run" case the code guards against.
 func TestCreateModuleInterfaces_SkipsExistingInterface(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, moduleIfaceServer(&postCalls, http.StatusCreated, `{}`))
@@ -338,15 +239,6 @@ func TestCreateModuleInterfaces_SkipsExistingInterface(t *testing.T) {
 	}
 }
 
-// TestCreateModuleInterfaces_KeepsPortNamedLikeDevicePort verifies that a
-// module port whose name the parent device already uses is still created on
-// the module.
-//
-// Why it matters: this is the DL380 Gen11 + CX7 "HSN 0" case; the module copy
-// carries the MAC and must exist next to the device copy, not be skipped.
-// Inputs: "HSN 0" cached on the parent device's ID and a module declaring
-// "HSN 0". Outputs: IfacesCreated == 1, IfacesSkipped == 0, one POST.
-// Data choice: mirrors the library collision found in the live reproduction.
 func TestCreateModuleInterfaces_KeepsPortNamedLikeDevicePort(t *testing.T) {
 	var postCalls int
 	created := fmt.Sprintf(`{"id":%q,"name":"HSN 0","display":"HSN 0"}`, uuid.NewString())
@@ -369,17 +261,6 @@ func TestCreateModuleInterfaces_KeepsPortNamedLikeDevicePort(t *testing.T) {
 	}
 }
 
-// TestCreateModuleInterfaces_DryRunPlansPortsWithoutModuleID verifies that a
-// dry run plans a module's supported ports when the module has no Nautobot ID,
-// without any API call.
-//
-// Why it matters: --dry-run must preview module ports too, but a module that
-// would be created has no ID to look its ports up by, and a preview must not
-// touch Nautobot.
-// Inputs: DryRun set, a module with one 100gbase-x-qsfp28 and one nvlink port,
-// uuid.Nil as the module ID, and a server that fails on any request.
-// Outputs: IfacesCreated == 1, IfacesUnsupported == 1, IfacesSkipped == 0.
-// Data choice: uuid.Nil is exactly the ID a module that would be created has.
 func TestCreateModuleInterfaces_DryRunPlansPortsWithoutModuleID(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, func(_ http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected %s %s during a dry run", r.Method, r.URL)
@@ -404,16 +285,6 @@ func TestCreateModuleInterfaces_DryRunPlansPortsWithoutModuleID(t *testing.T) {
 	}
 }
 
-// TestCreateModuleInterfaces_ReturnsErrorWhenCreateFails verifies that
-// createModuleInterfaces returns an error when the underlying interface create
-// fails with 400.
-//
-// Why it matters: a failed interface create must propagate so the export does
-// not silently drop a module's connectivity from Nautobot.
-// Inputs: a module with one valid interface and a server that answers the
-// interface POST with 400. Outputs: a non-nil error.
-// Data choice: a Nautobot-supported type (100gbase-x-qsfp28) ensures the
-// failure comes from the HTTP create, not the interface-type filter.
 func TestCreateModuleInterfaces_ReturnsErrorWhenCreateFails(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, moduleIfaceServer(&postCalls, http.StatusBadRequest, `{"detail":"bad"}`))
@@ -433,16 +304,6 @@ func TestCreateModuleInterfaces_ReturnsErrorWhenCreateFails(t *testing.T) {
 	}
 }
 
-// TestCreateModuleInterfaces_EmptyInterfacesNoOp verifies that
-// createModuleInterfaces does nothing (no error, no creates, no POSTs) for a
-// module that declares no interfaces.
-//
-// Why it matters: many modules (e.g. plain GPUs) expose no network interfaces;
-// the export must handle that cleanly without spurious API calls.
-// Inputs: a module with an empty Interfaces slice. Outputs: IfacesCreated == 0,
-// zero POSTs, and a nil error.
-// Data choice: an interface-less module is the minimal fixture that proves the
-// loop short-circuits.
 func TestCreateModuleInterfaces_EmptyInterfacesNoOp(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, moduleIfaceServer(&postCalls, http.StatusCreated, `{}`))

@@ -39,15 +39,6 @@ import (
 // loadLocations
 // -----------------------------------------------------------------------------
 
-// TestLoadLocations_EmptyInventoryNoOp verifies that an inventory with no
-// locations performs no HTTP calls and returns an empty mapping.
-//
-// Why it matters: not every export carries locations; the phase must be a clean
-// no-op rather than issuing spurious requests when there is nothing to do.
-// Inputs: a context, an empty Inventory, and a LoadResult. Outputs: an empty
-// mapping and an error.
-// Data choice: the handler fails the test on any request, so the assertion is
-// simply that it is never reached for empty input.
 func TestLoadLocations_EmptyInventoryNoOp(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected HTTP call to %s for an empty inventory", r.URL.Path)
@@ -64,16 +55,6 @@ func TestLoadLocations_EmptyInventoryNoOp(t *testing.T) {
 	}
 }
 
-// TestLoadLocations_SkipsExistingLocation verifies that when LookupLocation finds
-// an existing location, loadLocations records it under LocationsSkipped, maps its
-// remote ID, and issues no create POST.
-//
-// Why it matters: re-running an export must reuse existing locations rather than
-// duplicate them, while still returning their IDs for dependent phases.
-// Inputs: an inventory with one location plus a server whose locations GET
-// returns a matching object. Outputs: the cani->Nautobot mapping and an error.
-// Data choice: the locations list returns a single "DC1" match so the lookup
-// resolves and the skip branch (not the create branch) runs.
 func TestLoadLocations_SkipsExistingLocation(t *testing.T) {
 	existingID := uuid.New()
 	existingBody := fmt.Sprintf(`{"count":1,"results":[%s]}`, refObjectJSON(existingID, "DC1"))
@@ -102,16 +83,6 @@ func TestLoadLocations_SkipsExistingLocation(t *testing.T) {
 	}
 }
 
-// TestLoadLocations_CreatesNewLocation verifies that when no existing location is
-// found, loadLocations creates it, records it under LocationsCreated, and maps
-// the new remote ID.
-//
-// Why it matters: this is the end-to-end create path for the locations phase,
-// turning a cani location into a real Nautobot location and remembering its ID.
-// Inputs: an inventory with one location plus a server whose locations GET is
-// empty (so creation runs). Outputs: the mapping and an error; one POST occurs.
-// Data choice: an empty existing-locations body forces the miss-then-create
-// path, the complement of the skip test, using the same "DC1" fixture.
 func TestLoadLocations_CreatesNewLocation(t *testing.T) {
 	createdLocID := uuid.New()
 	var locPosts int

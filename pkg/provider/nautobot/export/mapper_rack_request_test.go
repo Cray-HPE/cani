@@ -34,13 +34,6 @@ import (
 
 // ---------- MapToWritableRackRequest ----------
 
-// TestMapToWritableRackRequestNil verifies that MapToWritableRackRequest returns
-// an error when given a nil device.
-//
-// Why it matters: rack creation must reject nil input rather than panic, so a
-// missing rack record fails cleanly during export.
-// Inputs: a nil device. Outputs: a non-nil error.
-// Data choice: nil is the boundary case guarded before any field access.
 func TestMapToWritableRackRequestNil(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -50,14 +43,6 @@ func TestMapToWritableRackRequestNil(t *testing.T) {
 	}
 }
 
-// TestMapToWritableRackRequestBasic verifies that MapToWritableRackRequest sets
-// the rack name and defaults UHeight to 48 when no u_height metadata is present.
-//
-// Why it matters: racks export with a sane default height so Nautobot can place
-// devices by rack unit even when the cani record omits the height.
-// Inputs: a rack device named "Rack-A01" with location/status cached and no
-// u_height metadata. Outputs: a request with Name "Rack-A01" and UHeight 48.
-// Data choice: omitting u_height drives the 48U default branch.
 func TestMapToWritableRackRequestBasic(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -95,14 +80,6 @@ func TestMapToWritableRackRequestBasic(t *testing.T) {
 	}
 }
 
-// TestMapToWritableRackRequestCustomHeight verifies that MapToWritableRackRequest
-// honors the device's own height instead of the 48U default.
-//
-// Why it matters: non-standard racks (e.g. 42U) must export with their real
-// height so device positions remain valid in Nautobot.
-// Inputs: a rack device with UHeight 42 and cached location/status. Outputs: a
-// request with UHeight 42.
-// Data choice: 42 (not the 48 default) proves the field overrides the default.
 func TestMapToWritableRackRequestCustomHeight(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -135,16 +112,6 @@ func TestMapToWritableRackRequestCustomHeight(t *testing.T) {
 	}
 }
 
-// TestMapToWritableRackRequestNoLocation verifies that MapToWritableRackRequest
-// returns an error when no location can be resolved (no metadata, no default, no
-// parent rack).
-//
-// Why it matters: Nautobot racks require a location; failing early stops an
-// invalid rack create instead of letting the API reject it later.
-// Inputs: a rack device with only Name/ID and a mapper with no DefaultLocation.
-// Outputs: a non-nil error.
-// Data choice: an empty MapperOpts removes every location source, forcing the
-// "location is required" error.
 func TestMapToWritableRackRequestNoLocation(t *testing.T) {
 	cache := NewLookupCache(nil)
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
@@ -162,15 +129,6 @@ func TestMapToWritableRackRequestNoLocation(t *testing.T) {
 
 // ---------- MapToWritableRackRequest error path ----------
 
-// TestMapToWritableRackRequestNoStatus verifies that MapToWritableRackRequest
-// returns a non-nil error when the rack's status cannot be resolved.
-//
-// Why it matters: racks exported to Nautobot require a status; mapping must fail
-// rather than create a rack with a missing status reference.
-// Inputs: a CaniDeviceType (Name "Rack-Fail") with its location cached but a
-// mapper with empty DefaultStatus. Outputs: a non-nil error.
-// Data choice: caching the location while leaving status unsatisfiable isolates
-// status resolution as the failure point for the rack request.
 func TestMapToWritableRackRequestNoStatus(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -191,18 +149,6 @@ func TestMapToWritableRackRequestNoStatus(t *testing.T) {
 
 // ---------- MapToWritableRackRequest custom fields ----------
 
-// TestMapToWritableRackRequestCustomFields verifies MapToWritableRackRequest
-// sends the rack device's custom fields and nothing from its provider
-// metadata.
-//
-// Why it matters: u_height/rack_position map to first-class Nautobot rack
-// fields, so leaking them into CustomFields would duplicate data and risk a
-// schema-invalid rack create.
-// Inputs: a CaniDeviceType with custom fields custom_key/site_code whose
-// ProviderMetadata holds u_height and rack_position. Outputs: a
-// WritableRackRequest with only the two custom fields.
-// Data choice: provider metadata holds the two keys a rack mapper is most
-// likely to pick up by mistake.
 func TestMapToWritableRackRequestCustomFields(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()
@@ -257,15 +203,6 @@ func TestMapToWritableRackRequestCustomFields(t *testing.T) {
 	}
 }
 
-// TestMapToWritableRackRequestDefaultHeight verifies MapToWritableRackRequest
-// defaults UHeight to 48 when the device records no height.
-//
-// Why it matters: a rack created in Nautobot needs a sane height, so cani must
-// supply a default rather than emit a zero-height rack.
-// Inputs: a CaniDeviceType with no height. Outputs: a
-// WritableRackRequest whose UHeight is 48.
-// Data choice: a device with only a name isolates the default-height branch
-// with no other fields interfering.
 func TestMapToWritableRackRequestDefaultHeight(t *testing.T) {
 	cache := NewLookupCache(nil)
 	locID := uuid.New()

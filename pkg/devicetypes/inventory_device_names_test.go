@@ -31,17 +31,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestGenerateDeviceNames verifies GenerateDeviceNames assigns a cani-prefixed
-// name derived from the serial to unnamed devices while leaving already-named
-// devices untouched.
-//
-// Why it matters: Nautobot requires every device to have a name, so the
-// exporter must synthesize stable names for inventory entries that lack one
-// without clobbering names operators already set.
-// Inputs: an Inventory with one unnamed node (serial "SN123") and one already
-// named "my-server". Outputs: in-place names "cani-SN123" and "my-server".
-// Data choice: a populated serial exercises the highest-priority naming source,
-// while the pre-named device guards the no-overwrite branch.
 func TestGenerateDeviceNames(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -97,17 +86,6 @@ func TestGenerateDeviceNames(t *testing.T) {
 	}
 }
 
-// TestDisambiguateDeviceNames verifies DisambiguateDeviceNames suffixes
-// colliding device names to make them unique and leaves singleton names alone.
-//
-// Why it matters: Nautobot enforces name uniqueness per location+tenant, so two
-// inventory devices sharing a name must be split before export or one create
-// will fail.
-// Inputs: subtests with two nodes both named "server" (serials SN-A/SN-B) and a
-// lone "unique-server". Outputs: the duplicates become distinct names; the
-// unique name is unchanged.
-// Data choice: distinct serials let the function append serial-based suffixes,
-// its primary disambiguation strategy.
 func TestDisambiguateDeviceNames(t *testing.T) {
 	t.Run("duplicate names get suffixed", func(t *testing.T) {
 		id1 := uuid.New()
@@ -146,16 +124,6 @@ func TestDisambiguateDeviceNames(t *testing.T) {
 
 // ---------- GenerateDeviceNames (additional branches) ----------
 
-// TestGenerateDeviceNamesAllBranches verifies name generation picks serial,
-// then slug, then model, then UUID, leaves already-named devices alone, and
-// names "system"-typed devices via the UUID fallback.
-//
-// Why it matters: Nautobot devices require a name; unnamed cani devices must get
-// a deterministic, identifiable "cani-" name or they cannot be created.
-// Inputs: six devices each missing one identifier tier (plus a named one).
-// Outputs: in-place Name fields following the priority order.
-// Data choice: one device per branch proves the precedence; "ProLiant DL380"
-// checks the model lowercasing/space-to-dash transform.
 func TestGenerateDeviceNamesAllBranches(t *testing.T) {
 	nodeID := uuid.New()
 	slugID := uuid.New()
@@ -200,17 +168,6 @@ func TestGenerateDeviceNamesAllBranches(t *testing.T) {
 
 // ---------- DisambiguateDeviceNames (additional cases) ----------
 
-// TestDisambiguateDeviceNamesAllSuffixes verifies duplicate names are made
-// unique via serial, rack-position, or UUID suffixes (in that priority).
-//
-// Why it matters: Nautobot enforces device-name uniqueness per location/tenant,
-// so colliding cani names must be disambiguated before export or the second
-// create fails.
-// Inputs: three devices all named "dup-server" with differing identifiers and a
-// rack for the position suffix.
-// Outputs: three now-unique names with the expected suffix formats.
-// Data choice: giving each duplicate a different identifier forces all three
-// suffix branches and the post-check asserts no name remains duplicated.
 func TestDisambiguateDeviceNamesAllSuffixes(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()
@@ -256,15 +213,6 @@ func TestDisambiguateDeviceNamesAllSuffixes(t *testing.T) {
 	}
 }
 
-// TestDisambiguateDeviceNamesNoDuplicates verifies devices with already-unique
-// names are left unchanged.
-//
-// Why it matters: disambiguation must not rewrite names that are already valid,
-// which would churn Nautobot records and break stable identity across exports.
-// Inputs: two devices with distinct names "server-1" and "server-2".
-// Outputs: both names unchanged.
-// Data choice: two unique names exercise the len<=1 group skip, the inverse of
-// the all-suffixes test.
 func TestDisambiguateDeviceNamesNoDuplicates(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()
@@ -289,15 +237,6 @@ func TestDisambiguateDeviceNamesNoDuplicates(t *testing.T) {
 
 // ---------- GenerateDeviceNames with Model path ----------
 
-// TestGenerateDeviceNamesModelPath verifies GenerateDeviceNames derives a name
-// from the device Model when Name is empty, slugified under a "cani-" prefix.
-//
-// Why it matters: Nautobot requires a device name, so unnamed cani devices need
-// a deterministic, human-readable fallback before export.
-// Inputs: a node device with empty Name and Model="HPE DL380 Gen10".
-// Outputs: the device's Name set to "cani-hpe-dl380-gen10" in place.
-// Data choice: a spaced, mixed-case model proves the lowercase/space-to-dash
-// slugging.
 func TestGenerateDeviceNamesModelPath(t *testing.T) {
 	id := uuid.New()
 	inv := &Inventory{
@@ -312,14 +251,6 @@ func TestGenerateDeviceNamesModelPath(t *testing.T) {
 	}
 }
 
-// TestGenerateDeviceNamesSkipsNonDevice verifies GenerateDeviceNames leaves the
-// Name untouched for inventory entries that are not the device category.
-//
-// Why it matters: only Nautobot "device" objects need generated names; racks and
-// other categories must not be renamed by this pass.
-// Inputs: an entry with Type="rack" and empty Name. Outputs: the Name stays empty
-// (the entry is skipped).
-// Data choice: Type="rack" exercises the ClassifyForNautobot non-device branch.
 func TestGenerateDeviceNamesSkipsNonDevice(t *testing.T) {
 	id := uuid.New()
 	inv := &Inventory{
@@ -333,14 +264,6 @@ func TestGenerateDeviceNamesSkipsNonDevice(t *testing.T) {
 	}
 }
 
-// TestGenerateDeviceNamesUUIDFallback verifies GenerateDeviceNames falls back to
-// the UUID prefix when a device has no serial, slug, or model.
-//
-// Why it matters: even a device with no descriptive fields must still receive a
-// unique, stable name so the export can create it in Nautobot.
-// Inputs: a node device with empty Name and no serial/slug/model.
-// Outputs: Name set to "cani-" plus the first 8 chars of the device UUID.
-// Data choice: omitting every name source forces the last-resort UUID branch.
 func TestGenerateDeviceNamesUUIDFallback(t *testing.T) {
 	id := uuid.New()
 	inv := &Inventory{
@@ -357,15 +280,6 @@ func TestGenerateDeviceNamesUUIDFallback(t *testing.T) {
 
 // ---------- DisambiguateDeviceNames — RackPosition without rack name ----------
 
-// TestDisambiguateDeviceNamesRackPositionNoName verifies DisambiguateDeviceNames
-// makes duplicate names unique using the rack position when the rack is unnamed.
-//
-// Why it matters: Nautobot enforces name uniqueness per location, so colliding
-// device names must be disambiguated before export.
-// Inputs: two "dup-node" devices at positions 3 and 7 sharing an unnamed rack.
-// Outputs: the two devices end with different Names (position suffixes).
-// Data choice: no serials plus an empty rack name forces the rack-position
-// branch rather than the serial or index suffix.
 func TestDisambiguateDeviceNamesRackPositionNoName(t *testing.T) {
 	id1 := uuid.New()
 	id2 := uuid.New()

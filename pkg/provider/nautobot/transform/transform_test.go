@@ -34,21 +34,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestTransform verifies Transform dispatches to the legacy copy path when raw
-// data is nil and to the raw-mapping path otherwise, wiring locations, racks, and
-// devices end to end.
-//
-// Why it matters: Transform is the package entry point that turns a Nautobot
-// import into a CANI TransformResult; it must preserve the legacy behavior for
-// nil input while running the full mapper pipeline (with status/role resolution
-// and rack/device-type linking) for raw input.
-// Inputs: an existing inventory with nil raw, an empty RawData, and a populated
-// RawData with one location/rack/device plus statuses and roles. Outputs: the
-// TransformResult, asserted by entity counts, resolved location/rack/device
-// links, and device model/status/role.
-// Data choice: the end-to-end case threads a single device through device-type,
-// status, and role lookups so the assertions prove the pipeline resolves
-// "DL380", "Active", and "Compute" rather than passing UUIDs straight through.
 func TestTransform(t *testing.T) {
 	t.Run("nil raw data uses legacy path", func(t *testing.T) {
 		devID := uuid.New()
@@ -208,17 +193,6 @@ func TestTransform(t *testing.T) {
 	})
 }
 
-// TestTransformLegacy verifies transformLegacy copies existing inventory devices
-// into the result unchanged.
-//
-// Why it matters: when no raw Nautobot data is supplied, Transform falls back to
-// this path, so the existing in-memory devices must be carried into the
-// TransformResult without loss.
-// Inputs: an empty inventory and an inventory holding two devices. Outputs: the
-// TransformResult's device map, asserted by count, IDs, and names.
-// Data choice: two devices prove every entry is copied rather than a single-item
-// case that could pass by coincidence, and the empty case proves the path is safe
-// with no devices.
 func TestTransformLegacy(t *testing.T) {
 	t.Run("empty inventory returns empty result", func(t *testing.T) {
 		result, err := transformLegacy(devicetypes.Inventory{})

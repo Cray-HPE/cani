@@ -64,11 +64,6 @@ func loadAndSave(t *testing.T, path string) string {
 	return string(written)
 }
 
-// TestLoadKeepsAnAbsoluteDatastore verifies an absolute datastore path is used
-// and saved exactly as the user wrote it.
-//
-// Why it matters: a user who names a datastore chose that file. Nothing may
-// redirect it.
 func TestLoadKeepsAnAbsoluteDatastore(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -84,13 +79,6 @@ func TestLoadKeepsAnAbsoluteDatastore(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsARelativeDatastore verifies a relative datastore path is an
-// error that says what is wrong, and that the config file is left as it was.
-//
-// Why it matters: a relative path used to be moved next to the config file
-// under its base name, so "inventory/site-a.json" silently became
-// "site-a.json" in another directory.
-// Data choice: a path with a directory part, which the old rule dropped.
 func TestLoadRejectsARelativeDatastore(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -122,17 +110,6 @@ func TestLoadRejectsARelativeDatastore(t *testing.T) {
 // releases read both as canidb.json next to the config file.
 var earlierDatastoreValues = []string{".cani/canidb.json", "~/.cani/canidb.json"}
 
-// TestLoadRewritesAnEarlierDatastoreValueToTheFileBesideTheConfig verifies
-// each relative value an earlier release wrote or documented becomes the
-// absolute path of the datastore it pointed at, once.
-//
-// Why it matters: every config written by a release up to 0.6 holds
-// ".cani/canidb.json", and one written after the README holds
-// "~/.cani/canidb.json". Refusing them would stop every existing install, and
-// dropping them would orphan an inventory kept beside a config named with
-// --config.
-// Inputs: a config with that value and a datastore next to it. Outputs: the
-// absolute path in memory and in the file, and the same again on a second load.
 func TestLoadRewritesAnEarlierDatastoreValueToTheFileBesideTheConfig(t *testing.T) {
 	for _, value := range earlierDatastoreValues {
 		t.Run(value, func(t *testing.T) {
@@ -161,13 +138,6 @@ func TestLoadRewritesAnEarlierDatastoreValueToTheFileBesideTheConfig(t *testing.
 	}
 }
 
-// TestLoadDropsAnEarlierDatastoreValueWhenNoFileIsBesideTheConfig verifies
-// each relative value an earlier release wrote or documented is removed when
-// it points at no file, so the default location applies.
-//
-// Why it matters: someone who moves a config to the new config directory and
-// the datastore to the new data directory must not have the config point back
-// at an empty path next to itself.
 func TestLoadDropsAnEarlierDatastoreValueWhenNoFileIsBesideTheConfig(t *testing.T) {
 	for _, value := range earlierDatastoreValues {
 		t.Run(value, func(t *testing.T) {
@@ -187,13 +157,6 @@ func TestLoadDropsAnEarlierDatastoreValueWhenNoFileIsBesideTheConfig(t *testing.
 	}
 }
 
-// TestLoadDoesNotExpandATilde verifies a datastore path under ~/ is refused
-// unless it is the one value the README showed.
-//
-// Why it matters: accepting "~/.cani/canidb.json" must not read as cani
-// expanding ~. Earlier releases never did: they read that value as a file next
-// to the config. A user who writes another ~/ path means a file in the home
-// directory, and would get one somewhere else.
 func TestLoadDoesNotExpandATilde(t *testing.T) {
 	orig := Cfg
 	defer func() { Cfg = orig }()
@@ -209,16 +172,6 @@ func TestLoadDoesNotExpandATilde(t *testing.T) {
 	}
 }
 
-// TestDatastoreNamedInReadsEveryConfigFormat verifies the datastore a config
-// names can be read from the current format and from both legacy formats, and
-// that a config which names none, or cannot be read, gives "".
-//
-// Why it matters: the message for a config left in ~/.cani must know whether
-// that config names its datastore in full before it tells anyone to move the
-// datastore. Such configs are as often in a legacy format as in the current
-// one.
-// Data choice: the 0.3.x fixture names a datastore under session.domain_options
-// and the 0.4.x fixture, under session.domains, names none.
 func TestDatastoreNamedInReadsEveryConfigFormat(t *testing.T) {
 	dir := t.TempDir()
 	cases := []struct {

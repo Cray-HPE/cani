@@ -8,14 +8,6 @@ import (
 	"testing"
 )
 
-// TestPackageImportsNothingFromInternal verifies this package depends on no
-// package under cani's internal tree.
-//
-// Why it matters: this package is the portable model. A path, config or CLI
-// decision that reaches it through an internal import ties every user of the
-// model to one application's choices. What the model needs from the
-// application is passed in, as LoadOptions.ReposDir is.
-// Inputs: the import lists of the package's own non-test files.
 func TestPackageImportsNothingFromInternal(t *testing.T) {
 	const internal = "github.com/Cray-HPE/cani/internal/"
 	entries, err := os.ReadDir(".")

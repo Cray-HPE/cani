@@ -32,19 +32,6 @@ import (
 	"testing"
 )
 
-// TestParseProviderMetadataFields_ReadsBothEntryForms verifies an entry
-// names a provider and a key, and optionally the custom field to send it as.
-//
-// Why it matters: the list is typed by hand into a config file; a misread
-// entry would send the wrong provider's value, or send it under a key
-// Nautobot has no definition for and drops.
-// Inputs: "csm.xname", a renamed "csm.nid=node_id", a key that itself
-// holds a dot, an entry with spaces around it and around its "=", and an
-// entry listed twice.
-// Outputs: the provider, key and custom-field key of each, once.
-// Data choice: the dotted key proves only the first dot ends the provider,
-// since a provider slug has no dot and a key may; the spaced rename is how
-// the entry reads most naturally in a YAML list.
 func TestParseProviderMetadataFields_ReadsBothEntryForms(t *testing.T) {
 	// Act.
 	fields, err := ParseProviderMetadataFields([]string{
@@ -68,18 +55,6 @@ func TestParseProviderMetadataFields_ReadsBothEntryForms(t *testing.T) {
 	}
 }
 
-// TestParseProviderMetadataFields_RefusesWhatItCannotSend verifies an entry
-// with no provider, no key or no custom-field key is an error that quotes
-// it, and that two keys cannot be sent as one custom field.
-//
-// Why it matters: an entry that was skipped would leave a field the
-// operator asked for out of every export without a word, and two sources
-// for one custom field would make the value depend on their order.
-// Inputs: one malformed list per case.
-// Outputs: an error that says what it is about and quotes the entry.
-// Data choice: each malformed entry is a plausible typo: a bare key, a
-// missing key, a dangling "=", a key that is only a space, and a rename
-// that collides with another entry's default name.
 func TestParseProviderMetadataFields_RefusesWhatItCannotSend(t *testing.T) {
 	tests := []struct {
 		name string
@@ -111,14 +86,6 @@ func TestParseProviderMetadataFields_RefusesWhatItCannotSend(t *testing.T) {
 	}
 }
 
-// TestParseProviderMetadataFields_NoEntriesSendNothing verifies an empty
-// list, the default, yields an empty projection.
-//
-// Why it matters: the default has to mean that no provider metadata is
-// exported, not an error.
-// Inputs: a nil list and an empty one. Outputs: no fields and no error.
-// Data choice: both, because the option arrives as either depending on
-// whether the config file has the key.
 func TestParseProviderMetadataFields_NoEntriesSendNothing(t *testing.T) {
 	for _, list := range [][]string{nil, {}} {
 		// Act.

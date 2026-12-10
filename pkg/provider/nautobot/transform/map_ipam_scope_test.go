@@ -100,20 +100,6 @@ func scopeAll(raw scopedRaw, vrfs map[uuid.UUID]*devicetypes.CaniVRF, prefixes m
 	return append(warnings, ScopeIPAddresses(addresses, raw.addresses, prefixes)...)
 }
 
-// TestScopeIPAMPreservesNamespaceParentAndMemberships verifies the scoping
-// pass stamps namespaces, keeps the Nautobot parent inside the namespace,
-// derives the address namespace from its parent, and attaches VRF
-// memberships only where an assignment record exists.
-//
-// Why it matters: the pre-namespace import dropped namespaces and recomputed
-// parents across the whole inventory, so two tenants with identical address
-// text collapsed into one hierarchy.
-// Inputs: the two-tenant fixture with input order reversed. Outputs: no
-// warnings; each /24 parented to its own tenant's /8, each host parented to
-// its own /24 with the tenant namespace, blue VRFs in both namespaces, and a
-// membership on tenant-a's /24 only.
-// Data choice: identical CIDR, host and VRF text across tenants means only the
-// namespace references can explain the separation.
 func TestScopeIPAMPreservesNamespaceParentAndMemberships(t *testing.T) {
 	raw := newScopedRaw()
 	slices.Reverse(raw.prefixes)
@@ -135,21 +121,6 @@ func TestScopeIPAMPreservesNamespaceParentAndMemberships(t *testing.T) {
 	assertMembershipOnTenantAOnly(t, prefixes, vrfs, raw)
 }
 
-// TestScopeIPAMLeavesOutUnresolvedScopeButKeepsOmitted verifies an object
-// whose namespace reference is unknown is left out and reported, while an
-// object with no namespace reference at all keeps the Global default.
-//
-// Why it matters: an unresolved imported namespace is not evidence of Global;
-// filing it there would merge a tenant network into the default one. A
-// genuinely omitted reference, as in older fixtures, is the only case that
-// may default.
-// Inputs: a VRF and a prefix referencing an unknown namespace, a prefix with
-// no namespace reference, and an address whose parent prefix was not
-// imported. Outputs: three warnings naming the VRF, the prefix and the
-// address; those three removed; the plain prefix retained with an empty
-// (Global) namespace.
-// Data choice: the four objects cover the VRF, prefix, omitted and
-// missing-parent branches independently.
 func TestScopeIPAMLeavesOutUnresolvedScopeButKeepsOmitted(t *testing.T) {
 	unknownNS, plainID := uuid.New(), uuid.New()
 	vrf := nautobotapi.VRF{Id: oaPtr(uuid.New()), Name: "blue"}
@@ -182,18 +153,6 @@ func TestScopeIPAMLeavesOutUnresolvedScopeButKeepsOmitted(t *testing.T) {
 	}
 }
 
-// TestScopePrefixesDetachesChildOfLeftOutParent verifies a prefix whose
-// Nautobot parent was left out of the result keeps no parent, so the merge
-// derives one instead of rejecting the import.
-//
-// Why it matters: linking from an index built before the namespace pass left
-// the child pointing at a removed record, and relationship validation then
-// failed the whole import for one unresolvable parent.
-// Inputs: a parent prefix in an unknown namespace and a child in a known one
-// that references it. Outputs: one warning for the parent, the child retained
-// with a nil parent, and a merge into an empty inventory that succeeds.
-// Data choice: parent and child in different namespaces is the only shape
-// that leaves one out and keeps the other.
 func TestScopePrefixesDetachesChildOfLeftOutParent(t *testing.T) {
 	knownNS, parentID, childID := uuid.New(), uuid.New(), uuid.New()
 	parent := nautobotapi.Prefix{Id: oaPtr(parentID), Prefix: "10.0.0.0/8"}
@@ -217,20 +176,6 @@ func TestScopePrefixesDetachesChildOfLeftOutParent(t *testing.T) {
 	}
 }
 
-// TestScopeIPAMSurvivesMergeAndReimport verifies the scoped transform merges
-// into an inventory as two separate hierarchies and that importing the same
-// data again changes nothing.
-//
-// Why it matters: the integration spec covers this only against a live
-// Nautobot; here the full Transform → MergeTransformResult path is exercised
-// offline, including the second import a round-trip performs.
-// Inputs: the two-tenant fixture as RawData, transformed and merged twice into
-// one inventory. Outputs: no warnings; four prefixes, two addresses and two
-// VRFs after each round, each /24 under its own /8 and each host under its
-// own /24 with the tenant namespace, and the membership on tenant-a's /24
-// only.
-// Data choice: identical CIDR, host and VRF text across tenants means a merge
-// that ignored the namespace would collide on every record.
 func TestScopeIPAMSurvivesMergeAndReimport(t *testing.T) {
 	raw := newScopedRaw()
 	rawData := &RawData{

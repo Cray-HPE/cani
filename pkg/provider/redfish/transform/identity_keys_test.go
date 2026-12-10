@@ -33,18 +33,6 @@ import (
 	import_ "github.com/Cray-HPE/cani/pkg/provider/redfish/import"
 )
 
-// TestTransformDeclaresTheBMCNamesAsIdentity verifies the result Transform
-// returns declares the BMC's FQDN and host name as the keys that identify a
-// device.
-//
-// Why it matters: the merge compares only the keys a result declares; two
-// servers of one product name reached through different BMCs must stay two
-// records, which the declared keys are what keeps them.
-// Inputs: one ServiceRoot through the provider getter.
-// Outputs: IdentityKeys equal to ["bmc_fqdn", "bmc_hostname"], in that
-// order, since the first key both devices hold decides.
-// Data choice: the test root, so the declaration is shown on a result that
-// also holds a device.
 func TestTransformDeclaresTheBMCNamesAsIdentity(t *testing.T) {
 	// Arrange.
 	withProviderGetter(t, []import_.ServiceRoot{testRoot()})

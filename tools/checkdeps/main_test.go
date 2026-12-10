@@ -34,13 +34,6 @@ import (
 	"testing"
 )
 
-// TestRunChecksDirectDependencies verifies the guard follows Go module syntax.
-//
-// Why it matters: comments must neither hide direct dependencies nor reject
-// valid declarations, and malformed manifests must fail closed.
-// Inputs: manifests and an allowlist. Outputs: errors or sanctioned counts.
-// Data choice: the reported comment cases, quoted paths and genuine indirect
-// annotations distinguish Go parsing from the previous text approximation.
 func TestRunChecksDirectDependencies(t *testing.T) {
 	cases := []struct {
 		name         string
@@ -99,12 +92,6 @@ func assertResult(t *testing.T, err error, output, wantError, wantCount string) 
 	}
 }
 
-// TestRunRejectsMissingInputs verifies absent files and empty policies fail closed.
-//
-// Why it matters: a missing policy must not silently permit third-party imports.
-// Inputs: missing paths or an empty allowlist. Outputs: actionable errors.
-// Data choice: one direct dependency makes an empty policy distinguishable from
-// the valid no-dependency manifest in TestRunChecksDirectDependencies.
 func TestRunRejectsMissingInputs(t *testing.T) {
 	tempDir := t.TempDir()
 	modulePath := writeFixture(t, tempDir, "go.mod", "module example.com/guard\nrequire example.com/unapproved v1.0.0\n")

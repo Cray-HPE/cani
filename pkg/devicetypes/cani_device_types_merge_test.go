@@ -30,18 +30,6 @@ import (
 	"testing"
 )
 
-// TestMergePropertiesCarriesDeclaredModuleBays verifies the bays an incoming
-// record declares replace the existing ones and report a change, while an
-// incoming record that declares none leaves the existing bays untouched.
-//
-// Why it matters: a device re-imported from Nautobot carries the bays Nautobot
-// declares; without this the existing record keeps the library's bay names and
-// the merge clears every module bay Nautobot spells differently.
-// Inputs: a receiver declaring PCIe1, an incoming record declaring "Slot B",
-// then an incoming record declaring nothing. Outputs: true and ["Slot B"], then
-// false and ["Slot B"].
-// Data choice: "Slot B" is a spelling no library template uses, so the result
-// can only come from the incoming record.
 func TestMergePropertiesCarriesDeclaredModuleBays(t *testing.T) {
 	d := &CaniDeviceType{Name: "srv", ModuleBays: []ModuleBaySpec{{Name: "PCIe1"}}}
 	declared := []ModuleBaySpec{{Name: "Slot B", Position: "2"}}
@@ -54,17 +42,6 @@ func TestMergePropertiesCarriesDeclaredModuleBays(t *testing.T) {
 	}
 }
 
-// TestMergePropertiesCarriesPlatform verifies an incoming platform replaces the
-// existing one and reports a change, while an incoming record with no platform
-// leaves it set.
-//
-// Why it matters: a re-import from Nautobot carries the platform Nautobot
-// holds; without this the merge drops it and the next export cannot send it.
-// Inputs: a receiver with platform "Cumulus Linux", an incoming record with
-// "AOS-CX", then an incoming record with none. Outputs: true and "AOS-CX", then
-// false and "AOS-CX".
-// Data choice: two real platform names, so a kept value cannot be mistaken for
-// the incoming one.
 func TestMergePropertiesCarriesPlatform(t *testing.T) {
 	d := &CaniDeviceType{Name: "sw", Platform: "Cumulus Linux"}
 

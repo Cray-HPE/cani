@@ -45,13 +45,6 @@ func childrenOf(inv *devicetypes.Inventory, parentID uuid.UUID) map[string]*devi
 	return out
 }
 
-// TestAddDeviceInstallsIntoBay verifies --parent accepts a chassis name and
-// installs the child in the first free bay, or the bay named by --bay.
-//
-// Why it matters: half-width switches and blades live in a parent device's
-// bays; the bay is what Nautobot export installs them into. Inputs: a 1U
-// chassis with two bays; one add without --bay, one with --bay "bay 2" (case
-// differs). Outputs: Bay 1 then Bay 2, parent = chassis, no own rack position.
 func TestAddDeviceInstallsIntoBay(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	chassisID := cmdtest.AddChassisWithBays(inventory, rackID, "chassis-15", 15, "Bay 1", "Bay 2")
@@ -77,12 +70,6 @@ func TestAddDeviceInstallsIntoBay(t *testing.T) {
 	}
 }
 
-// TestAddDeviceQtyFillsBays verifies a multi-quantity add assigns each new
-// child a distinct bay.
-//
-// Why it matters: all devices in one add are built before saving, so the bay
-// check must see earlier devices from the same command. Inputs: --qty 2 into
-// an empty two-bay chassis. Outputs: one child in each bay.
 func TestAddDeviceQtyFillsBays(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	chassisID := cmdtest.AddChassisWithBays(inventory, rackID, "chassis-15", 15, "Bay 1", "Bay 2")
@@ -101,12 +88,6 @@ func TestAddDeviceQtyFillsBays(t *testing.T) {
 	}
 }
 
-// TestAddDeviceBayErrors verifies bay mistakes fail before anything is saved.
-//
-// Why it matters: a bad bay caught at add time is far easier to fix than a
-// Nautobot rejection during export. Inputs: --bay with --rack, an unknown bay,
-// and a third child for a full two-bay chassis. Outputs: an error naming the
-// problem and zero saves for each.
 func TestAddDeviceBayErrors(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -136,13 +117,6 @@ func TestAddDeviceBayErrors(t *testing.T) {
 	}
 }
 
-// TestAddDeviceParentByNameWithoutBays verifies --parent by name still works
-// for a rack and for a parent device that has no bays.
-//
-// Why it matters: --parent previously took only a UUID; names must resolve,
-// and parents without bays must keep the old plain-parent behavior. Inputs: a
-// rack name, and a server name. Outputs: the device parented to each, with no
-// bay recorded.
 func TestAddDeviceParentByNameWithoutBays(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	serverID := cmdtest.AddDevice(inventory, rackID, "server-01", 10)

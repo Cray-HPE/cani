@@ -63,16 +63,6 @@ func isDefinitionLine(line string) bool {
 	return strings.HasPrefix(line, `custom field "`) && strings.Contains(line, " defined for ")
 }
 
-// TestMigrateV1Alpha9MovesUnownedMetadataToCustomFields verifies the values
-// no provider owns leave provider metadata for the custom fields.
-//
-// Why it matters: from v1alpha10 the exporter sends custom fields only, so a
-// value left behind would silently stop reaching Nautobot.
-// Inputs: a rack holding a pair typed with --metadata, a key outside any
-// bucket, and a CSM bucket. Outputs: v1alpha10, both unowned values as custom
-// fields, the CSM bucket alone in provider metadata.
-// Data choice: one object carries all three kinds of holder, so the split
-// between what moves and what stays is visible in a single comparison.
 func TestMigrateV1Alpha9MovesUnownedMetadataToCustomFields(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	inventory.SchemaVersion = devicetypes.SchemaVersionV1Alpha9
@@ -98,17 +88,6 @@ func TestMigrateV1Alpha9MovesUnownedMetadataToCustomFields(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9FoldsEveryObjectKind verifies no kind of object is
-// skipped.
-//
-// Why it matters: a kind the migration forgot would keep a nautobot bucket
-// that nothing reads or can edit once --metadata is gone.
-// Inputs: one object of every kind that carries metadata, and an interface
-// spec on a device and on a module, each with one typed pair. Outputs: every
-// one holds the pair as a custom field and no provider metadata; nothing is
-// reported.
-// Data choice: the kinds are listed by hand rather than discovered, so a new
-// collection has to be added here and to the migration alike.
 func TestMigrateV1Alpha9FoldsEveryObjectKind(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	module := &devicetypes.CaniModuleType{ID: uuid.New(), Name: "nic-1",
@@ -151,18 +130,6 @@ func TestMigrateV1Alpha9FoldsEveryObjectKind(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9ReplacesCustomFieldAndReportsIt verifies a typed value
-// overrides a different custom field of the same key and says so without
-// printing either value.
-//
-// Why it matters: provider metadata won that collision on every export, so
-// keeping the custom field would change what Nautobot receives; and a custom
-// field can hold a credential, which must not reach a log.
-// Inputs: a VLAN whose custom field and typed pair disagree on one key, and
-// a prefix where they agree. Outputs: the VLAN holds the typed value and is
-// reported by name, ID and key; the prefix is not reported.
-// Data choice: the two values are distinctive strings, so finding either in
-// the report proves a leak.
 func TestMigrateV1Alpha9ReplacesCustomFieldAndReportsIt(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	vlan, prefix := inventory.VLANs[ids.vlanID], inventory.Prefixes[ids.prefixID]
@@ -183,17 +150,6 @@ func TestMigrateV1Alpha9ReplacesCustomFieldAndReportsIt(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9KeepsTheCopyExportSent verifies that of two copies of
-// one key, the one the exporter sent becomes the custom field.
-//
-// Why it matters: the migration must never make live a value that an export
-// was not already sending; a typed pair shadowed by another holder was dead.
-// Inputs: a cable whose typed pair shares its key with a key outside the
-// buckets, or with another provider's bucket. Outputs: the custom field the
-// exporter's name-ordered projection produced, the other provider's bucket
-// untouched, and a line for each unowned copy dropped.
-// Data choice: keys and provider names are picked on both sides of
-// "nautobot" in sort order, which is what decided the winner.
 func TestMigrateV1Alpha9KeepsTheCopyExportSent(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -252,16 +208,6 @@ func TestMigrateV1Alpha9KeepsTheCopyExportSent(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9MovesRackNumberToHPCMBucket verifies the one key a
-// provider wrote outside its bucket goes home instead of becoming a custom
-// field.
-//
-// Why it matters: the HPCM provider owns a rack's number; as a custom field
-// it would be a second copy the next HPCM import cannot update.
-// Inputs: a rack with rack_number outside any bucket, as HPCM wrote it.
-// Outputs: the number under the hpcm bucket, no custom field, no report.
-// Data choice: the number is a float64, which is what a JSON datastore
-// yields for the integer HPCM stored.
 func TestMigrateV1Alpha9MovesRackNumberToHPCMBucket(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	rack := inventory.Racks[ids.rackID]
@@ -279,18 +225,6 @@ func TestMigrateV1Alpha9MovesRackNumberToHPCMBucket(t *testing.T) {
 	assertReported(t, report)
 }
 
-// TestMigrateV1Alpha9DeviceRole verifies a device's role field ends up
-// holding the role an export sent, whichever holder it was read from.
-//
-// Why it matters: the exporter stops reading provider metadata for a role,
-// so a device whose role lived there would be exported with the default role
-// unless the field is filled; and a role the exporter passed over must not
-// replace the one Nautobot already has.
-// Inputs: a device with a role in the field, typed with --metadata, outside
-// the buckets, or in another provider's bucket, alone and in combination.
-// Outputs: the role field, the provider metadata left, and the report.
-// Data choice: csm sorts before nautobot and redfish after it, the two
-// positions that decided which bucket the exporter read first.
 func TestMigrateV1Alpha9DeviceRole(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -382,17 +316,6 @@ func TestMigrateV1Alpha9DeviceRole(t *testing.T) {
 	}
 }
 
-// TestMigrateV1Alpha9RackKeptAsDevice verifies a cabinet stored as a device
-// keeps the keys the exporter sent for a rack and loses the geometry it
-// reserved but never sent.
-//
-// Why it matters: a CSM cabinet is a device mounted in its own rack; giving
-// it the typed rack position would make it occupy slots in that rack, and
-// its role was a custom field of the rack, not a device role.
-// Inputs: a cabinet device with a typed role, height, rack position and one
-// ordinary pair. Outputs: role and the pair as custom fields, the role,
-// height and position fields untouched, and a line for each geometry key.
-// Data choice: the values are text, which is how --metadata stored numbers.
 func TestMigrateV1Alpha9RackKeptAsDevice(t *testing.T) {
 	inventory, ids := newCRUDInventory(t)
 	cabinet := &devicetypes.CaniDeviceType{ID: uuid.New(), Name: "x3000", Type: devicetypes.TypeCabinet, Parent: ids.rackID}

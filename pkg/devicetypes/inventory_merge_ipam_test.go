@@ -45,22 +45,6 @@ func merged(t *testing.T) func(map[uuid.UUID]uuid.UUID, error) map[uuid.UUID]uui
 	}
 }
 
-// TestMergeIPAMDeduplicatesByNaturalKey verifies each IPAM merge collapses an
-// incoming object onto the existing one that shares its natural key.
-//
-// Why it matters: a provider mints fresh UUIDs on every import, so re-importing
-// the same source must not double every VLAN, prefix, address and VRF in the
-// inventory. UUID equality cannot do that job; only the natural key can. The
-// returned remap is what lets every reference to the discarded UUID be rewritten
-// afterwards, so a merge that deduplicated but returned the wrong mapping would
-// leave dangling references.
-// Inputs: an inventory seeded with one of each IPAM type, then a merge of a
-// second object of each type carrying a different UUID but the same natural key.
-// Outputs: the collection size is unchanged and the remap points the incoming
-// UUID at the pre-existing one.
-// Data choice: the incoming objects differ in a non-key field (Description) so
-// the test also shows the incoming value wins on collision, which is what makes
-// re-import an update rather than a no-op.
 func TestMergeIPAMDeduplicatesByNaturalKey(t *testing.T) {
 	location := uuid.New()
 	existing := struct{ vlan, prefix, address, vrf uuid.UUID }{
@@ -116,19 +100,6 @@ func TestMergeIPAMDeduplicatesByNaturalKey(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMInsertsWhenNaturalKeyDiffers verifies a genuinely new IPAM object
-// is added rather than folded onto an unrelated one.
-//
-// Why it matters: the dedup above is only safe if the natural key is precise. A
-// VLAN is keyed on VID *and* location, so the same VID in two locations must
-// stay two VLANs; a prefix is keyed on CIDR *and* namespace for the same reason.
-// Collapsing those would silently destroy inventory.
-// Inputs: an inventory holding VID 100 in one location and prefix 10.0.0.0/24 in
-// the Global namespace, merged with the same VID in a different location and the
-// same CIDR in namespace "tenant-a".
-// Outputs: both collections grow to two, and each remap is an identity mapping.
-// Data choice: only the second half of each composite key varies, so a merge
-// that considered just VID or just CIDR would fail here and nowhere else.
 func TestMergeIPAMInsertsWhenNaturalKeyDiffers(t *testing.T) {
 	firstLocation, secondLocation := uuid.New(), uuid.New()
 	existingVLAN, existingPrefix := uuid.New(), uuid.New()
@@ -159,17 +130,6 @@ func TestMergeIPAMInsertsWhenNaturalKeyDiffers(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMSkipsNilEntries verifies a nil value in the incoming map is
-// ignored rather than inserted or dereferenced.
-//
-// Why it matters: these maps come from provider Transform output, and a
-// provider that allocates a key before deciding it has nothing to put there
-// would otherwise panic the merge or plant a nil that every later traversal has
-// to defend against.
-// Inputs: a one-entry map of each IPAM type whose only value is nil.
-// Outputs: no panic, an empty collection and an empty remap.
-// Data choice: nil is the only value that distinguishes "skipped" from
-// "inserted", since any non-nil object would legitimately be added.
 func TestMergeIPAMSkipsNilEntries(t *testing.T) {
 	inventory := NewInventory()
 	id := uuid.New()

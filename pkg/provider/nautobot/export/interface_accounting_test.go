@@ -27,15 +27,6 @@ package export
 
 import "testing"
 
-// TestLossyExportCountSumsNonErrorLosses verifies lossyExportCount adds the
-// counters that describe objects not exported as authored and ignores
-// already-exists skips.
-//
-// Why it matters: the closing summary warning fires on this total; counting
-// idempotent re-run skips would make every second export warn.
-// Inputs: a LoadResult with one of each lossy counter and ten already-exists
-// skips. Outputs: 4.
-// Data choice: distinct non-zero values make a missed or doubled term visible.
 func TestLossyExportCountSumsNonErrorLosses(t *testing.T) {
 	result := &LoadResult{IfacesUnsupported: 1, IfacesUnresolvedRefs: 1,
 		CablesConflicted: 1, ModulesMisplaced: 1, IfacesSkipped: 10, CablesSkipped: 10, ModulesSkipped: 10}

@@ -45,17 +45,6 @@ func (provider *configDryRunProvider) ExportDryRun() bool {
 	return provider.dryRun
 }
 
-// TestRunExportHonoursTheProvidersOwnDryRun verifies the save is skipped when
-// the provider, not the flag, reports a dry run, and still happens otherwise.
-//
-// Why it matters: a provider can be told to dry-run through its own config
-// (Nautobot's export.dry_run), which the generic --dry-run flag never sees;
-// saving after such a run would persist whatever the planning left behind.
-// Inputs: --dry-run unset; a fake exporter implementing ExportDryRunner that
-// stamps an external ID, once reporting a dry run and once not.
-// Outputs: the file is unchanged when the provider reports a dry run and
-// rewritten when it does not.
-// Data choice: the same stamp in both runs makes the save the only variable.
 func TestRunExportHonoursTheProvidersOwnDryRun(t *testing.T) {
 	for name, dryRun := range map[string]bool{"provider dry run": true, "real run": false} {
 		t.Run(name, func(t *testing.T) { assertSaveSkippedWhen(t, dryRun) })

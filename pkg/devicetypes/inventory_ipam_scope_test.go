@@ -39,17 +39,6 @@ func scopeErrors(result *RelationshipResult) string {
 	return ""
 }
 
-// TestIPAMScopeRejectsCrossNamespaceLinks verifies a prefix parent, a prefix
-// VRF membership, and an address parent in another namespace are errors.
-//
-// Why it matters: a link that crosses namespaces means two independent
-// networks have been spliced together; it must block the mutation rather than
-// be persisted.
-// Inputs: a Global /16 parenting a tenant-a /24, a tenant-a prefix listing a
-// Global VRF, and a tenant-b address parented to a tenant-a prefix. Outputs:
-// three errors naming the offending namespaces.
-// Data choice: each link is otherwise valid (containing, existing) so only the
-// namespace mismatch can explain the error.
 func TestIPAMScopeRejectsCrossNamespaceLinks(t *testing.T) {
 	inv := NewInventory()
 	globalSixteen, tenantTwentyFour, globalVRF, addrID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -81,16 +70,6 @@ func TestIPAMScopeRejectsCrossNamespaceLinks(t *testing.T) {
 	}
 }
 
-// TestIPAMScopeRejectsNonContainingParent verifies an address whose parent
-// prefix does not contain it is an error.
-//
-// Why it matters: export sends the parent as the Nautobot parent and namespace
-// source; a non-containing parent would be rejected remotely or, worse,
-// accepted into the wrong network.
-// Inputs: a 10.0.0.0/24 prefix and an address 192.168.1.1/24 parented to it.
-// Outputs: exactly one error mentioning containment.
-// Data choice: the address is in a disjoint network so Contains() is
-// unambiguously false.
 func TestIPAMScopeRejectsNonContainingParent(t *testing.T) {
 	inv := NewInventory()
 	prefixID, addrID := uuid.New(), uuid.New()
@@ -105,18 +84,6 @@ func TestIPAMScopeRejectsNonContainingParent(t *testing.T) {
 	}
 }
 
-// TestIPAMScopeReportsLegacyDuplicatesAsUnresolved verifies same-key
-// duplicates and an unresolved legacy VRF name are reported for the operator
-// to resolve without blocking the load.
-//
-// Why it matters: legacy inventories may hold a CIDR twice (separated only by
-// a VRF string) or a host twice (separated only by mask); migration must keep
-// them and tell the operator rather than deleting or merging by guesswork.
-// Inputs: two Global 10.0.0.0/24 prefixes (one carrying an unresolved legacy
-// VRF name), 10.0.0.5/24 and 10.0.0.5/25, and two Global VRFs named "blue".
-// Outputs: four unresolved conflicts, no debug-only warnings and no errors.
-// Data choice: the address pair differs only by mask, proving the key ignores
-// it; the VRF pair exercises the ambiguity report.
 func TestIPAMScopeReportsLegacyDuplicatesAsUnresolved(t *testing.T) {
 	inv := NewInventory()
 	p1, p2, a1, a2, v1, v2 := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -149,15 +116,6 @@ func TestIPAMScopeReportsLegacyDuplicatesAsUnresolved(t *testing.T) {
 	}
 }
 
-// TestIPAMScopeSeparatesNamespaces verifies identical prefix and host text in
-// two namespaces produces neither errors nor duplicate warnings.
-//
-// Why it matters: this is the discriminating case for the whole feature — the
-// same 10.0.0.0/24 and 10.0.0.5 must coexist once per namespace.
-// Inputs: 10.0.0.0/24 and a parented 10.0.0.5/24 in each of "tenant-a" and
-// "tenant-b". Outputs: an empty RelationshipResult.
-// Data choice: the addresses are parented so their namespace is derived from
-// the prefix, exercising the authoritative-prefix rule.
 func TestIPAMScopeSeparatesNamespaces(t *testing.T) {
 	inv := NewInventory()
 	for _, namespace := range []string{"tenant-a", "tenant-b"} {
@@ -174,16 +132,6 @@ func TestIPAMScopeSeparatesNamespaces(t *testing.T) {
 	}
 }
 
-// TestAddPrefixRejectsMembershipOutsideItsNamespace verifies AddPrefix refuses
-// a VRF membership that is missing or belongs to another namespace.
-//
-// Why it matters: the model owns the namespace boundary, so every writer (CLI,
-// provider, future API) gets the same refusal before the prefix is stored.
-// Inputs: a tenant-a VRF; a Global prefix listing it, then a prefix listing an
-// unknown VRF ID. Outputs: a namespace-mismatch error, a not-found error, and
-// no stored prefix.
-// Data choice: both prefixes are otherwise valid, so only the membership check
-// can reject them.
 func TestAddPrefixRejectsMembershipOutsideItsNamespace(t *testing.T) {
 	inv := NewInventory()
 	vrfID := uuid.New()
@@ -203,16 +151,6 @@ func TestAddPrefixRejectsMembershipOutsideItsNamespace(t *testing.T) {
 	}
 }
 
-// TestAddPrefixVRFChecksTheNamespaceAndReportsNewMemberships verifies
-// AddPrefixVRF adds a same-namespace VRF once and refuses one from another
-// namespace without changing the prefix.
-//
-// Why it matters: update prefix relies on it to refuse a membership Nautobot
-// would reject, and on its result to tell whether anything changed.
-// Inputs: a tenant-a prefix; a tenant-a VRF added twice; a Global VRF.
-// Outputs: true then false for the tenant-a VRF; a namespace error for the
-// Global one; one membership in the end.
-// Data choice: the repeat shows an existing membership is not a change.
 func TestAddPrefixVRFChecksTheNamespaceAndReportsNewMemberships(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -238,22 +176,6 @@ func TestAddPrefixVRFChecksTheNamespaceAndReportsNewMemberships(t *testing.T) {
 	}
 }
 
-// TestPrefixVRFMembershipsSupersedeTheLegacyName verifies an explicit
-// membership clears a legacy VRF name, whether the prefix is added with it or
-// gains it later, and that a membership and the name can each be dropped
-// once, reporting a change only when something changed.
-//
-// Why it matters: the legacy name exists only until the operator states the
-// memberships, and update prefix must report a no-op honestly.
-// Inputs: a tenant-a prefix with legacy name "red" and memberships of tenant-a
-// VRFs red and blue; AddPrefixVRF with red (already a member); RemoveVRF
-// with blue twice; ClearLegacyVRF twice on another prefix named "red"; a
-// prefix added with legacy name "red" and a membership of red.
-// Outputs: the add reports a change and clears the name; RemoveVRF reports
-// true then false and leaves only red; ClearLegacyVRF reports true then
-// false; the added prefix is stored without the legacy name.
-// Data choice: red is already a member, so the only change the add can
-// report is clearing the legacy name.
 func TestPrefixVRFMembershipsSupersedeTheLegacyName(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

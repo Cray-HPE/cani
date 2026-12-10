@@ -32,16 +32,6 @@ func assertMappingValue(t *testing.T, maps []visual.FieldMapping, field, want st
 	}
 }
 
-// TestBuildFieldMappings_BaseAndOEM verifies the four base mappings plus the OEM
-// BMC mappings are emitted with the device's resolved values.
-//
-// Why it matters: the step-through display must faithfully show how each raw
-// Redfish field lands in the CANI device so operators can audit the transform.
-// Inputs: a full testRoot(), its built device, and an empty library slug.
-// Outputs: a mapping slice asserted by target field and value.
-// Data choice: testRoot() carries FQDN, hostname, manager type, and firmware, so
-// every OEM mapping branch fires; the empty libSlug proves no library rows leak
-// in.
 func TestBuildFieldMappings_BaseAndOEM(t *testing.T) {
 	root := testRoot()
 	dev := buildDeviceFromRoot(root, nil)
@@ -66,15 +56,6 @@ func TestBuildFieldMappings_BaseAndOEM(t *testing.T) {
 	}
 }
 
-// TestBuildFieldMappings_NoOEM verifies only the four base mappings appear when
-// the root has no OEM manager data.
-//
-// Why it matters: the display must not invent BMC rows for fields the BMC never
-// reported.
-// Inputs: a minimal ServiceRoot and its device, with an empty library slug.
-// Outputs: a four-element mapping slice.
-// Data choice: omitting OEM data drives the false branch of every non-empty
-// manager-field guard.
 func TestBuildFieldMappings_NoOEM(t *testing.T) {
 	root := import_.ServiceRoot{
 		Product: "Generic", Vendor: "ACME", UUID: "u-1", RedfishVersion: "1.0",
@@ -91,16 +72,6 @@ func TestBuildFieldMappings_NoOEM(t *testing.T) {
 	}
 }
 
-// TestBuildFieldMappings_LibraryEnrichment verifies derived library mappings are
-// added for slug, model, part number, and U-height when present.
-//
-// Why it matters: when a library match enriches the device, the display must mark
-// those values as derived so operators see they came from the library, not the
-// BMC.
-// Inputs: a device populated with library-sourced fields and a non-empty library
-// slug. Outputs: derived mappings flagged IsDerived.
-// Data choice: a UHeight of 2 verifies the integer is formatted as the string
-// "2".
 func TestBuildFieldMappings_LibraryEnrichment(t *testing.T) {
 	root := testRoot()
 	dev := buildDeviceFromRoot(root, nil)
@@ -120,16 +91,6 @@ func TestBuildFieldMappings_LibraryEnrichment(t *testing.T) {
 	assertMappingValue(t, mappings, "UHeight", "2")
 }
 
-// TestBuildFieldMappings_LibrarySlugOnly verifies that with a library slug but no
-// enriched model, part number, or U-height, only the Slug derived mapping is
-// added.
-//
-// Why it matters: the display must not show derived rows for library fields that
-// did not actually populate the device.
-// Inputs: a device with only a Slug set and a non-empty library slug. Outputs: a
-// Slug mapping present while Model, PartNumber, and UHeight are absent.
-// Data choice: leaving Model/PartNumber empty and UHeight zero drives the false
-// branch of each optional library mapping.
 func TestBuildFieldMappings_LibrarySlugOnly(t *testing.T) {
 	root := import_.ServiceRoot{Product: "Generic", UUID: "u-1"}
 	dev := buildDeviceFromRoot(root, nil)

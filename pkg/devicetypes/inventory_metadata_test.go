@@ -30,17 +30,6 @@ import (
 	"testing"
 )
 
-// TestRegisterMetadataEachKind verifies RegisterMetadata appends an entry to
-// the correct catalog slice for each kind and lazily allocates the catalog.
-//
-// Why it matters: the role, status, and tag catalogs are distinct lists;
-// routing an entry to the wrong kind would corrupt the catalog shown by "cani
-// show metadata".
-// Inputs: a fresh inventory and one entry added for "roles", "statuses", and
-// "tags". Outputs: the outcome MetadataAdded and each ListMetadata(kind)
-// returning the entry.
-// Data choice: a distinct entry name per kind proves the switch routes to the
-// right slice instead of writing them all to one.
 func TestRegisterMetadataEachKind(t *testing.T) {
 	inv := NewInventory()
 	inv.Metadata = nil // force lazy allocation path
@@ -58,14 +47,6 @@ func TestRegisterMetadataEachKind(t *testing.T) {
 	}
 }
 
-// TestRegisterMetadataUnknownKind verifies RegisterMetadata rejects an
-// unrecognized kind.
-//
-// Why it matters: only roles, statuses, and tags are valid catalogs, so an
-// unknown kind must error rather than silently dropping the entry.
-// Inputs: an entry added under kind "widgets". Outputs: a non-nil error.
-// Data choice: "widgets" is clearly outside the supported set, exercising the
-// default branch of the switch.
 func TestRegisterMetadataUnknownKind(t *testing.T) {
 	inv := NewInventory()
 	if _, err := inv.RegisterMetadata("widgets", MetadataEntry{Name: "x"}); err == nil {
@@ -73,15 +54,6 @@ func TestRegisterMetadataUnknownKind(t *testing.T) {
 	}
 }
 
-// TestListMetadataNilAndUnknown verifies ListMetadata returns nil when the
-// catalog is unallocated and when the kind is unknown.
-//
-// Why it matters: read paths must be nil-safe so callers can range over the
-// result without first checking allocation or kind validity.
-// Inputs: a kind query against a nil Metadata pointer, then an unknown kind
-// against an allocated catalog. Outputs: nil slices.
-// Data choice: the two queries cover both early-return branches of
-// listMetadataSlice (nil container and default case).
 func TestListMetadataNilAndUnknown(t *testing.T) {
 	inv := NewInventory()
 	inv.Metadata = nil

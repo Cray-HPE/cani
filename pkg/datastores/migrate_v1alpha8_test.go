@@ -95,16 +95,6 @@ func withoutModuleOwnership(t *testing.T, data []byte) []byte {
 	return stripped
 }
 
-// TestMigrateV1Alpha8PreservesInventory verifies the v1alpha8 step changes
-// nothing but the schema version.
-//
-// Why it matters: module ownership is rebuilt on load and spares use fields
-// v1alpha8 already carries, so any other change would be an inferred value.
-// Inputs: a v1alpha8 inventory with a module-owned port and a spare module.
-// Outputs: the version is v1alpha9 and the marshaled document is otherwise
-// byte-for-byte identical.
-// Data choice: the spare and the module port are the state v1alpha9 adds
-// meaning to, so a step that rewrote either would be visible.
 func TestMigrateV1Alpha8PreservesInventory(t *testing.T) {
 	inventory := v1Alpha8ModuleInventory(t)
 	before := schemaMigrationJSON(t, inventory)
@@ -118,16 +108,6 @@ func TestMigrateV1Alpha8PreservesInventory(t *testing.T) {
 		devicetypes.SchemaVersionV1Alpha8, devicetypes.SchemaVersionV1Alpha9)
 }
 
-// TestJSONStoreMigratesV1Alpha8WithoutDataLoss verifies a v1alpha8 datastore
-// is upgraded on load, backed up, and left stable on the next load.
-//
-// Why it matters: the version boundary must not cost an operator any data.
-// Inputs: a v1alpha8 datastore with a spare and a bay-less installed module.
-// Outputs: a current-generation file differing only in its version, a
-// byte-identical .canisave backup, and no further rewrite on a repeated load.
-// Data choice: clearing the installed module's bay proves the step does not
-// invent one from the module name, and the spare proves it is not given a
-// parent device.
 func TestJSONStoreMigratesV1Alpha8WithoutDataLoss(t *testing.T) {
 	inventory := v1Alpha8ModuleInventory(t)
 	module, _ := installedModulePort(t, inventory)
@@ -136,16 +116,6 @@ func TestJSONStoreMigratesV1Alpha8WithoutDataLoss(t *testing.T) {
 	assertStoreUpgrade(t, inventory, devicetypes.SchemaVersionV1Alpha8)
 }
 
-// TestJSONStoreRebuildsModuleOwnershipForV1Alpha8 verifies a v1alpha8
-// datastore written without module ownership gains it from the module spec.
-//
-// Why it matters: a v1alpha8 writer had no moduleId field, so the upgrade must
-// derive ownership rather than leave module ports looking device-owned.
-// Inputs: a v1alpha8 datastore whose indexed interfaces carry no moduleId.
-// Outputs: the saved file, at the current generation, records the declaring
-// module on its port.
-// Data choice: deleting the key from the marshaled document reproduces what an
-// earlier cani release persisted; clearing the field would still serialize it.
 func TestJSONStoreRebuildsModuleOwnershipForV1Alpha8(t *testing.T) {
 	inventory := v1Alpha8ModuleInventory(t)
 	module, portID := installedModulePort(t, inventory)
@@ -170,15 +140,6 @@ func TestJSONStoreRebuildsModuleOwnershipForV1Alpha8(t *testing.T) {
 	}
 }
 
-// TestJSONStoreRejectsV1Alpha8Writes verifies an unmigrated v1alpha8
-// inventory cannot be saved.
-//
-// Why it matters: only the current generation may be written, so a caller
-// that skipped migration cannot stamp new data with the old version.
-// Inputs: a v1alpha8 inventory and an empty path. Outputs: the
-// unsupported-version sentinel and no file on disk.
-// Data choice: the fixture is otherwise valid, so only the version can cause
-// the rejection.
 func TestJSONStoreRejectsV1Alpha8Writes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "inventory.json")
 	store := &JSONStore{Path: path}
@@ -191,21 +152,6 @@ func TestJSONStoreRejectsV1Alpha8Writes(t *testing.T) {
 	}
 }
 
-// TestJSONStoreDefersV1Alpha8UpgradeWithPlacementError verifies a v1alpha8
-// datastore whose installed module names a bay its parent does not declare
-// still loads, reports the bay, and is left at v1alpha8 on disk rather than
-// rewritten.
-//
-// Why it matters: placement is validated on every load from v1alpha9 on, and
-// an earlier release accepted any bay name; the operator must be able to
-// load such a datastore to repair it with `update module --bay`, and the
-// upgrade must not be stamped onto a document the new rules refuse.
-// Inputs: the v1alpha8 fixture with the installed module's bay set to
-// "Slot 9", which the parent does not declare. Outputs: Load succeeds, the
-// loaded inventory's rebuild names the bay as undeclared, and the file still
-// reads v1alpha8.
-// Data choice: an undeclared bay is the one placement state a v1alpha8
-// writer could produce that v1alpha9 treats as an error.
 func TestJSONStoreDefersV1Alpha8UpgradeWithPlacementError(t *testing.T) {
 	inventory := v1Alpha8ModuleInventory(t)
 	module, _ := installedModulePort(t, inventory)

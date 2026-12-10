@@ -65,15 +65,6 @@ func cabledIfaceJSON(id uuid.UUID, name string, cableID uuid.UUID) string {
 	return fmt.Sprintf(`{"id":%q,"name":%q,"display":%q,"cable":{"id":%q}}`, id, name, name, cableID)
 }
 
-// TestGetInterfaceByModuleAndName_RecordsAttachedCable verifies a module
-// port found through the module lookup carries the cable attached to it.
-//
-// Why it matters: module ports are found only through their module, and the
-// cable phase skips a cable whose port is already cabled by reading CableID;
-// without it a second export would try to cable the port again.
-// Inputs: a module whose one port "Port 1" carries a cable. Outputs: the
-// cached item has that port's ID and the cable's ID.
-// Data choice: the nested cable object is the shape Nautobot 3.2 returns.
 func TestGetInterfaceByModuleAndName_RecordsAttachedCable(t *testing.T) {
 	portID, cableID := uuid.New(), uuid.New()
 	var deviceCalls int
@@ -90,14 +81,6 @@ func TestGetInterfaceByModuleAndName_RecordsAttachedCable(t *testing.T) {
 	}
 }
 
-// TestGetInterfaceByModuleAndNameFuzzy_MatchesWithinModule verifies a
-// spelling difference is absorbed among the module's own ports.
-//
-// Why it matters: module ports no longer fall back to the device lookup, so
-// the module lookup must absorb the naming differences the device lookup did.
-// Inputs: a module port "Port 1" and a lookup for "port1". Outputs: that port.
-// Data choice: "port1" misses the exact cache key but normalizes to the same
-// name, which exercises only the fuzzy step.
 func TestGetInterfaceByModuleAndNameFuzzy_MatchesWithinModule(t *testing.T) {
 	portID := uuid.New()
 	var deviceCalls int
@@ -114,14 +97,6 @@ func TestGetInterfaceByModuleAndNameFuzzy_MatchesWithinModule(t *testing.T) {
 	}
 }
 
-// TestResolveOwnedInterface_ModulePortIgnoresDevicePort verifies a module
-// port missing from its module is not matched against the parent device.
-//
-// Why it matters: a device port and a module port may share a name, so a
-// device fallback would attach a cable or address to the wrong port.
-// Inputs: a module with no ports and a device whose own port "HSN 0" shares
-// the requested name. Outputs: no interface and no device lookup.
-// Data choice: the same-named device port is the one a fallback would find.
 func TestResolveOwnedInterface_ModulePortIgnoresDevicePort(t *testing.T) {
 	var deviceCalls int
 	e, cleanup := newExporterWithServer(t, ownerListServer(&deviceCalls, "",
@@ -137,15 +112,6 @@ func TestResolveOwnedInterface_ModulePortIgnoresDevicePort(t *testing.T) {
 	}
 }
 
-// TestInterfaceCabled_ChecksModulePortOnItsModule verifies the dry-run cable
-// preview finds a cable already on a module port by looking at the module.
-//
-// Why it matters: the preview must report the conflicts the real run reports,
-// and device lookups no longer list module ports.
-// Inputs: an existing device whose module port "HSN 0" is cabled and whose
-// own "HSN 0" is not. Outputs: the module end is reported as cabled and the
-// device end is not.
-// Data choice: one shared port name proves the owner, not the name, decides.
 func TestInterfaceCabled_ChecksModulePortOnItsModule(t *testing.T) {
 	deviceJSON := fmt.Sprintf(`{"id":%q,"name":"node-a","display":"node-a"}`, uuid.New())
 	var deviceCalls int

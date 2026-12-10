@@ -100,18 +100,6 @@ type sentPrefix struct {
 // loadPrefixes — happy path (PASSING scenario)
 // -----------------------------------------------------------------------------
 
-// TestLoadPrefixes_SendsCorrectPayloadAndResolvesParent verifies prefixes are
-// created shortest-mask-first so a child can reference the freshly-assigned
-// Nautobot ID of its parent, and that every field maps onto the generated
-// request type exactly.
-//
-// Why it matters: Nautobot models prefix containment by parent ID, so a wrong
-// order or a mis-threaded in-run ID map would orphan child prefixes or mis-nest
-// the IPAM tree.
-// Inputs: a /16 container and a nested /24 network. Outputs: two POSTs in mask
-// order, a cani-ID→Nautobot-ID map, and external IDs stamped back.
-// Data choice: a container+network pair is the minimal fixture that proves both
-// ordering and parent-ID threading.
 func TestLoadPrefixes_SendsCorrectPayloadAndResolvesParent(t *testing.T) {
 	// Arrange.
 
@@ -245,18 +233,6 @@ func TestLoadPrefixes_SendsCorrectPayloadAndResolvesParent(t *testing.T) {
 // loadPrefixes — idempotency (skip already-existing)
 // -----------------------------------------------------------------------------
 
-// TestLoadPrefixes_SkipsExistingPrefix verifies that when a prefix already
-// exists in Nautobot the exporter records it as skipped, reuses the remote ID,
-// and issues no create POST.
-//
-// Why it matters: exports are re-run repeatedly, so the prefix phase must be
-// idempotent — re-creating existing prefixes would duplicate IPAM objects or
-// fail on uniqueness.
-// Inputs: one CaniPrefix (172.16.0.0/24) whose GET lookup returns a match.
-// Outputs: PrefixesSkipped == 1, PrefixesCreated == 0, and the returned map and
-// external IDs point at the existing remote ID.
-// Data choice: the lookup handler returns a populated results array to simulate
-// a prior run having created the prefix.
 func TestLoadPrefixes_SkipsExistingPrefix(t *testing.T) {
 	// Arrange.
 
@@ -323,17 +299,6 @@ func TestLoadPrefixes_SkipsExistingPrefix(t *testing.T) {
 // createPrefix — error path (the SUT-failure scenario)
 // -----------------------------------------------------------------------------
 
-// TestCreatePrefix_ReturnsErrorWhenStatusUnresolvable verifies the create path
-// surfaces an error (and returns uuid.Nil) when the referenced status cannot be
-// resolved and status auto-creation is disabled.
-//
-// Why it matters: a prefix without a valid status reference is invalid in
-// Nautobot, so failing loudly beats silently POSTing a malformed object or
-// fabricating a status.
-// Inputs: a CaniPrefix with Status "Active" but no seeded status and an empty
-// status lookup. Outputs: a non-nil error mentioning "status" and id == Nil.
-// Data choice: intentionally not seeding "Active" with createStatuses off is
-// the only way to drive GetStatus to fail.
 func TestCreatePrefix_ReturnsErrorWhenStatusUnresolvable(t *testing.T) {
 	// Arrange: server reports no matching status, and createStatuses is off, so
 	// GetStatus fails.
@@ -377,18 +342,6 @@ func TestCreatePrefix_ReturnsErrorWhenStatusUnresolvable(t *testing.T) {
 	}
 }
 
-// TestCreatePrefix_RetriesWithoutLocationOn500 verifies the prefix create falls
-// back to an unscoped retry when Nautobot answers the location-scoped create
-// with a 500.
-//
-// Why it matters: a location type without the ipam.prefix content type makes
-// Nautobot crash (HTTP 500) on the prefix create; without treating 500 as a
-// location rejection the whole prefix would fail. The retry keeps the prefix
-// exporting unscoped.
-// Inputs: a handler that 500s any prefix POST carrying the location and 201s one
-// without. Outputs: the prefix's ID and exactly two POST attempts, the second
-// dropping the location.
-// Data choice: 500 mirrors the observed server-side crash for prefix locations.
 func TestCreatePrefix_RetriesWithoutLocationOn500(t *testing.T) {
 	prefixNID := uuid.New()
 	locID := uuid.New()

@@ -38,17 +38,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestSpecFromInterfaceCarriesEveryAttribute verifies specFromInterface copies
-// label, MAC, mgmt_only, tags, description and the switchport fields from a
-// persisted spec and derives type, speed and role.
-//
-// Why it matters: device and module ports are built through this one function
-// so module-originated interfaces reach Nautobot with the same attribute set
-// as device-level ones.
-// Inputs: an InterfaceSpec with every exportable field set and no explicit
-// role. Outputs: an interfaceSpec with each value copied and role inferred.
-// Data choice: a management-only 1G port with a MAC and label is the typical
-// BMC adapter shape and exercises the inferred-role branch.
 func TestSpecFromInterfaceCarriesEveryAttribute(t *testing.T) {
 	mgmt := true
 	spec := specFromInterface(devicetypes.InterfaceSpec{
@@ -86,15 +75,6 @@ func capturingInterfaceServer(body *map[string]any) http.HandlerFunc {
 	}
 }
 
-// TestCreateModuleInterfacesSendsPortAttributes verifies the interface POST
-// issued for a module port carries mac_address, label, description and
-// mgmt_only from the module's spec.
-//
-// Why it matters: before this, module ports were created with name, type and
-// role only, so a MAC recorded on a NIC port never reached Nautobot.
-// Inputs: a module with one 25G port carrying all four attributes and a server
-// that captures the POST body. Outputs: the body holds each value.
-// Data choice: the 2-port NIC "Port 1" case mirrors the live reproduction.
 func TestCreateModuleInterfacesSendsPortAttributes(t *testing.T) {
 	var body map[string]any
 	e, cleanup := newExporterWithServer(t, capturingInterfaceServer(&body))
@@ -126,15 +106,6 @@ func TestCreateModuleInterfacesSendsPortAttributes(t *testing.T) {
 	}
 }
 
-// TestUpdateInterfaceClearsLabel verifies the interface PATCH always carries
-// label so an emptied local label clears the remote one.
-//
-// Why it matters: the inventory is authoritative on reconcile; omitting the
-// field would leave a stale label in Nautobot after it was removed locally.
-// Inputs: an interfaceSpec with an empty label and a server capturing the
-// PATCH body. Outputs: the body contains "label" set to "".
-// Data choice: an empty label is the only case where omit-when-empty and
-// send-always differ on the wire.
 func TestUpdateInterfaceClearsLabel(t *testing.T) {
 	var body map[string]any
 	e, cleanup := newExporterWithServer(t, func(w http.ResponseWriter, r *http.Request) {

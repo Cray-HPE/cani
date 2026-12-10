@@ -61,20 +61,6 @@ func rawChoice(fieldID uuid.UUID, value string, weight int) nautobotapi.CustomFi
 	return c
 }
 
-// TestMapCustomFields_CarriesDefinitionAndOrderedChoices verifies that a
-// select field arrives in the catalog with every attribute the export needs
-// to recreate it and with its choices in Nautobot's weight order.
-//
-// Why it matters: a fresh destination has no definitions; EnsureCustomFields
-// can only create what the catalog holds, so each attribute the create
-// request sends must survive the import.
-// Inputs: one select field on dcim.device and dcim.rack with three choices
-// whose weights are out of list order.
-// Outputs: one definition with key, label, type, both content types sorted,
-// description, required, weight, default and choices [low, mid, high].
-// Data choice: choice weights 300/100/200 given as high/low/mid prove
-// ordering comes from weight, not input order, and are the weights the
-// export writes back, so no attribute is reported lost.
 func TestMapCustomFields_CarriesDefinitionAndOrderedChoices(t *testing.T) {
 	fieldID := uuid.New()
 	raws := []nautobotapi.CustomField{rawCustomField(fieldID, "tier", "select", "dcim.rack", "dcim.device")}
@@ -97,19 +83,6 @@ func TestMapCustomFields_CarriesDefinitionAndOrderedChoices(t *testing.T) {
 	}
 }
 
-// TestMapCustomFields_KeepsOnlyContentTypesCANIExports verifies that content
-// types outside CANI's vocabulary are dropped with a warning, and that a
-// definition left with none is not imported.
-//
-// Why it matters: the catalog rejects unknown content types, and an import
-// that handed one through would abort the whole merge; a definition for
-// virtual machines only has no CANI object to carry it.
-// Inputs: a field on dcim.device and virtualization.virtualmachine, and a
-// field on virtualization.virtualmachine alone.
-// Outputs: one definition, on dcim.device only, and two warnings naming
-// each field.
-// Data choice: the same foreign content type in both roles separates "trim"
-// from "skip".
 func TestMapCustomFields_KeepsOnlyContentTypesCANIExports(t *testing.T) {
 	raws := []nautobotapi.CustomField{
 		rawCustomField(uuid.New(), "owner", "text", "dcim.device", "virtualization.virtualmachine"),
@@ -126,17 +99,6 @@ func TestMapCustomFields_KeepsOnlyContentTypesCANIExports(t *testing.T) {
 	}
 }
 
-// TestTransformRaw_PutsCustomFieldDefinitionsInMetadata verifies the
-// pipeline hands the mapped definitions to the result's metadata catalog,
-// where the inventory merge picks them up.
-//
-// Why it matters: mergeTransformMetadata reads TransformResult.Metadata; a
-// mapper that is never wired into the result changes nothing on disk.
-// Inputs: raw data holding one custom field and nothing else.
-// Outputs: result.Metadata.CustomFields with that one key; a raw set without
-// definitions leaves Metadata nil.
-// Data choice: the empty case guards the save format of inventories that
-// never carried a catalog.
 func TestTransformRaw_PutsCustomFieldDefinitionsInMetadata(t *testing.T) {
 	raw := &RawData{CustomFields: []nautobotapi.CustomField{rawCustomField(uuid.New(), "tier", "text", "dcim.device")}}
 

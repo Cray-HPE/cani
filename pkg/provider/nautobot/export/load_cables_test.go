@@ -125,17 +125,6 @@ func seedConnectedStatus(e *Exporter) uuid.UUID {
 // createCaniCableType
 // -----------------------------------------------------------------------------
 
-// TestCreateCaniCableType_SkipsIncompleteTerminations verifies that a cable
-// with only one termination set (TerminationBDevice == uuid.Nil) is silently
-// skipped: no error, no counter change, and no create POST.
-//
-// Why it matters: cani inventory can contain half-defined cables with one end
-// unconnected; the cable phase must drop these rather than emit a single-ended
-// cable that Nautobot would reject.
-// Inputs: a fixture cable with TerminationBDevice cleared; an empty LoadResult.
-// Outputs: nil error, CablesCreated==0, CablesSkipped==0, postCalls==0.
-// Data choice: clearing exactly one endpoint isolates the incomplete-termination
-// guard, which is the first branch of createCaniCableType.
 func TestCreateCaniCableType_SkipsIncompleteTerminations(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -157,17 +146,6 @@ func TestCreateCaniCableType_SkipsIncompleteTerminations(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_ErrorsOnUnknownDevices verifies that an error is
-// returned when a termination references a device UUID present in neither
-// inventory.Devices nor inventory.Modules.
-//
-// Why it matters: a dangling device reference means the inventory is
-// inconsistent; surfacing an error stops the export instead of silently
-// dropping a connection that should appear in Nautobot.
-// Inputs: a fixture whose TerminationADevice is repointed to a fresh UUID not
-// in the inventory. Outputs: a non-nil error and no cable create POST.
-// Data choice: a brand-new uuid.New() guarantees device resolution misses both
-// maps, exercising the "unknown devices" branch.
 func TestCreateCaniCableType_ErrorsOnUnknownDevices(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -186,18 +164,6 @@ func TestCreateCaniCableType_ErrorsOnUnknownDevices(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_ErrorsWhenDeviceNotInNautobot verifies that an error
-// is returned when a device exists in the cani inventory but cannot be resolved
-// to a Nautobot device ID.
-//
-// Why it matters: cables can only be created after their devices are exported;
-// if the Nautobot device ID is unresolvable, the cable create would fail
-// downstream, so failing fast here is correct.
-// Inputs: a valid cable fixture but an empty deviceIDMap, forcing a
-// GetDeviceByName lookup that the fake server answers with an empty list.
-// Outputs: a non-nil error and no cable create POST.
-// Data choice: empty map plus empty-list response together force the fallback
-// name lookup to fail, which is the scenario under test.
 func TestCreateCaniCableType_ErrorsWhenDeviceNotInNautobot(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -216,19 +182,6 @@ func TestCreateCaniCableType_ErrorsWhenDeviceNotInNautobot(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_SkipsWhenInterfaceAlreadyCabled verifies that the
-// cable is skipped (CablesSkipped incremented, no POST) when one endpoint
-// interface already has a CableID attached.
-//
-// Why it matters: Nautobot rejects a second cable on an already-cabled
-// interface ("must make a unique set"); skipping keeps the export idempotent
-// across re-runs. This is an input-side conflict (an endpoint port reused by
-// two cables), so it is tallied as CablesConflicted rather than CablesSkipped,
-// which is reserved for cables that already exist in Nautobot.
-// Inputs: a fixture whose seedInterfaces sets endpoint A's CableID to a non-nil
-// UUID. Outputs: nil error, CablesConflicted==1, CablesSkipped==0, postCalls==0.
-// Data choice: cabling only endpoint A (B left uuid.Nil) proves a single
-// already-cabled side is enough to trigger the skip.
 func TestCreateCaniCableType_SkipsWhenInterfaceAlreadyCabled(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -253,16 +206,6 @@ func TestCreateCaniCableType_SkipsWhenInterfaceAlreadyCabled(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_DryRunRecordsWithoutPost verifies that in dry-run
-// mode the cable is counted as created (CablesCreated==1) but no create POST is
-// issued.
-//
-// Why it matters: operators preview an export with --dry-run; the planned-cable
-// count must be accurate while nothing is written to Nautobot.
-// Inputs: e.Options.DryRun=true with both interfaces seeded uncabled.
-// Outputs: nil error, CablesCreated==1, postCalls==0.
-// Data choice: both interfaces seeded with a uuid.Nil CableID so the dry-run
-// branch (not the already-cabled skip branch) is the one exercised.
 func TestCreateCaniCableType_DryRunRecordsWithoutPost(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -284,16 +227,6 @@ func TestCreateCaniCableType_DryRunRecordsWithoutPost(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_CreatesOn201 verifies the happy path: exactly one
-// create POST is issued and CablesCreated is incremented when Nautobot returns
-// 201.
-//
-// Why it matters: this is the core of the cable phase — each fully-resolved
-// cani cable must produce exactly one Nautobot cable, no more.
-// Inputs: both interfaces seeded uncabled, the "Connected" status seeded, and a
-// server returning 201. Outputs: nil error, CablesCreated==1, postCalls==1.
-// Data choice: seedConnectedStatus avoids an HTTP status lookup so the test
-// isolates the create POST; uncabled interfaces let execution reach it.
 func TestCreateCaniCableType_CreatesOn201(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusCreated, &postCalls))
@@ -315,17 +248,6 @@ func TestCreateCaniCableType_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_ContinuesWhenExistenceCheckErrors verifies that when
-// the duplicate-cable check (GetCableByTerminations) returns 500, the function
-// warns and still proceeds to create the cable.
-//
-// Why it matters: a transient failure of the duplicate check should not block
-// exporting a valid cable; the code deliberately treats that error as
-// non-fatal.
-// Inputs: the existence GET configured to return 500 while the create POST
-// returns 201. Outputs: nil error, CablesCreated==1, postCalls==1.
-// Data choice: existStatus=500 with createStatus=201 isolates the
-// warn-and-continue branch from the create path.
 func TestCreateCaniCableType_ContinuesWhenExistenceCheckErrors(t *testing.T) {
 	var postCalls int
 	// The existence GET returns 500: createCaniCableType warns and proceeds.
@@ -348,16 +270,6 @@ func TestCreateCaniCableType_ContinuesWhenExistenceCheckErrors(t *testing.T) {
 	}
 }
 
-// TestCreateCaniCableType_ReturnsErrorOnNon201 verifies that an error is
-// returned when the cable create POST responds with a non-success status (400).
-//
-// Why it matters: a failed write must surface so the operator knows the cable
-// was not recorded in Nautobot rather than assuming success.
-// Inputs: the create POST configured to return 400 with both interfaces seeded
-// uncabled. Outputs: a non-nil error.
-// Data choice: 400 (instead of 201) on the POST drives the unexpected-status
-// error branch without tripping any of the earlier guards; postCalls==1 proves
-// the error comes from the create request itself.
 func TestCreateCaniCableType_ReturnsErrorOnNon201(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, cableServer(http.StatusOK, http.StatusBadRequest, &postCalls))

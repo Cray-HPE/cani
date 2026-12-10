@@ -34,16 +34,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestQualifyContentTypes verifies content types are stored in one form:
-// "<app>.<model>", lower-cased, with blank names dropped.
-//
-// Why it matters: the sheet stored "dcim.rack" and the CLI stored "rack",
-// and the placement check compared them as text, so a rack was refused at a
-// location that listed racks under the other spelling.
-// Inputs: bare, qualified, mixed-case, padded and blank names, one of them
-// an IPAM model. Outputs: each qualified, the IPAM model under ipam, the
-// blank ones gone, and nil for a list that names nothing.
-// Data choice: "vlan" is the bare name that must not land under dcim.
 func TestQualifyContentTypes(t *testing.T) {
 	// Arrange.
 	given := []string{"rack", " Device ", "dcim.module", "vlan", "", "  "}
@@ -62,20 +52,6 @@ func TestQualifyContentTypes(t *testing.T) {
 	}
 }
 
-// TestLocationAccepts verifies the one rule for what a location holds: its
-// own content types when it lists any, otherwise the definition of its
-// type, otherwise anything.
-//
-// Why it matters: the sheet import, the CLI and the Nautobot export each
-// asked a different source, so an import accepted placements the export
-// then refused. Every one of them now asks this rule.
-// Inputs: locations with a list of their own, in either spelling, wider and
-// narrower than their type's; locations of the library's dc and section
-// types with none; a type the library does not define; no location.
-// Outputs: nil where the kind is held, and otherwise an error that matches
-// ErrLocationRefuses and says what the location does hold.
-// Data choice: the dc that lists modules and the section that lists only
-// modules show the location's own list winning in both directions.
 func TestLocationAccepts(t *testing.T) {
 	// Arrange.
 	tests := []struct {
@@ -134,18 +110,6 @@ func placementInventory() (inv *Inventory, store, row uuid.UUID) {
 	return inv, store, row
 }
 
-// TestLocationPlacements verifies which hardware counts as held by a
-// location directly, and that the list is in a fixed order.
-//
-// Why it matters: the merge check and the audit rule both walk this list.
-// Hardware missing from it is never checked, and hardware that is held by a
-// rack or a device would be refused for a location it is not placed at.
-// Inputs: a rack, an unracked device and a spare module at locations; a
-// device in the rack, a device in that device, a module installed in it,
-// and a spare stored nowhere. Outputs: the first three only, as device,
-// module, rack.
-// Data choice: one of each kind that is held directly and one of each that
-// is not.
 func TestLocationPlacements(t *testing.T) {
 	// Arrange.
 	inv, store, row := placementInventory()
@@ -173,20 +137,6 @@ func TestLocationPlacements(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_RefusesHardwareALocationDoesNotHold verifies a
-// merge is refused, whole, when it puts a rack, an unracked device or a
-// spare module at a location that does not hold it, whether the hardware is
-// new or moved there.
-//
-// Why it matters: this is the one check every provider's import passes
-// through. Without it an import accepted a placement that the Nautobot
-// export then refused or silently moved to another location.
-// Inputs: an inventory with a rack in ROW1; results that add a rack, a
-// device or a spare at STORE or ROW1, or move the stored rack to STORE.
-// Outputs: an error naming the hardware and the location for each bad
-// placement, with the inventory as it was; nil for the placements held.
-// Data choice: STORE lists modules only, so one location refuses the rack
-// and the device and holds the spare.
 func TestMergeTransformResult_RefusesHardwareALocationDoesNotHold(t *testing.T) {
 	// Arrange.
 	rackID := uuid.New()
@@ -247,17 +197,6 @@ func TestMergeTransformResult_RefusesHardwareALocationDoesNotHold(t *testing.T) 
 	}
 }
 
-// TestMergeTransformResult_KeepsHardwareAlreadyWhereItIsNotHeld verifies a
-// merge that restates hardware the inventory already has at a location
-// which does not hold it is not refused.
-//
-// Why it matters: an inventory stored before the rule existed may hold such
-// placements. Refusing every later import because of them would lock the
-// operator out of the import that repairs them; the audit reports them.
-// Inputs: an inventory with rack r01 already at STORE, which holds modules
-// only; a result that restates r01 at STORE with a new serial.
-// Outputs: no error, and the serial stored.
-// Data choice: the serial changes so the merge has something to apply.
 func TestMergeTransformResult_KeepsHardwareAlreadyWhereItIsNotHeld(t *testing.T) {
 	// Arrange.
 	inv, store, _ := placementInventory()
@@ -277,19 +216,6 @@ func TestMergeTransformResult_KeepsHardwareAlreadyWhereItIsNotHeld(t *testing.T)
 	}
 }
 
-// TestPlacingHardwareAsksTheLocation verifies each way the CLI places
-// hardware at a location asks the same rule, and leaves the hardware where
-// it was when the location refuses.
-//
-// Why it matters: adding a rack compared the two spellings of a content
-// type as text and refused a rack where racks were listed, while moving a
-// rack and placing a device were never checked at all.
-// Inputs: STORE, which lists dcim.module only, and BAY2, which lists
-// dcim.rack and dcim.device; a rack and a device placed at each by AddRack,
-// MoveRack and SetDeviceLocation. Outputs: BAY2 accepts all three, STORE
-// refuses all three with ErrLocationRefuses and nothing is changed.
-// Data choice: BAY2's list is qualified, the spelling the sheet stores and
-// the one AddRack used to refuse.
 func TestPlacingHardwareAsksTheLocation(t *testing.T) {
 	// Arrange.
 	inv, store, _ := placementInventory()

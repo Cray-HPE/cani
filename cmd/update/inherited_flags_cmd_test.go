@@ -104,24 +104,6 @@ func updateNounHarness(t *testing.T, contentTypes ...string) *cmdtest.Harness {
 	return cmdtest.New(t, NewCommand(), newDeviceCommand(), inheritedFlagInventory(contentTypes...))
 }
 
-// TestUpdateInheritedFlagsTakeEffectOrFail verifies that --tag, --set,
-// --custom-field and --clear-custom-field, which `update` hands to every
-// subcommand, change what each noun stores or are refused by name; no noun
-// parses one and drops it.
-//
-// Why it matters: `update module --tag`, `update location --tag` and
-// `update cable --tag` exited 0 and stored nothing, and --set was ignored by
-// the nouns that have no key table, so an edit an operator typed vanished.
-// Inputs: every `update` noun run with a description alone, then with each
-// of --tag audit, --set description=audited, --custom-field
-// audit_note=checked and --clear-custom-field audit_note added.
-// Outputs: for each noun and flag, either an inventory that differs from
-// the description-only run or an error naming the flag.
-// Data choice: the --set value differs from the description the baseline
-// writes, so applying it is visible; the baseline is repeated to prove the
-// fingerprint is stable; the custom field is defined for every kind of
-// item, so a noun that refuses it has nowhere to send it; clearing a
-// defined field an item does not hold stores an explicit null, which shows.
 func TestUpdateInheritedFlagsTakeEffectOrFail(t *testing.T) {
 	inherited := [][]string{
 		{"--tag", "audit"}, {"--set", "description=audited"},
@@ -167,21 +149,6 @@ var updateNounContentTypes = map[string]string{
 	"vrf":      devicetypes.ContentTypeVRF,
 }
 
-// TestUpdateChecksCustomFieldAgainstTheNounsOwnKind verifies each noun
-// accepts a custom field defined for the kind of item it edits and for no
-// other.
-//
-// Why it matters: a definition lists the kinds of object it applies to, and
-// Nautobot drops a value sent for any other kind; a noun that checked
-// against the wrong kind would refuse a valid field or store one that never
-// arrives.
-// Inputs: every noun that stores custom fields, run with --custom-field
-// against an inventory that defines the field for that noun's kind only,
-// then for interfaces only.
-// Outputs: one save in the first run, and in the second an error naming the
-// flag and no save.
-// Data choice: one content type per run, so a noun using another noun's
-// kind fails the first run; interfaces are the kind no listed noun edits.
 func TestUpdateChecksCustomFieldAgainstTheNounsOwnKind(t *testing.T) {
 	for _, tc := range updateNounCases {
 		contentType, stores := updateNounContentTypes[tc.name]

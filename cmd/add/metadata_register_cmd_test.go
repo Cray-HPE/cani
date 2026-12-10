@@ -50,23 +50,6 @@ func addRole(t *testing.T, inventory *devicetypes.Inventory, name string, flags 
 	return harness.Inventory(), logged.String(), err
 }
 
-// TestAddMetadataRegistersAStoredNameForMoreContentTypes verifies `add
-// metadata role` on a role the catalog holds adds the content types it
-// names, and is refused when it would register nothing new or was given a
-// colour.
-//
-// Why it matters: a role is refused on a kind of object it is not
-// registered for, and the refusal names this command as the way to register
-// it. The command answered "already exists" for any name the catalog held,
-// so a role imported from Nautobot for devices could not be given to a
-// rack.
-// Inputs: the role Compute, added for devices with a colour; then the same
-// command for racks; for racks again; and for modules with another colour.
-// Outputs: Compute registered for devices and racks, in its first colour,
-// and a line that says so; an error for the repeat; and an error for the
-// colour that leaves the role as it was.
-// Data choice: the last command would register a new content type, so only
-// its colour is the reason it is refused.
 func TestAddMetadataRegistersAStoredNameForMoreContentTypes(t *testing.T) {
 	// Arrange.
 	added, _, err := addRole(t, nil, "Compute", map[string][]string{"content-types": {"dcim.device"}, "color": {"9e9e9e"}})

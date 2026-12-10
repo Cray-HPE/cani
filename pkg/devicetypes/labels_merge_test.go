@@ -46,21 +46,6 @@ func labelledResult(device, rack, vlan ObjectMeta) *TransformResult {
 	}
 }
 
-// TestMergeTransformResult_RefusesLabelsTheCatalogRulesOut verifies a merge
-// is refused, whole, when it brings a role the catalog rules out or a
-// status that is one edit from a known one, on any kind of object.
-//
-// Why it matters: this is the check every provider's import passes through.
-// Without it a misspelt role or status was stored, at most warned about for
-// hardware and not at all for a VLAN, and then created in Nautobot.
-// Inputs: a result whose catalog registers ComputeNode for devices; a device
-// with role ComptueNode and status Actve, a rack with role Storge and status
-// Avtive, and a VLAN with role Mgmtt and status Actve.
-// Outputs: an error naming each of the four mistakes with its suggestion,
-// and an inventory left empty. The rack's and the VLAN's roles are not
-// among them: nothing registers a role for racks or VLANs.
-// Data choice: the same misspelt status on a device and a VLAN shows the
-// IPAM kinds are checked like hardware.
 func TestMergeTransformResult_RefusesLabelsTheCatalogRulesOut(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -96,20 +81,6 @@ func TestMergeTransformResult_RefusesLabelsTheCatalogRulesOut(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_AcceptsNewLabelsWithANotice verifies a role or a
-// status that is new to the inventory, and that no catalog rules out, is
-// merged and named in the summary's notices.
-//
-// Why it matters: the catalog is optional. A sheet must be able to use a
-// status that exists only in Nautobot, or a role nothing registers, and the
-// operator must still see each such name once, because a misspelt one
-// looks the same.
-// Inputs: the result of the refusal test with its mistakes corrected: the
-// device has the registered role and the status Burn-in, the rack the role
-// Storge, the VLAN the role Mgmtt.
-// Outputs: no error, the three objects merged, and three notices, sorted.
-// Data choice: Burn-in is far from every builtin status, so it is new and
-// not a typing mistake.
 func TestMergeTransformResult_AcceptsNewLabelsWithANotice(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -139,21 +110,6 @@ func TestMergeTransformResult_AcceptsNewLabelsWithANotice(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_JudgesOnlyTheLabelsItBrings verifies a merge
-// leaves a role or status an object already carried alone, says nothing of
-// one the inventory already uses, and reports one mistake many objects
-// share once.
-//
-// Why it matters: an inventory stored before the check existed may carry a
-// misspelt status. Refusing every later import because of it would lock the
-// operator out, and a notice repeated on every import would be ignored.
-// Inputs: an inventory with node01, status Actve; a result that restates
-// node01 with a serial, adds node02 with the status Actve as well, and adds
-// node03 and node04, both with the status Plannd.
-// Outputs: an error with one line for Plannd that names node03 and counts
-// one more, and nothing about Actve.
-// Data choice: Actve is refused for a new object in an empty inventory, so
-// only its being in use already lets node02 carry it.
 func TestMergeTransformResult_JudgesOnlyTheLabelsItBrings(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

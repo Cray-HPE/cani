@@ -33,17 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestBuildModuleBayMap verifies BuildModuleBayMap indexes module bays by UUID to
-// their (parent-device UUID, bay name), skipping nil-Id bays and recording a nil
-// device UUID when the bay has no parent device.
-//
-// Why it matters: MapModules resolves a module's parent device and bay name
-// through this map, so a missing bay Id must be skipped and a parentless bay must
-// still index by name rather than panic.
-// Inputs: nil, a nil-Id bay, a bay with a parent device, and a bay with no parent
-// device. Outputs: the UUID->moduleBayRef map.
-// Data choice: distinct bay and device UUIDs prove the parent link is captured,
-// while the parentless case proves the nil-device guard yields uuid.Nil.
 func TestBuildModuleBayMap(t *testing.T) {
 	t.Run("empty input returns empty map", func(t *testing.T) {
 		got := BuildModuleBayMap(nil)
@@ -101,19 +90,6 @@ func TestBuildModuleBayMap(t *testing.T) {
 	})
 }
 
-// TestMapModules verifies MapModules converts modules, resolves the parent device
-// and bay name through the module-bay map, passes custom fields through, and
-// skips modules with a nil Id.
-//
-// Why it matters: modules are imported after devices and attach via their parent
-// bay; the bay reference must resolve to a CANI device and bay name so the module
-// lands on the right host, and a nil-Id module must be dropped.
-// Inputs: module-bay and device lookup maps plus modules that are nil-Id, carry a
-// resolvable parent bay, and carry custom fields. Outputs: the CANI module map
-// with serial, asset tag, parent device, bay name, and custom fields.
-// Data choice: a bay map whose ref points at a known device UUID proves the
-// two-hop bay->device resolution lands on the mapped CANI device rather than a
-// coincidental value.
 func TestMapModules(t *testing.T) {
 	devNBID := uuid.MustParse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	devCaniID := uuid.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
@@ -218,19 +194,6 @@ func TestMapModules(t *testing.T) {
 	})
 }
 
-// TestMapModules_LocationAndRole verifies MapModules resolves a module's
-// optional location tenant reference to a CANI location UUID and its role/status
-// references to names.
-//
-// Why it matters: modules (e.g. line cards, NICs) carry their own location and
-// role independent of a parent bay; the transform preserves these as CANI-native
-// values so imported modules retain placement, lifecycle, and classification.
-// Inputs: a module with Location, Role, and Status references set (no parent bay).
-// Outputs: the mapped CaniModuleType whose Location equals the CANI location UUID
-// and whose Role/Status equal resolved names.
-// Data choice: three distinct UUIDs are used for location, role, and status so
-// the test proves each reference is read from its own field rather than
-// cross-wired.
 func TestMapModules_LocationAndRole(t *testing.T) {
 	modID := uuid.MustParse("bbbbbbbb-0000-0000-0000-000000000001")
 	oaModID := openapi_types.UUID(modID)
@@ -272,18 +235,6 @@ func TestMapModules_LocationAndRole(t *testing.T) {
 	}
 }
 
-// TestMapModulesLeavesTheNameToTheInventory verifies an imported module
-// carries no name, whatever display text Nautobot sent, so the inventory
-// renders the module from its type, identity and placement and the text
-// cannot go stale when the module is later moved.
-//
-// Why it matters: Nautobot's display is derived ("… installed in mn01"); a
-// datastore that froze it as the name showed a swapped card under the bay
-// it had left, and a name an operator authored must survive a re-import,
-// which the merge guarantees only when the import supplies none.
-// Inputs: an installed module with display "CX4 installed in mn01" and a
-// spare with display "CX4 (Serial: S) at location lab".
-// Outputs: both modules with an empty name, the installed one with its bay.
 func TestMapModulesLeavesTheNameToTheInventory(t *testing.T) {
 	devNBID, devCaniID, bayID := uuid.New(), uuid.New(), uuid.New()
 	moduleBayMap := map[uuid.UUID]moduleBayRef{bayID: {deviceID: devNBID, name: "PCIe1"}}

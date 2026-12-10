@@ -33,20 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergeIPAddressesKeysOnHostWithinNamespace verifies the same host with a
-// different mask merges inside one namespace while the same host in another
-// namespace stays separate, with a parented address taking its namespace from
-// the parent prefix.
-//
-// Why it matters: this is the ticket's discriminating fixture — identical
-// address text must coexist once per namespace, and a mask change must never
-// create a second logical address.
-// Inputs: existing 10.0.0.5/24 parented to a tenant-a prefix; incoming
-// 10.0.0.5/25 parented to the same prefix and 10.0.0.5/24 parented to a
-// tenant-b prefix. Outputs: two addresses total, the /25 remapped onto the
-// existing ID, and the tenant-b copy inserted under its own ID.
-// Data choice: the incoming addresses carry no Namespace field so only the
-// parent-derived scope can separate them.
 func TestMergeIPAddressesKeysOnHostWithinNamespace(t *testing.T) {
 	inventory := NewInventory()
 	prefixA, prefixB, existing := uuid.New(), uuid.New(), uuid.New()
@@ -74,17 +60,6 @@ func TestMergeIPAddressesKeysOnHostWithinNamespace(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMPrefersSharedExternalIDOverNaturalKey verifies an incoming
-// object that shares a provider external ID merges onto that object even when
-// its natural key changed.
-//
-// Why it matters: a prefix re-masked or re-scoped in the source system is
-// still the same object; identity must follow the source UUID, not the text.
-// Inputs: an existing Global 10.0.0.0/24 with nautobot external ID X and an
-// incoming tenant-a 10.0.0.0/25 carrying the same X. Outputs: one prefix,
-// remapped onto the existing ID, now carrying the incoming scope and CIDR.
-// Data choice: both the namespace and the CIDR differ so neither half of the
-// natural key can explain the match.
 func TestMergeIPAMPrefersSharedExternalIDOverNaturalKey(t *testing.T) {
 	inventory := NewInventory()
 	existing, source := uuid.New(), uuid.New()
@@ -108,20 +83,6 @@ func TestMergeIPAMPrefersSharedExternalIDOverNaturalKey(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMRejectsConflictingIdentity verifies a natural-key match with a
-// different source identity returns ErrSourceIdentityConflict naming the
-// record, both IDs and the remedy, and leaves the collection unchanged.
-//
-// Why it matters: Nautobot gives a deleted and recreated prefix a new UUID.
-// Silently overwriting the record would corrupt the mapping every later export
-// relies on, while a bare error would leave the operator with nothing to act
-// on; the typed error is what the import command turns into a remove command.
-// Inputs: an existing Global 10.0.0.0/24 with nautobot ID X merged with the
-// same key carrying nautobot ID Y. Outputs: an error that unwraps to
-// ErrSourceIdentityConflict and carries kind prefix, the record, X and Y; one
-// prefix still holding X.
-// Data choice: the incoming object has its own UUID, as every import mints
-// one, so only the natural key can match it.
 func TestMergeIPAMRejectsConflictingIdentity(t *testing.T) {
 	// Arrange.
 	inventory := NewInventory()
@@ -155,14 +116,6 @@ func TestMergeIPAMRejectsConflictingIdentity(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMRejectsAmbiguousIdentity verifies a natural key shared by
-// several existing records returns an error instead of picking a winner.
-//
-// Why it matters: merging onto an arbitrary legacy duplicate would corrupt
-// the mapping that every later export relies on.
-// Inputs: two existing Global VRFs named "red" merged with a third "red".
-// Outputs: an error mentioning ambiguity and an unchanged collection.
-// Data choice: same-named VRFs are the legacy shape the ticket calls out.
 func TestMergeIPAMRejectsAmbiguousIdentity(t *testing.T) {
 	// Arrange.
 	inventory := NewInventory()
@@ -185,16 +138,6 @@ func TestMergeIPAMRejectsAmbiguousIdentity(t *testing.T) {
 	}
 }
 
-// TestMergeIPAMDeduplicatesWithinOneBatch verifies two incoming objects that
-// share a natural key collapse onto one record during a single merge.
-//
-// Why it matters: a provider may emit the same prefix twice in one transform
-// (for example from two location assignments); the index must see the first
-// insert so the second does not slip past as a new record.
-// Inputs: an empty inventory and a batch of two Global 10.0.0.0/24 prefixes.
-// Outputs: one prefix and both incoming IDs remapped to the same UUID.
-// Data choice: an empty inventory isolates the in-batch path from any
-// pre-existing match.
 func TestMergeIPAMDeduplicatesWithinOneBatch(t *testing.T) {
 	inventory := NewInventory()
 	first, second := uuid.New(), uuid.New()

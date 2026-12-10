@@ -144,27 +144,6 @@ func recordedExternalIDs(inv *devicetypes.Inventory) []string {
 	return recorded
 }
 
-// TestLoadDryRunIssuesNoWrites verifies a full dry-run export against an empty
-// Nautobot, with every auto-create option on, sends nothing but reads, leaves
-// no Nautobot ID on the IPAM records, and never queries inside a namespace it
-// only plans.
-//
-// Why it matters: --dry-run promises no change to Nautobot, yet the lookup
-// cache created statuses, roles, locations, location types, tags,
-// manufacturers, device types and namespaces, and patched content types, on
-// its own whenever it found them missing; the IPAM loaders also stored the
-// placeholder IDs a dry run invents, which the next import rejected as a
-// conflicting source identity once saved.
-// Inputs: the spine-leaf fixture with one tagged device plus a tagged VRF, a
-// member prefix and an address in a new namespace; a server that holds only a
-// status with no content types and answers 400 to any namespace filter;
-// DryRun with every create option enabled. Outputs: no write request, no
-// external ID on the VRF, prefix or address, and no request filtered by the
-// planned namespace.
-// Data choice: an empty Nautobot makes every lookup miss, so every create path
-// the options enable is attempted; the tag reaches the one create the options
-// do not gate, the incomplete status reaches the content-type patch, and the
-// 400 is what a dry run that merely suppressed the POST would still trip over.
 func TestLoadDryRunIssuesNoWrites(t *testing.T) {
 	// Arrange.
 	ensureTypesLoaded(t)

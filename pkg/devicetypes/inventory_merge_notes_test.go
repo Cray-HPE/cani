@@ -31,19 +31,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMergePropertiesCarriesCommentsAndAssetTag verifies that merging an
-// incoming device onto an existing one copies Comments and AssetTag and
-// reports the change, while an empty incoming value leaves the existing one.
-//
-// Why it matters: a re-import must carry an operator's Nautobot-side comment
-// or asset tag edit onto the record cani already holds; NAUTOBOT_MAPPING.md
-// marks both fields Mapped in both directions.
-// Inputs: an existing device with old notes; one incoming copy with new notes,
-// one with empty notes.
-// Outputs: the first merge changes both fields and returns true; the second
-// keeps them and returns false.
-// Data choice: the two incoming copies differ only in the merged fields so a
-// true from the other branches cannot mask a missed one.
 func TestMergePropertiesCarriesCommentsAndAssetTag(t *testing.T) {
 	existing := &CaniDeviceType{Name: "compute-002", Comments: "compute node 2", AssetTag: "AT-OLD"}
 
@@ -61,16 +48,6 @@ func TestMergePropertiesCarriesCommentsAndAssetTag(t *testing.T) {
 	}
 }
 
-// TestMergeRacksCarriesCommentsAndAssetTag verifies that a rack merged by name
-// takes the incoming Comments and AssetTag.
-//
-// Why it matters: racks follow the same import path as devices, and the
-// import mapper fills both fields from Nautobot.
-// Inputs: an existing rack named rack-01 with old notes; an incoming rack of
-// the same name under a new UUID with new notes.
-// Outputs: the incoming UUID is remapped onto the existing one and the
-// existing rack carries the new notes.
-// Data choice: no external IDs on either side so the match is by name alone.
 func TestMergeRacksCarriesCommentsAndAssetTag(t *testing.T) {
 	inventory := NewInventory()
 	existingID, incomingID := uuid.New(), uuid.New()
@@ -89,17 +66,6 @@ func TestMergeRacksCarriesCommentsAndAssetTag(t *testing.T) {
 	}
 }
 
-// TestMergeLocationsCarriesComments verifies that a location merged by name
-// takes the incoming Comments.
-//
-// Why it matters: Location.Comments is Mapped in both directions and was the
-// one scalar the location merge left behind.
-// Inputs: an existing location test-dc with a comment; an incoming copy under
-// a new UUID with a different comment.
-// Outputs: the incoming UUID is remapped and the existing location carries
-// the new comment.
-// Data choice: Description is left empty on the incoming copy to show the
-// merge does not need another field to change.
 func TestMergeLocationsCarriesComments(t *testing.T) {
 	inventory := NewInventory()
 	existingID, incomingID := uuid.New(), uuid.New()

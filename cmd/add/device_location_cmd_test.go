@@ -71,21 +71,6 @@ func locationNameOf(t *testing.T, inventory *devicetypes.Inventory, device strin
 	return location.Name
 }
 
-// TestAddDeviceLocationPlacesTheDevice verifies what --location does on an
-// add that names its rack or has none: a racked device keeps a location that
-// holds its rack, a device with no rack is placed in the location, and a
-// location that does not hold the rack is refused.
-//
-// Why it matters: --location was read only to filter racks for a placement
-// strategy and ignored otherwise, so the one way to place a device was a
-// provider-metadata key that a single exporter understood.
-// Inputs: rack-01 in a room under a campus, and an unrelated annex; a device
-// added to the rack with --location campus, one with --location annex, one
-// with no location, and one with no rack and --location annex.
-// Outputs: campus; a refusal naming the annex and nothing added; the room;
-// the annex with no parent.
-// Data choice: the annex is a real location, so the refusal is about holding
-// the rack and the acceptance for the rackless device is the same value.
 func TestAddDeviceLocationPlacesTheDevice(t *testing.T) {
 	// Arrange.
 	inventory := campusInventory()

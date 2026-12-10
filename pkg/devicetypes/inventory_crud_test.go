@@ -533,18 +533,6 @@ func TestMergeRackPropertiesCopiesNonEmpty(t *testing.T) {
 
 // ---------- mergeCableByLabel ----------
 
-// TestMergeCableByLabel verifies mergeCableByLabel overwrites an existing cable
-// that shares the incoming label, and returns false when the label is empty or
-// unmatched.
-//
-// Why it matters: cables imported from providers often lack stable UUIDs but
-// carry a unique label, so label-based de-duplication prevents duplicate cable
-// records on re-import.
-// Inputs: an inventory with a cable labeled "link-1"; incoming cables labeled
-// "link-1" (match), "link-9" (no match), and "" (empty). Outputs: true with the
-// existing entry overwritten for the match; false for the other two.
-// Data choice: a distinct replacement field (Type) on the matching cable proves
-// the overwrite happened, while the empty-label case pins the guard clause.
 func TestMergeCableByLabel(t *testing.T) {
 	inv := NewInventory()
 	id := uuid.New()
@@ -569,20 +557,6 @@ func TestMergeCableByLabel(t *testing.T) {
 
 // ---------- MergeCables ----------
 
-// TestMergeCables verifies MergeCables resolves incoming cables by UUID match,
-// then label match, then insert, lazily allocating the map and skipping nil
-// entries.
-//
-// Why it matters: cable re-import must converge without creating duplicates, so
-// the three-tier resolution (id → label → insert) governs inventory growth.
-// Inputs: a map-less inventory seeded via merge with "alpha" and "beta" cables,
-// then a second merge containing a UUID-matched update to "alpha", a
-// label-matched update to "beta" carrying a different UUID, a brand-new
-// "gamma", and a nil. Outputs: the UUID match overwritten, the label match
-// folded in place into the existing entry, "gamma" inserted, and the nil
-// ignored. Data choice: routing the UUID match and the label match at distinct
-// existing cables keeps the result deterministic regardless of map iteration
-// order while still exercising all three resolution tiers plus the nil guard.
 func TestMergeCables(t *testing.T) {
 	inv := &Inventory{} // nil Cables map exercises lazy allocation
 	idA := uuid.New()
@@ -642,16 +616,6 @@ func TestMergeCablesDeduplicatesUnlabeledCableByEndpoints(t *testing.T) {
 
 // ---------- mergeModuleProperties ----------
 
-// TestMergeModuleProperties verifies mergeModuleProperties copies every
-// non-empty field from the incoming module onto the existing one.
-//
-// Why it matters: a module field-level merge preserves identity (UUID, parent)
-// while refreshing mutable attributes from the latest import.
-// Inputs: an empty existing module and an incoming module with Slug, Status,
-// Serial, Manufacturer, Model, and Type populated. Outputs: all six fields
-// copied onto the existing module.
-// Data choice: populating all six covered fields at once asserts none of the
-// copy branches is omitted.
 func TestMergeModuleProperties(t *testing.T) {
 	existing := &CaniModuleType{ID: uuid.New(), Name: "mod"}
 	incoming := &CaniModuleType{
@@ -674,15 +638,6 @@ func TestMergeModuleProperties(t *testing.T) {
 
 // ---------- mergeFruProperties ----------
 
-// TestMergeFruProperties verifies mergeFruProperties copies every non-empty
-// field from the incoming FRU onto the existing one.
-//
-// Why it matters: FRU records are refreshed on import, so mutable attributes
-// (part number, serial, status, manufacturer) must update in place without
-// losing the record's identity.
-// Inputs: an empty existing FRU and an incoming FRU with PartNumber, Serial,
-// Status, and Manufacturer set. Outputs: all four fields copied.
-// Data choice: setting all four covered fields asserts each copy branch runs.
 func TestMergeFruProperties(t *testing.T) {
 	existing := &CaniFruType{ID: uuid.New(), Name: "fru"}
 	incoming := &CaniFruType{
@@ -702,18 +657,6 @@ func TestMergeFruProperties(t *testing.T) {
 
 // ---------- MergeFrus ----------
 
-// TestMergeFrus verifies MergeFrus resolves incoming FRUs by UUID match, then
-// name match, then insert, while skipping nil and unnamed entries and lazily
-// allocating the map.
-//
-// Why it matters: FRU re-import must converge without duplicates so hardware
-// inventory stays accurate across repeated syncs.
-// Inputs: a map-less inventory seeded via merge with a "psu-0" FRU, then a merge
-// containing a UUID-matched update, a name-matched "psu-0", a new "psu-1", a
-// nil, and an unnamed FRU. Outputs: the UUID and name matches folded in, "psu-1"
-// inserted, and the nil/unnamed entries skipped.
-// Data choice: exercising all three tiers plus the two skip cases covers every
-// branch of the loop and the lazy-allocation guard.
 func TestMergeFrus(t *testing.T) {
 	inv := &Inventory{} // nil Frus map exercises lazy allocation
 	idA := uuid.New()
@@ -743,18 +686,6 @@ func TestMergeFrus(t *testing.T) {
 	}
 }
 
-// TestMergeRackPropertiesSlugStatusTypeAndMetadata verifies mergeRackProperties
-// copies the Slug, Status, Type, and ProviderMetadata fields that the existing
-// non-empty test does not exercise.
-//
-// Why it matters: re-importing a rack must refresh provider-supplied identity
-// (slug, status, type) and accumulate provider metadata without dropping keys,
-// otherwise downstream reconciliation loses provenance.
-// Inputs: an existing rack with empty metadata and an incoming rack carrying a
-// Slug, Status (via ObjectMeta), Type, and a one-key ProviderMetadata map.
-// Outputs: all four fields copied onto existing and the metadata map allocated.
-// Data choice: leaving existing.ProviderMetadata nil forces the make-then-copy
-// branch that a pre-populated map would bypass.
 func TestMergeRackPropertiesSlugStatusTypeAndMetadata(t *testing.T) {
 	existing := &CaniRackType{ID: uuid.New(), Name: "rack-existing"}
 	incoming := &CaniRackType{
@@ -779,16 +710,6 @@ func TestMergeRackPropertiesSlugStatusTypeAndMetadata(t *testing.T) {
 	}
 }
 
-// TestMergeLocationProperties verifies mergeLocationProperties copies every
-// non-empty field from the incoming location onto the existing one.
-//
-// Why it matters: location merges must refresh type, status, description, and
-// facility on re-import so a renamed or re-tagged site stays current without a
-// full replace.
-// Inputs: an existing bare location and an incoming location populating
-// LocationType, Status (via ObjectMeta), Description, and Facility. Outputs: all
-// four fields copied onto existing. Data choice: populating every optional field
-// at once asserts none of the four conditional copies is skipped.
 func TestMergeLocationProperties(t *testing.T) {
 	existing := &CaniLocationType{ID: uuid.New(), Name: "site-existing"}
 	incoming := &CaniLocationType{
@@ -814,17 +735,6 @@ func TestMergeLocationProperties(t *testing.T) {
 	}
 }
 
-// TestMergeRacksUUIDMatchAndSkips verifies MergeRacks merges by UUID match and
-// skips nil and empty-name incoming entries.
-//
-// Why it matters: a stable UUID is the strongest identity signal, so a UUID hit
-// must field-merge in place (not insert a duplicate), while malformed entries
-// must be ignored rather than corrupt the map.
-// Inputs: an inventory with one rack; an incoming map keyed by that same UUID
-// (with a new UHeight) plus a nil entry and an empty-name entry. Outputs: the
-// existing rack updated, an empty remap, and no spurious inserts. Data choice:
-// reusing the existing UUID isolates the UUID-match branch, and the two bad
-// entries cover both skip guards in one call.
 func TestMergeRacksUUIDMatchAndSkips(t *testing.T) {
 	inv := NewInventory()
 	id := uuid.New()
@@ -847,16 +757,6 @@ func TestMergeRacksUUIDMatchAndSkips(t *testing.T) {
 	}
 }
 
-// TestMergeLocationsUUIDMatchAndSkips verifies MergeLocations merges by UUID
-// match and skips nil and empty-name incoming entries.
-//
-// Why it matters: locations re-imported under their original UUID must update in
-// place, and malformed entries must not pollute the location map.
-// Inputs: an inventory with one location; an incoming map keyed by that UUID
-// (with a new LocationType) plus a nil entry and an empty-name entry. Outputs:
-// the existing location updated, an empty remap, and no spurious inserts.
-// Data choice: reusing the existing UUID isolates the UUID-match branch while
-// the two bad entries cover both skip guards.
 func TestMergeLocationsUUIDMatchAndSkips(t *testing.T) {
 	inv := NewInventory()
 	id := uuid.New()
@@ -879,16 +779,6 @@ func TestMergeLocationsUUIDMatchAndSkips(t *testing.T) {
 	}
 }
 
-// TestRemoveUUIDHelper verifies removeUUID returns a slice with the target
-// removed and leaves a slice unchanged when the target is absent.
-//
-// Why it matters: parent/child relationship cleanup relies on removeUUID to
-// detach a single reference without disturbing the rest, so it must drop exactly
-// the matching element and preserve order for the others.
-// Inputs: a three-element slice from which a middle element is removed, then the
-// same slice queried for an absent UUID. Outputs: a two-element slice without
-// the target, then an unchanged-length slice. Data choice: a mixed slice with
-// both kept and removed elements exercises both branches of the filter loop.
 func TestRemoveUUIDHelper(t *testing.T) {
 	a, b, c := uuid.New(), uuid.New(), uuid.New()
 	got := removeUUID([]uuid.UUID{a, b, c}, b)
@@ -903,18 +793,6 @@ func TestRemoveUUIDHelper(t *testing.T) {
 	}
 }
 
-// TestFindDeviceByProviderKeyGuardsAndIndex verifies FindDeviceByProviderKey
-// rejects invalid receivers/values and resolves a device through the prebuilt
-// provider-key index fast path.
-//
-// Why it matters: this lookup is on the hot path of provider reconciliation; it
-// must never panic on a nil inventory or empty value and must use the O(1) index
-// when one has been built rather than always scanning.
-// Inputs: a nil inventory and empty/nil values (guard cases), then a populated
-// inventory whose index is rebuilt before querying a known redfish_uuid.
-// Outputs: nil for every guard case and the matching device via the index.
-// Data choice: calling RebuildProviderKeyIndex before the query forces the
-// fast-path branch that the existing linear-scan test never reaches.
 func TestFindDeviceByProviderKeyGuardsAndIndex(t *testing.T) {
 	var nilInv *Inventory
 	if nilInv.FindDeviceByProviderKey("redfish", "redfish_uuid", "x") != nil {
@@ -944,15 +822,6 @@ func TestFindDeviceByProviderKeyGuardsAndIndex(t *testing.T) {
 	}
 }
 
-// TestRemoveCablesForDeviceNilSkip verifies removeCablesForDevice deletes cables
-// terminating at the device while skipping nil cable entries.
-//
-// Why it matters: device removal must prune dependent cables without
-// dereferencing a nil map slot, which can exist transiently during a rebuild.
-// Inputs: an inventory holding a nil cable, a cable that terminates at the
-// target device, and an unrelated cable. Outputs: the terminating cable removed,
-// the nil and unrelated cables left intact. Data choice: the nil entry alongside
-// a real match drives both the continue guard and the delete branch in one call.
 func TestRemoveCablesForDeviceNilSkip(t *testing.T) {
 	inv := NewInventory()
 	devID := uuid.New()

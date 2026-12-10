@@ -58,19 +58,6 @@ func external(nbID uuid.UUID) devicetypes.ObjectMeta {
 	return devicetypes.ObjectMeta{ExternalIDs: map[string]uuid.UUID{externalIDKeyNautobot: nbID}}
 }
 
-// TestLinkTagsNamesTagsOnRecordsAndInterfaceSpecs verifies that LinkTags
-// resolves tag references to sorted names on a device, a prefix and a
-// device's interface spec, and drops a reference the catalog does not know.
-//
-// Why it matters: Nautobot returns tags as bare references; without the
-// catalog join a tag set in Nautobot would never reach the datastore, and
-// the round-trip oracle compares tags per family.
-// Inputs: a two-tag catalog; a device tagged with both plus an unknown id, a
-// prefix tagged with one, an interface of the device tagged with the other.
-// Outputs: device ["alpha","beta"], prefix ["beta"], interface spec
-// ["alpha"]; an untagged record keeps nil.
-// Data choice: the device's references are given in reverse order to show
-// the names come out sorted.
 func TestLinkTagsNamesTagsOnRecordsAndInterfaceSpecs(t *testing.T) {
 	alpha, beta, unknown := uuid.New(), uuid.New(), uuid.New()
 	devNB, ifaceNB, prefixNB, quietNB := uuid.New(), uuid.New(), uuid.New(), uuid.New()
@@ -109,19 +96,6 @@ func TestLinkTagsNamesTagsOnRecordsAndInterfaceSpecs(t *testing.T) {
 	}
 }
 
-// TestLinkPrimaryIPsResolvesThroughImportedAddresses verifies that a device's
-// primary IPv4 and IPv6 are set to the cani UUIDs of the imported addresses
-// carrying the referenced Nautobot UUIDs, and left unset when the address
-// was not imported.
-//
-// Why it matters: addresses get fresh cani UUIDs on import, so the device
-// reference must be translated or it would dangle and fail the rebuild.
-// Inputs: one device whose primary_ip4 names an imported address and whose
-// primary_ip6 names an address the import left out.
-// Outputs: PrimaryIPv4 equals the imported address's cani UUID; PrimaryIPv6
-// stays Nil.
-// Data choice: both families on one device exercise the hit and the miss in
-// a single pass.
 func TestLinkPrimaryIPsResolvesThroughImportedAddresses(t *testing.T) {
 	devNB, ip4NB, ip6NB := uuid.New(), uuid.New(), uuid.New()
 	raw := []nautobotapi.Device{{Id: oaPtr(devNB)}}
@@ -142,15 +116,6 @@ func TestLinkPrimaryIPsResolvesThroughImportedAddresses(t *testing.T) {
 	}
 }
 
-// TestTagNamesToleratesNonSliceInput verifies that tagNames returns nil for a
-// nil pointer and for a value that is not a slice, instead of panicking on an
-// unexpected generated shape.
-//
-// Why it matters: the helper is applied to every family through reflection,
-// so a shape it does not recognise must degrade to "no tags".
-// Inputs: a typed nil pointer and a plain string.
-// Outputs: nil for both.
-// Data choice: the two inputs cover the nil-pointer and wrong-kind branches.
 func TestTagNamesToleratesNonSliceInput(t *testing.T) {
 	var none *[]struct{ Id *string }
 	for _, in := range []any{none, "not a slice"} {

@@ -2,14 +2,6 @@ package import_
 
 import "testing"
 
-// TestDeduplicationKeyUsesHostnameWhenFQDNMissing verifies the deduplication key
-// falls back to BMC hostname when FQDN is absent.
-//
-// Why it matters: some ServiceRoot responses include only a short hostname, and
-// the import must still distinguish endpoints that share a Redfish UUID.
-// Inputs: a root with UUID "aaa" and an HPE manager HostName of "host-a".
-// Outputs: the composite key "aaa|host-a".
-// Data choice: leaving FQDN empty isolates the hostname fallback branch.
 func TestDeduplicationKeyUsesHostnameWhenFQDNMissing(t *testing.T) {
 	root := ServiceRoot{
 		UUID: "aaa",
@@ -23,13 +15,6 @@ func TestDeduplicationKeyUsesHostnameWhenFQDNMissing(t *testing.T) {
 	}
 }
 
-// TestFormatParsedRootWithoutManager verifies parsed display text omits manager
-// details when no BMC manager type is available.
-//
-// Why it matters: StepMode should present minimal non-HPE or sparse Redfish roots
-// without adding empty parentheses or misleading firmware text.
-// Inputs: a ServiceRoot with only Product set. Outputs: "server: Generic".
-// Data choice: an OEM-free root drives the no-manager formatting branch.
 func TestFormatParsedRootWithoutManager(t *testing.T) {
 	got := formatParsedRoot(ServiceRoot{Product: "Generic"})
 
@@ -38,15 +23,6 @@ func TestFormatParsedRootWithoutManager(t *testing.T) {
 	}
 }
 
-// TestFormatIdentifierFallbackOrder verifies record identifiers prefer FQDN,
-// then hostname, then UUID.
-//
-// Why it matters: StepMode uses this identifier to help operators recognize the
-// raw record being reviewed, so the most specific BMC identity should win.
-// Inputs: roots with FQDN+hostname+UUID, hostname+UUID, and UUID only. Outputs:
-// the selected identifier for each case.
-// Data choice: each case removes one higher-priority field to isolate the next
-// fallback in the chain.
 func TestFormatIdentifierFallbackOrder(t *testing.T) {
 	cases := []struct {
 		name string

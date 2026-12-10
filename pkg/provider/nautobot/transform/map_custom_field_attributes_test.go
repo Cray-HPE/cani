@@ -33,20 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapCustomFields_NamesUnmodelledAttributesWithoutValues verifies that a
-// definition carrying attributes the catalog does not model is imported with
-// one warning that names each of them and none of their values.
-//
-// Why it matters: the catalog drops these attributes, so a fresh destination
-// gets a definition without its validation, filtering or placement; the
-// mapping guide marks them Unsupported, which promises they are named.
-// Inputs: a select field with validation minimum, maximum and regex, exact
-// filter logic, a grouping, advanced UI, a scope filter, and choices weighted
-// 1 and 2.
-// Outputs: the definition is still imported; one warning names all eight
-// attributes; no value appears in it.
-// Data choice: each value is a distinct sentinel, so a warning that leaked
-// any of them fails.
 func TestMapCustomFields_NamesUnmodelledAttributesWithoutValues(t *testing.T) {
 	fieldID := uuid.New()
 	raw := rawCustomField(fieldID, "tier", "select", "dcim.device")
@@ -82,17 +68,6 @@ func TestMapCustomFields_NamesUnmodelledAttributesWithoutValues(t *testing.T) {
 	}
 }
 
-// TestMapCustomFields_DefaultAttributesAreNotReported verifies that a
-// definition whose unmodelled attributes all hold Nautobot's defaults
-// produces no warning.
-//
-// Why it matters: a warning on every definition would bury the ones that
-// lose something; the defaults are what a fresh destination gives anyway.
-// Inputs: loose filter logic, advanced UI off, an empty grouping, regex and
-// scope filter, and choices weighted 100 and 200.
-// Outputs: no warnings.
-// Data choice: every attribute is present and default rather than absent,
-// which is how Nautobot answers.
 func TestMapCustomFields_DefaultAttributesAreNotReported(t *testing.T) {
 	fieldID := uuid.New()
 	raw := rawCustomField(fieldID, "tier", "select", "dcim.device")

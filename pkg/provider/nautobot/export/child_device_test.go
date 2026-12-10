@@ -47,13 +47,6 @@ func childDeviceInventory(child *devicetypes.CaniDeviceType) *devicetypes.Invent
 	}
 }
 
-// TestIsChildDevice verifies child detection from both the subdevice role and
-// a device (non-rack) parent.
-//
-// Why it matters: Nautobot rejects rack position and face on child devices, so
-// misclassifying one fails the export of the device and all of its cables.
-// Inputs: a rack-mounted device, a device inside a chassis, and a child-role
-// device with no inventory. Outputs: false, true, true.
 func TestIsChildDevice(t *testing.T) {
 	rackID := uuid.New()
 	racked := &devicetypes.CaniDeviceType{ID: uuid.New(), Parent: rackID}
@@ -76,13 +69,6 @@ func TestIsChildDevice(t *testing.T) {
 	}
 }
 
-// TestSetRackSlot verifies position and face are set for rack-mounted devices
-// and left unset for child devices.
-//
-// Why it matters: this is the fix for Nautobot's "Child device types cannot be
-// assigned to a rack face" error. Inputs: a racked device at U15 rear and a
-// child carrying the same values. Outputs: position/face set only for the
-// racked device.
 func TestSetRackSlot(t *testing.T) {
 	rackID := uuid.New()
 	racked := &devicetypes.CaniDeviceType{ID: uuid.New(), Parent: rackID, RackPosition: 15, Face: "rear"}
@@ -104,15 +90,6 @@ func TestSetRackSlot(t *testing.T) {
 	}
 }
 
-// TestCompareDeviceFieldsSkipsChildPlacement verifies the export diff never
-// reports position or face for a child device, while a rack-mounted device
-// with the same values still does.
-//
-// Why it matters: Nautobot stores no position or face for child devices, so
-// comparing them would flag every child as changed on every export. Inputs:
-// a child in a chassis and a racked device, both at U15 front, against a
-// remote device with neither field. Outputs: no placement diffs for the
-// child; position and face diffs for the racked device.
 func TestCompareDeviceFieldsSkipsChildPlacement(t *testing.T) {
 	e, done := newExporterWithServer(t, interfaceServer(&capturedRequest{}, nil))
 	defer done()

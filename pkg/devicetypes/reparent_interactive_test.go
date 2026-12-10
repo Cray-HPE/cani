@@ -131,17 +131,6 @@ func invWithRacks(t *testing.T) (*Inventory, uuid.UUID, uuid.UUID) {
 	return inv, idA, idB
 }
 
-// TestPromptParentSearchSelect verifies promptParentSearch returns the chosen
-// candidate's UUID when a query matches and the operator selects by number.
-//
-// Why it matters: search is the escape hatch when none of the scored
-// suggestions fit, so selecting a searched candidate must yield the exact
-// parent UUID that reparenting will use.
-// Inputs: an inventory with racks "rack-alpha"/"rack-beta", orphanKind
-// "device", and a reader supplying the query "rack" then selection "1".
-// Outputs: the UUID of the first (alphabetically sorted) matching rack and no
-// error. Data choice: two racks sharing the "rack" prefix force the sort-and-
-// index path that a single-result search would not exercise.
 func TestPromptParentSearchSelect(t *testing.T) {
 	inv, idA, _ := invWithRacks(t)
 	var sb strings.Builder
@@ -156,17 +145,6 @@ func TestPromptParentSearchSelect(t *testing.T) {
 	}
 }
 
-// TestPromptParentSearchEdges verifies promptParentSearch returns uuid.Nil for
-// an empty query, a no-match query, a skip selection, and an out-of-range
-// selection.
-//
-// Why it matters: each non-selecting path must leave the orphan unparented
-// rather than guessing, so the function has to converge on uuid.Nil for every
-// inconclusive branch.
-// Inputs: a rack inventory queried with "" (empty), "zzz" (no match),
-// "rack" then "k" (skip), and "rack" then "99" (out of range). Outputs:
-// uuid.Nil and no error for all four. Data choice: these four readers map one-
-// to-one onto the function's early-return branches after the search executes.
 func TestPromptParentSearchEdges(t *testing.T) {
 	inv, _, _ := invWithRacks(t)
 
@@ -195,15 +173,6 @@ func TestPromptParentSearchEdges(t *testing.T) {
 	}
 }
 
-// TestPromptParentSearchReadErrors verifies promptParentSearch surfaces an error
-// when the input stream ends before the query or before the selection is read.
-//
-// Why it matters: a truncated stdin must abort reparenting loudly rather than
-// silently leaving the orphan unattached or hanging.
-// Inputs: an empty reader (EOF on the query read) and a reader with a matching
-// query but no selection line (EOF on the selection read). Outputs: a non-nil
-// error and uuid.Nil in both cases. Data choice: the two readers isolate the
-// two distinct ReadString error sites in the function.
 func TestPromptParentSearchReadErrors(t *testing.T) {
 	inv, _, _ := invWithRacks(t)
 
@@ -220,17 +189,6 @@ func TestPromptParentSearchReadErrors(t *testing.T) {
 	}
 }
 
-// TestPromptForParentSearchPath verifies PromptForParent routes the "s" command
-// through promptParentSearch and confirms the searched selection.
-//
-// Why it matters: this exercises the search branch of the top-level prompt that
-// numeric- and skip-input tests bypass, ensuring the wiring between the menu
-// loop and the search helper resolves to a parent UUID.
-// Inputs: a rack inventory, an orphan device, no scored suggestions, and a
-// reader supplying "s", then query "rack", then selection "1". Outputs: the
-// first matching rack's UUID, no error, and a "selected" confirmation in the
-// output. Data choice: passing nil suggestions forces the menu straight to the
-// search path so the assertion targets only that branch.
 func TestPromptForParentSearchPath(t *testing.T) {
 	inv, idA, _ := invWithRacks(t)
 	orphan := OrphanItem{ID: uuid.New(), Name: "blade1", Kind: "device"}

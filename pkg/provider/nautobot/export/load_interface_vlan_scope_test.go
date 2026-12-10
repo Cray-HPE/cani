@@ -11,16 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestEnrichInterfacesKeepsVLANLocationScope verifies equal VIDs in different
-// locations resolve to the correct Nautobot UUID in each interface PATCH.
-//
-// Why it matters: a global VID map silently attaches one switch to another
-// location's VLAN when both sites use the same native or tagged VLAN number.
-// Inputs: two located switches and a locationless switch, using VLAN 2000.
-// Outputs: each located switch uses its own VLAN; the locationless one is
-// skipped and reports both VLAN references as unresolved.
-// Data choice: duplicate VIDs with distinct UUIDs expose scope loss regardless
-// of Go map iteration order.
 func TestEnrichInterfacesKeepsVLANLocationScope(t *testing.T) {
 	inventory := devicetypes.NewInventory()
 	createdDevices := make(map[string]uuid.UUID)
@@ -108,14 +98,6 @@ type interfaceVLANReference struct {
 	ID uuid.UUID `json:"id"`
 }
 
-// TestBuildVIDMapScopeFallbacks verifies local scope and ambiguity are preserved
-// when converting inventory VLAN identities to exported UUIDs.
-//
-// Why it matters: fallback must not silently select a different VLAN when the
-// intended local VLAN is ambiguous or could not be created in Nautobot.
-// Inputs: local, remote, unscoped, duplicate, and unexported VLAN candidates.
-// Outputs: the unique local UUID, an unscoped fallback, or no mapping.
-// Data choice: every candidate uses VID 2000 so only scope and identity differ.
 func TestBuildVIDMapScopeFallbacks(t *testing.T) {
 	locationID, otherLocationID := uuid.New(), uuid.New()
 	local := &devicetypes.CaniVLAN{ID: uuid.New(), VID: 2000, Location: locationID}

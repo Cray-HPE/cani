@@ -31,13 +31,6 @@ import (
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
 )
 
-// TestComputeDeviceDiffsBay verifies a bay change is reported and an incoming
-// device without a bay reports nothing.
-//
-// Why it matters: the import preview must show when a re-import will move a
-// device between chassis bays. Inputs: an existing device in "Bay 1" versus
-// incoming "Bay 2" and an incoming device with no bay. Outputs: one "bay"
-// diff, then none.
 func TestComputeDeviceDiffsBay(t *testing.T) {
 	existing := &devicetypes.CaniDeviceType{ParentBay: "Bay 1"}
 	diffs := computeDeviceDiffs(existing, &devicetypes.CaniDeviceType{ParentBay: "Bay 2"}, parentNamer{})

@@ -33,16 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestCreateLocationFromCani_ErrorsWhenParentNotCreated verifies the create
-// fails (and posts nothing) when the location's Parent is not present in the
-// created-ID map.
-//
-// Why it matters: a child location cannot be created before its parent exists in
-// Nautobot; failing here prevents an orphaned or misattached location.
-// Inputs: a location with Parent set but an empty createdMap. Outputs: a
-// non-nil error; locPosts stays 0.
-// Data choice: Parent is a fresh UUID absent from the empty createdMap, modeling
-// a parent whose creation has not happened yet.
 func TestCreateLocationFromCani_ErrorsWhenParentNotCreated(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int
@@ -62,15 +52,6 @@ func TestCreateLocationFromCani_ErrorsWhenParentNotCreated(t *testing.T) {
 	}
 }
 
-// TestCreateLocationFromCani_DryRunSkipsCreate verifies dry-run returns a Nil ID,
-// issues no POST, yet still caches the location by name.
-//
-// Why it matters: previewing must not mutate Nautobot, but later phases still
-// need to resolve the location, so the dry-run path caches it locally.
-// Inputs: the create path with Options.DryRun=true. Outputs: uuid.Nil and an
-// error; the cache is asserted to contain "DC1".
-// Data choice: a single location with no parent isolates the dry-run behavior;
-// the test then reaches into the cache to confirm the local registration.
 func TestCreateLocationFromCani_DryRunSkipsCreate(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int
@@ -101,16 +82,6 @@ func TestCreateLocationFromCani_DryRunSkipsCreate(t *testing.T) {
 	}
 }
 
-// TestCreateLocationFromCani_ReturnsErrorOnNon201 verifies a non-201 location
-// create response is surfaced as an error.
-//
-// Why it matters: a rejected location create must abort rather than be treated
-// as success, since dependent objects would otherwise reference a non-existent
-// location.
-// Inputs: the create path with the locations POST returning 400. Outputs: a
-// non-nil error.
-// Data choice: only the create status is flipped to 400 while the type lookup
-// still succeeds, isolating the failure to the location POST.
 func TestCreateLocationFromCani_ReturnsErrorOnNon201(t *testing.T) {
 	locTypeID, createdLocID := uuid.New(), uuid.New()
 	var locPosts int

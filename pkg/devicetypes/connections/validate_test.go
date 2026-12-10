@@ -33,20 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestFilterInterfaceConflicts_DropsSecondCableOnSamePort verifies that when two
-// connections claim the same (device, port) endpoint, the first in input order
-// is kept and the second is returned as a conflict naming the contested port and
-// the winning connection.
-//
-// Why it matters: a physical port hosts at most one cable. Without this filter,
-// over-subscribed connection maps (e.g. one NAS port wired to two switches) push
-// impossible cables into the inventory that the exporter later skips with a
-// confusing "already exists" message.
-// Inputs: two resolved connections that share endpoint A (nas:e0e), wired to two
-// different leaf ports. Outputs: kept==[first], dropped==[second] with
-// ConflictDevice/Port = nas:e0e and Winner = first.
-// Data choice: identical A endpoint but distinct B endpoints isolates the
-// shared-port rule and makes a wrong winner or wrong drop obvious.
 func TestFilterInterfaceConflicts_DropsSecondCableOnSamePort(t *testing.T) {
 	nas := uuid.New()
 	leaf1 := uuid.New()
@@ -75,18 +61,6 @@ func TestFilterInterfaceConflicts_DropsSecondCableOnSamePort(t *testing.T) {
 	}
 }
 
-// TestFilterInterfaceConflicts_DetectsReuseOnBSide verifies that the filter
-// claims both endpoints of a kept connection, so a later connection reusing a
-// port that first appeared on the B side is also dropped.
-//
-// Why it matters: port reuse can occur on either termination (e.g. a leaf
-// uplink port reused by a storage cable); guarding only the A side would let
-// half the conflicts through.
-// Inputs: connection 1 claims leaf:1/1/28 on its B side; connection 2 reuses
-// leaf:1/1/28 on its A side. Outputs: kept==[conn1], dropped==[conn2] with the
-// contested endpoint = leaf:1/1/28.
-// Data choice: placing the shared port on opposite sides (B then A) proves the
-// claim is side-agnostic.
 func TestFilterInterfaceConflicts_DetectsReuseOnBSide(t *testing.T) {
 	spine := uuid.New()
 	leaf := uuid.New()
@@ -109,16 +83,6 @@ func TestFilterInterfaceConflicts_DetectsReuseOnBSide(t *testing.T) {
 	}
 }
 
-// TestFilterInterfaceConflicts_KeepsDistinctEndpoints verifies that connections
-// using entirely distinct endpoints are all kept in input order with no
-// conflicts reported.
-//
-// Why it matters: the common, valid case (every port used once) must pass
-// through untouched; a false positive here would silently drop real cabling.
-// Inputs: three connections on six distinct device:port endpoints. Outputs:
-// kept has all three in order, dropped is empty.
-// Data choice: fully disjoint endpoints guarantee the no-conflict path is the
-// only one exercised.
 func TestFilterInterfaceConflicts_KeepsDistinctEndpoints(t *testing.T) {
 	a, b, c, d := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 
@@ -144,17 +108,6 @@ func TestFilterInterfaceConflicts_KeepsDistinctEndpoints(t *testing.T) {
 	}
 }
 
-// TestInterfaceConflict_Describe verifies that Describe resolves device UUIDs to
-// names and reports the dropped cable, the contested port, and the winning peer.
-//
-// Why it matters: the dropped-cable warning is the operator's only signal that
-// their connection map over-subscribed a port; it must name the real devices,
-// not raw UUIDs, to be actionable.
-// Inputs: an inventory naming nas->"NAS-01" and two leaves, plus a conflict where
-// NAS-01:e0e is reused. Outputs: a string containing the dropped endpoints, the
-// contested "NAS-01:e0e", and the winning "leaf-1" peer.
-// Data choice: human-readable names distinct from UUIDs make a failed lookup or
-// wrong field interpolation immediately visible.
 func TestInterfaceConflict_Describe(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	nas, leaf1, leaf2 := uuid.New(), uuid.New(), uuid.New()

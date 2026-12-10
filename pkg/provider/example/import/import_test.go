@@ -12,15 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestImport verifies Import handles missing files, missing paths, and valid
-// YAML inventory files through the file-based path.
-//
-// Why it matters: Import is the example provider entry point, so it must no-op
-// cleanly without a file, fail on unreadable files, and merge valid YAML data.
-// Inputs: empty FileFlag, a nonexistent path, and the inventory YAML fixture.
-// Outputs: nil or non-nil errors according to the path state.
-// Data choice: the fixture exercises the real YAML import path, while the empty
-// and bad paths isolate the early-return and read-error branches.
 func TestImport(t *testing.T) {
 	t.Cleanup(func() {
 		commands.FileFlag = ""
@@ -65,15 +56,6 @@ func TestImport(t *testing.T) {
 	}
 }
 
-// TestImportYAMLInvalidContent verifies Import returns a parse error for a YAML
-// file with invalid syntax.
-//
-// Why it matters: malformed YAML should fail before any merge into inventory,
-// preserving the existing inventory state.
-// Inputs: a temp file containing invalid YAML. Outputs: a non-nil error naming
-// YAML parsing.
-// Data choice: the deliberately malformed token is the smallest local fixture
-// that reaches yaml.Unmarshal's error branch.
 func TestImportYAMLInvalidContent(t *testing.T) {
 	t.Cleanup(func() {
 		commands.FileFlag = ""
@@ -99,15 +81,6 @@ func TestImportYAMLInvalidContent(t *testing.T) {
 	}
 }
 
-// TestImportCSVRouting verifies Import gives CsvFlag precedence over FileFlag
-// and stores parsed BOM records through the CSV provider path.
-//
-// Why it matters: CLI callers can pass both flags, and CSV imports should not be
-// shadowed by a stale YAML file flag.
-// Inputs: CsvFlag set to the cables fixture and FileFlag set to an unused path.
-// Outputs: nil error and non-empty provider records.
-// Data choice: the cables fixture has known valid BOM rows, proving the CSV
-// route ran and persisted records.
 func TestImportCSVRouting(t *testing.T) {
 	fake := &fakeProvider{}
 	SetProviderGetter(func() interface {
@@ -137,14 +110,6 @@ func TestImportCSVRouting(t *testing.T) {
 	}
 }
 
-// TestImportCSVEmptyFile verifies ImportCSV wraps the parser error for a
-// header-only BOM CSV.
-//
-// Why it matters: a CSV with no data rows should be reported as invalid input,
-// not treated as an empty successful import.
-// Inputs: the empty.csv fixture containing only a header. Outputs: a non-nil
-// wrapped parse error.
-// Data choice: a header-only file isolates the parser's minimum-row guard.
 func TestImportCSVEmptyFile(t *testing.T) {
 	fake := &fakeProvider{}
 	SetProviderGetter(func() interface {
@@ -171,17 +136,6 @@ func TestImportCSVEmptyFile(t *testing.T) {
 	}
 }
 
-// TestMergeYAMLInventory verifies mergeYAMLInventory merges each YAML section,
-// migrates legacy rack slots, and rejects invalid UUID keys.
-//
-// Why it matters: file imports convert YAML string keys into typed inventory
-// maps, so every section must land under the intended UUID and malformed keys
-// must abort clearly.
-// Inputs: YAML inventory structs with valid locations, racks, devices, cables,
-// nil sections, and invalid keys for each section. Outputs: mutated inventory or
-// an error.
-// Data choice: one UUID per section proves each map merge, and the legacy slot
-// map proves rack migration remains wired.
 func TestMergeYAMLInventory(t *testing.T) {
 	locID := uuid.New()
 	rackID := uuid.New()
@@ -326,15 +280,6 @@ type fakeProvider struct{ records []CsvRecord }
 func (f *fakeProvider) ClearRecords()            { f.records = nil }
 func (f *fakeProvider) SetRecords(r []CsvRecord) { f.records = r }
 
-// TestImportCSV verifies ImportCSV stores valid BOM records and returns an error
-// for an unreadable CSV path.
-//
-// Why it matters: BOM CSV import is the raw-record handoff to transform, so it
-// must persist parsed records only after successful parsing.
-// Inputs: the cables fixture and a nonexistent CSV path. Outputs: nil or
-// non-nil errors.
-// Data choice: the fixture proves the provider handoff path, while the missing
-// file proves the wrapped open-error path.
 func TestImportCSV(t *testing.T) {
 	fake := &fakeProvider{}
 	SetProviderGetter(func() interface {
@@ -380,15 +325,6 @@ func TestImportCSV(t *testing.T) {
 	}
 }
 
-// TestFormatRawCSVRecord verifies formatRawCSVRecord builds the compact raw row
-// summary used by step mode.
-//
-// Why it matters: step mode shows this string to operators before persisting
-// records, so quantity, config group, and cable endpoint details must be visible.
-// Inputs: device, multi-quantity, config-group, and cable CsvRecord values.
-// Outputs: formatted raw summary strings.
-// Data choice: each record sets one optional display component, isolating the
-// formatter branches.
 func TestFormatRawCSVRecord(t *testing.T) {
 
 	tests := []struct {
@@ -441,15 +377,6 @@ func TestFormatRawCSVRecord(t *testing.T) {
 	}
 }
 
-// TestFormatParsedRecord verifies formatParsedRecord describes BOM records as
-// cable or device rows for step mode.
-//
-// Why it matters: operators rely on the parsed summary to confirm the importer's
-// interpretation of each raw row.
-// Inputs: an explicit cable record plus single- and multi-quantity device
-// records. Outputs: formatted parsed summary strings.
-// Data choice: the cable record proves endpoint formatting, and the two device
-// quantities prove singular and multiplication text.
 func TestFormatParsedRecord(t *testing.T) {
 
 	tests := []struct {
@@ -554,15 +481,6 @@ func setBOMProvider(t *testing.T, fake *fakeProvider) {
 	t.Cleanup(func() { providerGetter = nil })
 }
 
-// TestGetProvider_ErrorsWhenUnset verifies GetProvider returns an error when no
-// getter has been registered.
-//
-// Why it matters: the import layer depends on the parent package injecting the
-// provider singleton, so a missing registration is a programming error that must
-// surface as an error rather than nil-deref later.
-// Inputs: providerGetter set to nil. Outputs: a non-nil error.
-// Data choice: nil is the only state that trips the guard, isolating the error
-// path.
 func TestGetProvider_ErrorsWhenUnset(t *testing.T) {
 	old := providerGetter
 	t.Cleanup(func() { providerGetter = old })
@@ -574,16 +492,6 @@ func TestGetProvider_ErrorsWhenUnset(t *testing.T) {
 	}
 }
 
-// TestDcimProviderGetter verifies the DCIM provider round-trips through the
-// setter/getter and that retrieval errors when unset.
-//
-// Why it matters: DCIM CSV import resolves the provider singleton through this
-// indirection to break an import cycle, so a registered getter must return the
-// same instance and a missing one must surface an error.
-// Inputs: a fakeDcimProvider via the setter, then a nil getter. Outputs: the
-// identical provider instance, then a non-nil error.
-// Data choice: identity comparison proves the exact registered value is
-// returned; nil is the only state that trips the guard.
 func TestDcimProviderGetter(t *testing.T) {
 	t.Run("set and get round-trips the provider", func(t *testing.T) {
 		fake := &fakeDcimProvider{isDcim: true}
@@ -608,16 +516,6 @@ func TestDcimProviderGetter(t *testing.T) {
 	})
 }
 
-// TestImportCSV_DcimRouting verifies ImportCSV detects a DCIM CSV header and
-// stores the parsed DCIM data on the provider.
-//
-// Why it matters: one import entry point serves both BOM and DCIM CSV formats,
-// so a header carrying a Section column must route to the DCIM parser and
-// persist its grouped records.
-// Inputs: the dcim.csv fixture and a fakeDcimProvider. Outputs: nil error;
-// the provider receives cleared-then-set data with 6 devices.
-// Data choice: the shared fixture has a known shape (6 devices), making the
-// routed-and-parsed assertion unambiguous.
 func TestImportCSV_DcimRouting(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -637,15 +535,6 @@ func TestImportCSV_DcimRouting(t *testing.T) {
 	}
 }
 
-// TestImportDcimCSV_NoRecords verifies a DCIM CSV with no data sections is a
-// no-op that leaves the provider untouched.
-//
-// Why it matters: a defaults-only file carries no inventory, so the import must
-// skip persisting rather than store an empty payload.
-// Inputs: a temp CSV with a header and a single _defaults row. Outputs: nil
-// error; the provider's data is never set.
-// Data choice: a lone _defaults row is the smallest input that parses cleanly yet
-// yields zero section records, exercising the total==0 short-circuit.
 func TestImportDcimCSV_NoRecords(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -664,16 +553,6 @@ func TestImportDcimCSV_NoRecords(t *testing.T) {
 	}
 }
 
-// TestImportDcimCSV_LocationsOnly verifies a DCIM CSV whose only data rows
-// are locations is persisted rather than skipped as empty.
-//
-// Why it matters: locations and interfaces are valid inventory the transform
-// consumes, so a locations-only (or interfaces-only) file must not be discarded
-// by the empty-import short-circuit, which previously counted neither section.
-// Inputs: a temp CSV with a header and two location rows. Outputs: nil error;
-// the provider receives data carrying both locations.
-// Data choice: two location rows and no other section prove the total now
-// includes locations, where the previous count would have been zero.
 func TestImportDcimCSV_LocationsOnly(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -696,15 +575,6 @@ func TestImportDcimCSV_LocationsOnly(t *testing.T) {
 	}
 }
 
-// TestImportBOMCSV_StepMode verifies BOM import drives the step-through prompt
-// once per record and then stores the records.
-//
-// Why it matters: step mode is the operator's interactive review path, so each
-// record must pause for confirmation before being persisted.
-// Inputs: a one-row temp CSV, StepMode enabled, and a stdin holding one newline.
-// Outputs: nil error; the provider receives the single record.
-// Data choice: exactly one record keeps the run to a single prompt, which is all
-// a fresh-per-row reader over a pipe can satisfy without hitting EOF.
 func TestImportBOMCSV_StepMode(t *testing.T) {
 	fake := &fakeProvider{}
 	setBOMProvider(t, fake)
@@ -728,15 +598,6 @@ func TestImportBOMCSV_StepMode(t *testing.T) {
 	}
 }
 
-// TestImportBOMCSV_StepModeInterrupted verifies BOM import aborts when the step
-// prompt's input stream closes.
-//
-// Why it matters: if the operator's input ends mid-review, the import must stop
-// and surface the interruption rather than silently persist unreviewed records.
-// Inputs: a one-row temp CSV, StepMode enabled, and an empty stdin that returns
-// EOF. Outputs: a non-nil "step interrupted" error.
-// Data choice: empty stdin is the minimal way to force the first prompt read to
-// fail immediately.
 func TestImportBOMCSV_StepModeInterrupted(t *testing.T) {
 	fake := &fakeProvider{}
 	setBOMProvider(t, fake)
@@ -761,15 +622,6 @@ func TestImportBOMCSV_StepModeInterrupted(t *testing.T) {
 	}
 }
 
-// TestImportDcimCSV_StepMode verifies DCIM CSV import drives the step-through
-// prompt once and then stores the parsed data.
-//
-// Why it matters: step mode is the operator's interactive review path for DCIM
-// imports too, so each record must pause for confirmation before being persisted.
-// Inputs: a one-record DCIM CSV (single role), StepMode enabled, and a stdin
-// holding one newline. Outputs: nil error; the provider receives the data.
-// Data choice: exactly one record keeps the run to a single prompt, which is all
-// a fresh-per-row reader over a pipe can satisfy without hitting EOF.
 func TestImportDcimCSV_StepMode(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -793,15 +645,6 @@ func TestImportDcimCSV_StepMode(t *testing.T) {
 	}
 }
 
-// TestImportDcimCSV_StepModeInterrupted verifies DCIM CSV import aborts when
-// the step prompt's input stream closes.
-//
-// Why it matters: if the operator's input ends mid-review, the import must stop
-// and surface the interruption rather than silently persist unreviewed records.
-// Inputs: a one-record DCIM CSV, StepMode enabled, and an empty stdin that
-// returns EOF. Outputs: a non-nil "step interrupted" error.
-// Data choice: empty stdin is the minimal way to force the first prompt read to
-// fail immediately.
 func TestImportDcimCSV_StepModeInterrupted(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -826,15 +669,6 @@ func TestImportDcimCSV_StepModeInterrupted(t *testing.T) {
 	}
 }
 
-// TestFormatDcimRecordParsed verifies each section renders its own descriptive
-// parsed string for the step-through prompt.
-//
-// Why it matters: step mode shows operators a per-record summary, so each section
-// must produce a readable, section-appropriate description rather than a generic
-// fallback.
-// Inputs: one record per section (connection, device, module, interface, rack,
-// location) plus a role for the default branch. Outputs: the parsed string.
-// Data choice: one representative record per branch covers every switch arm.
 func TestFormatDcimRecordParsed(t *testing.T) {
 	tests := []struct {
 		name string
@@ -858,15 +692,6 @@ func TestFormatDcimRecordParsed(t *testing.T) {
 	}
 }
 
-// TestFormatDcimRecordRaw verifies the compact raw label includes the section
-// and the available identity fields.
-//
-// Why it matters: the raw view orients the operator before the parsed detail, so
-// it must include the section plus name and/or part number when present.
-// Inputs: a fully identified record, a name-only record, and a part-number-only
-// record. Outputs: the bracketed compact label.
-// Data choice: the three shapes exercise the name and part-number branches and
-// their omission.
 func TestFormatDcimRecordRaw(t *testing.T) {
 	tests := []struct {
 		name string
@@ -886,15 +711,6 @@ func TestFormatDcimRecordRaw(t *testing.T) {
 	}
 }
 
-// TestCollectDcimStepRecords verifies all section buckets are flattened in
-// pipeline order.
-//
-// Why it matters: step mode walks every parsed record once, so the collector
-// must include each section exactly once and preserve the role→device order.
-// Inputs: a DcimCSV with one record in each of two buckets (role, device).
-// Outputs: a two-element slice ordered roles-before-devices.
-// Data choice: two distinct sections prove both inclusion and ordering without
-// ambiguity.
 func TestCollectDcimStepRecords(t *testing.T) {
 	data := &DcimCSV{
 		Roles:   []DcimRecord{{Section: "role", Name: "ComputeNode"}},
@@ -909,16 +725,6 @@ func TestCollectDcimStepRecords(t *testing.T) {
 	}
 }
 
-// TestImport_MergeError verifies Import surfaces a merge failure from a YAML file
-// that parses but contains an invalid UUID key.
-//
-// Why it matters: YAML import maps string UUID keys onto inventory, so a
-// malformed key must abort with a clear error instead of producing a corrupt
-// inventory.
-// Inputs: a temp YAML file with a non-UUID location key. Outputs: a non-nil
-// "invalid location UUID" error.
-// Data choice: syntactically valid YAML with one bad key isolates merge-time
-// validation from parse errors.
 func TestImport_MergeError(t *testing.T) {
 	t.Cleanup(func() {
 		commands.FileFlag = ""
@@ -940,16 +746,6 @@ func TestImport_MergeError(t *testing.T) {
 	}
 }
 
-// TestPeekCSVHeader verifies the header peek returns the first row and errors on
-// a missing file.
-//
-// Why it matters: format auto-detection reads only the header to choose between
-// the BOM and DCIM parsers, so it must return the columns and fail cleanly when
-// the file is absent.
-// Inputs: the dcim.csv fixture, then a nonexistent path. Outputs: the header
-// slice, then a non-nil error.
-// Data choice: the fixture's first column is the known "Section" sentinel; a
-// missing path is the simplest open failure.
 func TestPeekCSVHeader(t *testing.T) {
 	t.Run("returns header fields", func(t *testing.T) {
 		got, err := peekCSVHeader("../../../../testdata/fixtures/example/dcim.csv")
@@ -977,16 +773,6 @@ func TestPeekCSVHeader(t *testing.T) {
 	})
 }
 
-// TestImportCSV_DcimParseError verifies a DCIM-routed CSV that fails to parse
-// surfaces a wrapped error.
-//
-// Why it matters: detection routes a Section header to the DCIM parser, so a
-// truncated DCIM file must fail with a clear, wrapped message instead of a
-// silent no-op.
-// Inputs: a temp CSV with a Section header but no data rows. Outputs: a non-nil
-// "failed to parse DCIM CSV" error.
-// Data choice: a header-only file is the smallest input that detects as DCIM
-// yet fails the parser's row-count guard.
 func TestImportCSV_DcimParseError(t *testing.T) {
 	fake := &fakeDcimProvider{}
 	newDcimProvider(t, fake)
@@ -1006,16 +792,6 @@ func TestImportCSV_DcimParseError(t *testing.T) {
 	}
 }
 
-// TestImportBOMCSV_NoValidRecords verifies a BOM CSV whose data rows are all
-// malformed is a no-op that stores nothing.
-//
-// Why it matters: when every row is dropped the import has nothing to persist, so
-// it must log and return nil rather than store an empty record set on the
-// provider.
-// Inputs: a temp CSV with a valid header and a single zero-quantity row, and a
-// fakeProvider. Outputs: nil error; the provider receives no records.
-// Data choice: a lone invalid row guarantees ParseCSV returns zero records with
-// no error, exercising the empty-records short-circuit.
 func TestImportBOMCSV_NoValidRecords(t *testing.T) {
 	fake := &fakeProvider{}
 	setBOMProvider(t, fake)

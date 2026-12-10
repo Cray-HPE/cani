@@ -9,13 +9,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestIPAMRelationshipsAcceptValidUUIDsAndDeferredNames verifies inventory
-// validation distinguishes local UUID references from deferred interface names.
-//
-// Why it matters: provider-only VRF/LAG names remain valid until export.
-// Inputs: a complete local IPAM graph and an interface with external-only names.
-// Outputs: both validation entry points succeed without requiring named objects.
-// Data choice: UUID-linked IP/VLAN/VRF objects exercise every validated collection.
 func TestIPAMRelationshipsAcceptValidUUIDsAndDeferredNames(t *testing.T) {
 	fixture := newIPAMReferenceFixture(t)
 
@@ -27,14 +20,6 @@ func TestIPAMRelationshipsAcceptValidUUIDsAndDeferredNames(t *testing.T) {
 	}
 }
 
-// TestIPAMRelationshipsRejectDanglingUUIDs verifies local foreign keys cannot
-// silently reference missing or nil objects through either validator.
-//
-// Why it matters: load/rebuild and transform transactions share the same graph.
-// Inputs: one invalid FK at a time in an otherwise valid inventory.
-// Outputs: an error naming the broken relationship from each entry point.
-// Data choice: zero list entries, nil targets, and self-cycles cover non-obvious
-// cases that a map-key-existence check alone would accept.
 func TestIPAMRelationshipsRejectDanglingUUIDs(t *testing.T) {
 	missing := uuid.New()
 	cases := []struct {
@@ -68,13 +53,6 @@ func TestIPAMRelationshipsRejectDanglingUUIDs(t *testing.T) {
 	}
 }
 
-// TestMergeTransformRejectsDanglingIPAMAtomically verifies the complete-result
-// transaction rejects an assigned interface UUID that is not in the inventory.
-//
-// Why it matters: invalid imported network state must never be committed.
-// Inputs: a valid inventory and a new IP assigned to a missing interface.
-// Outputs: a relationship error with both the inventory and input unchanged.
-// Data choice: a valid address isolates the missing-FK validation failure.
 func TestMergeTransformRejectsDanglingIPAMAtomically(t *testing.T) {
 	fixture := newIPAMReferenceFixture(t)
 	addressID, missingInterface := uuid.New(), uuid.New()
@@ -95,21 +73,6 @@ func TestMergeTransformRejectsDanglingIPAMAtomically(t *testing.T) {
 	}
 }
 
-// TestMergeTransformRejectsConflictingIPAMIdentityAtomically verifies the
-// complete-result transaction rolls back when an incoming prefix shares a
-// natural key with an existing prefix but carries a different source UUID.
-//
-// Why it matters: the conflict surfaces in the IPAM merge stage, after
-// locations, racks, devices and VLANs have already merged into the working
-// copy; the receiver must still be untouched, and the error must still be
-// recognisable as ErrSourceIdentityConflict through the transaction's wrapping
-// so the import command can name the remedy.
-// Inputs: the reference fixture (Global 10.0.0.0/24 with a nautobot external
-// ID) and a transform result with the same key under another nautobot UUID.
-// Outputs: an error that unwraps to ErrSourceIdentityConflict and names the
-// fixture prefix as the record, and byte-identical inventory and input.
-// Data choice: giving the existing prefix an external ID is what turns a plain
-// natural-key match into a conflict.
 func TestMergeTransformRejectsConflictingIPAMIdentityAtomically(t *testing.T) {
 	fixture := newIPAMReferenceFixture(t)
 	fixture.prefix.ExternalIDs = map[string]uuid.UUID{"nautobot": uuid.New()}
@@ -137,19 +100,6 @@ func TestMergeTransformRejectsConflictingIPAMIdentityAtomically(t *testing.T) {
 	}
 }
 
-// TestMergeTransformKeepsNamespacesSeparate verifies a transform result that
-// repeats the fixture's prefix and host text in another namespace is merged
-// as new objects whose relationships stay inside that namespace.
-//
-// Why it matters: this is the acceptance case for combining inventories from
-// independent networks — equal object text must not merge, and the new
-// address must parent to the new prefix, not the Global one.
-// Inputs: the reference fixture plus a tenant-a 10.0.0.0/24 with a tenant-a
-// VRF membership and a 10.0.0.1/24 address intended for tenant-a. Outputs:
-// two prefixes, two addresses, two VRFs; the new address parented to the
-// tenant-a prefix; the membership remapped to the merged tenant-a VRF.
-// Data choice: the VRF carries the same name as the fixture's Global VRF so a
-// name-only merge would wrongly collapse it.
 func TestMergeTransformKeepsNamespacesSeparate(t *testing.T) {
 	fixture := newIPAMReferenceFixture(t)
 	vrfID, prefixID, addressID := uuid.New(), uuid.New(), uuid.New()

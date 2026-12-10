@@ -69,6 +69,9 @@ Go unit tests live beside the code in `*_test.go`. Everything that exercises the
 shellspec file under `spec/`. See [docs/development/testing.md](../docs/development/testing.md) for the
 shellspec primer: spec anatomy, the shared helpers, fixtures, and how to run a single example.
 
+A unit test reads as arrange, act, assert: it builds what it needs, does one thing, and checks what that did,
+in that order. Its name says what it proves.
+
 Where a new test belongs:
 
 - `spec/functional/` — the command runs against local fixtures only. No network, no services.

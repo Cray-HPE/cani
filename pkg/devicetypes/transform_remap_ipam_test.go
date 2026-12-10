@@ -33,24 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestInterfaceRemap_FollowsMergedOwnersByPortName verifies that an incoming
-// device and module resolved onto existing records map each of their ports
-// to the same-named port the inventory kept, orphan a port the kept record
-// lacks, and that an owner inserted as new contributes nothing.
-//
-// Why it matters: MergeProperties never replaces an existing record's
-// interface specs, so an address assigned to an incoming port would point
-// at an ID nothing owns; the remap is what lets the assignment survive a
-// merge by name, and the orphan list is what lets the merge drop the
-// assignments it cannot follow instead of refusing the import.
-// Inputs: existing device d1 (eth0=A, then a second eth0=A2) and module m1
-// (xe0=M); incoming d1 (eth0=B, bond0=O), m1 (xe0=N) and a new device d2
-// (eth0=C); remaps resolving d1→d1 and m1→m1 with d2 kept as itself.
-// Outputs: Remap {B→A, N→M}; Orphaned {O: port "bond0" on device "d1"};
-// nothing for C.
-// Data choice: one device, one module and one new owner cover the three
-// branches of the walk; the duplicate kept eth0 pins first-wins, the rule
-// FindInterfaceIDByPort applies.
 func TestInterfaceRemap_FollowsMergedOwnersByPortName(t *testing.T) {
 	a, a2, b, c, m, n, o := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	d1, m1, d2 := uuid.New(), uuid.New(), uuid.New()
@@ -85,21 +67,6 @@ func TestInterfaceRemap_FollowsMergedOwnersByPortName(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResult_ImportedAssignmentFollowsTheMergedDevice drives
-// the whole merge: an inventory authored locally holds device n1 with port
-// eth0; an import brings the same device under a fresh UUID with its own
-// port UUID and an address assigned to that port.
-//
-// Why it matters: this is the re-import onto a CLI-authored inventory the
-// Story's seed path depends on; without the remap the address would keep
-// the incoming port ID, the relationship validation would find no such
-// interface, and the merge would refuse the whole import.
-// Inputs: existing n1 (eth0 = kept); incoming n1 (eth0 = incoming) and
-// 10.0.0.5/24 assigned to incoming, under a 10.0.0.0/24 prefix.
-// Outputs: the merge succeeds, one device remains, and the address's
-// Interfaces is [kept].
-// Data choice: the device is matched by name alone, the weakest match the
-// merge supports, so the remap cannot rely on a shared UUID.
 func TestMergeTransformResult_ImportedAssignmentFollowsTheMergedDevice(t *testing.T) {
 	kept, incoming := uuid.New(), uuid.New()
 	inv := NewInventory()
@@ -143,25 +110,6 @@ func TestMergeTransformResult_ImportedAssignmentFollowsTheMergedDevice(t *testin
 	}
 }
 
-// TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLacks
-// verifies that an address assigned to a hardware port the merged-onto record
-// does not have loses that one assignment, keeps the rest, and is reported,
-// while the import as a whole merges.
-//
-// Why it matters: a device merged by name keeps the existing record's
-// hardware ports, and a source often names a port differently from the local
-// template or has one the template omits. Left in place, the assignment
-// would point at an interface nothing owns and the relationship validation
-// would refuse the entire import over one row.
-// Inputs: existing n1 with eth0 (kept); incoming n1 with eth0 (incoming) and
-// the 1000base-t port eno1 (orphan); 10.0.0.5/24 assigned to both incoming
-// ports.
-// Outputs: no error; the address's Interfaces is [kept]; the summary's
-// Unresolved names the address, eno1 and n1 once.
-// Data choice: one followed port beside one orphaned port on the same
-// address shows the drop is per assignment, not per address. The orphan is a
-// hardware port because a LAG or a virtual interface is added to the kept
-// record instead, as the next test shows.
 func TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLacks(t *testing.T) {
 	kept, incoming, orphan := uuid.New(), uuid.New(), uuid.New()
 	inv := NewInventory()
@@ -204,21 +152,6 @@ func TestMergeTransformResult_DropsAndReportsAnAssignmentToAPortTheKeptDeviceLac
 	}
 }
 
-// TestMergeTransformResult_KeepsAnAssignmentToALagTheKeptDeviceGains verifies
-// that an address assigned to a LAG the merged-onto record does not have yet
-// stays assigned, because the merge adds the LAG to that record.
-//
-// Why it matters: a LAG, an SVI or a loopback is configuration a later
-// source adds to hardware the inventory already holds, which is how an
-// address plan reaches devices recorded earlier. Dropping the assignment, as
-// the merge does for a hardware port the kept record lacks, would lose every
-// address that lives on such an interface.
-// Inputs: existing n1 with eth0 (kept); incoming n1 with eth0 (incoming) and
-// the LAG bond0 (lag); 10.0.0.5/24 assigned to both incoming ports.
-// Outputs: no error; the address's Interfaces is [kept, lag]; n1 has bond0
-// under the incoming ID; nothing is reported unresolved.
-// Data choice: the dropped-assignment test above with only the second port's
-// type changed, so the two tests together pin the rule to the type.
 func TestMergeTransformResult_KeepsAnAssignmentToALagTheKeptDeviceGains(t *testing.T) {
 	kept, incoming, lag := uuid.New(), uuid.New(), uuid.New()
 	inv := NewInventory()
@@ -259,20 +192,6 @@ func TestMergeTransformResult_KeepsAnAssignmentToALagTheKeptDeviceGains(t *testi
 	}
 }
 
-// TestMergeTransformResult_CableFollowsTheMergedDevicesPorts verifies that a
-// cable between two devices merged by name ends on the ports the inventory
-// kept.
-//
-// Why it matters: the merge remaps a cable's device ends but its interface
-// ends carry the source's port IDs; on a device merged onto an existing
-// record those IDs belong to no interface, so the relationship validation
-// refused the whole import of any source with a cable onto a locally
-// authored inventory.
-// Inputs: existing n1 and n2, each with eth0 (keptA, keptB); incoming n1 and
-// n2 under fresh UUIDs with their own eth0 IDs and a cable between them.
-// Outputs: no error, one cable, terminations keptA and keptB.
-// Data choice: both ends on merged devices, so neither termination can
-// survive without the interface remap.
 func TestMergeTransformResult_CableFollowsTheMergedDevicesPorts(t *testing.T) {
 	keptA, keptB, inA, inB := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	inv := NewInventory()

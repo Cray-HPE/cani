@@ -113,18 +113,6 @@ func defaultModuleCfg(createStatus int) (moduleCreateConfig, *int) {
 // createModuleFromCani
 // -----------------------------------------------------------------------------
 
-// TestCreateModuleFromCani_CreatesOn201 verifies a module is created in Nautobot
-// when its type and bay already exist and the bay is unoccupied, incrementing
-// ModulesCreated and issuing exactly one module POST.
-//
-// Why it matters: modules (e.g. GPUs, line cards) are exported into a specific
-// module bay on their parent device; this is the primary create path and depends
-// on resolving the module-type and module-bay foreign keys first.
-// Inputs: a context, a CaniModuleType, the inventory, the device-name->ID map,
-// and a LoadResult. Outputs: an error; side effects are the counters and POST.
-// Data choice: a config whose module-type ("NVIDIA A100") and bay ("GPU Bay 0")
-// resolve to existing objects with an empty idempotency list isolates the create
-// branch from the type/bay sub-creation paths.
 func TestCreateModuleFromCani_CreatesOn201(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
@@ -145,16 +133,6 @@ func TestCreateModuleFromCani_CreatesOn201(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_SkipsWhenBayOccupied verifies that when the
-// idempotency GET shows the bay already holds a module, no POST is issued and
-// ModulesSkipped is incremented.
-//
-// Why it matters: a module bay holds one module; re-exporting must not attempt
-// to create a duplicate in an occupied bay.
-// Inputs: the create path, but the idempotency body reports count:1. Outputs: an
-// error; ModulesSkipped increments and no POST occurs.
-// Data choice: a count:1 results list models the bay already populated from a
-// prior export run.
 func TestCreateModuleFromCani_SkipsWhenBayOccupied(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	cfg.idempotencyBody = fmt.Sprintf(`{"count":1,"results":[{"id":%q,"display":"gpu-0"}]}`, uuid.NewString())
@@ -176,16 +154,6 @@ func TestCreateModuleFromCani_SkipsWhenBayOccupied(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_DryRunSkipsCreate verifies dry-run mode counts the
-// module as created but issues no POST.
-//
-// Why it matters: previewing an export must not mutate Nautobot while still
-// reporting the intended change.
-// Inputs: the create path with Options.DryRun=true. Outputs: an error;
-// ModulesCreated increments but modPostCalls stays 0.
-// Data choice: an unoccupied bay (empty idempotency list) ensures the code
-// reaches the create decision so the dry-run guard is the only reason no POST is
-// sent.
 func TestCreateModuleFromCani_DryRunSkipsCreate(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
@@ -207,16 +175,6 @@ func TestCreateModuleFromCani_DryRunSkipsCreate(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInInventory verifies the
-// create fails when the module's parent device UUID is absent from the
-// inventory.
-//
-// Why it matters: a module must attach to a known parent device; failing fast
-// avoids creating an orphaned module in Nautobot.
-// Inputs: a module whose ParentDevice points at a UUID not in inv.Devices.
-// Outputs: a non-nil error.
-// Data choice: ParentDevice is reassigned to a fresh random UUID so the
-// inventory lookup misses.
 func TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInInventory(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
@@ -231,16 +189,6 @@ func TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInInventory(t *testing.T)
 	}
 }
 
-// TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInNautobot verifies the
-// create fails when the parent device exists in the inventory but was never
-// created in Nautobot (absent from the device-name->ID map).
-//
-// Why it matters: the module's device FK must reference a real Nautobot device
-// ID; without it the export would post an unresolvable reference.
-// Inputs: a valid inventory but an empty createdDeviceIDs map. Outputs: a
-// non-nil error.
-// Data choice: an empty createdDeviceIDs map models the device-creation phase
-// having skipped or failed for this device.
 func TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInNautobot(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
@@ -255,15 +203,6 @@ func TestCreateModuleFromCani_ErrorsWhenParentDeviceNotInNautobot(t *testing.T) 
 	}
 }
 
-// TestCreateModuleFromCani_ErrorsWhenModuleTypeUnresolvable verifies the create
-// fails when the module type cannot be found and auto-creation is disabled.
-//
-// Why it matters: a module references a module-type FK; without an existing or
-// creatable type the export cannot proceed and must error rather than guess.
-// Inputs: a server returning empty lists for every lookup, with CreateModuleTypes
-// left at its default (off). Outputs: a non-nil error.
-// Data choice: an all-empty handler makes the module-type lookup miss, which
-// together with the disabled create flag forces the unresolvable-type branch.
 func TestCreateModuleFromCani_ErrorsWhenModuleTypeUnresolvable(t *testing.T) {
 	// The module-type lookup returns an empty list and CreateModuleTypes is off
 	// (default), so getOrCreateModuleType — and createModuleFromCani — fail.
@@ -284,15 +223,6 @@ func TestCreateModuleFromCani_ErrorsWhenModuleTypeUnresolvable(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_ReturnsErrorOnNon201 verifies a non-201 module create
-// response is surfaced as an error.
-//
-// Why it matters: Nautobot rejections must abort the module create rather than
-// be treated as success.
-// Inputs: the create path with the modules POST returning 400. Outputs: a
-// non-nil error.
-// Data choice: defaultModuleCfg(http.StatusBadRequest) reuses the happy-path
-// fixture but flips only the create status, isolating the failure to the POST.
 func TestCreateModuleFromCani_ReturnsErrorOnNon201(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusBadRequest)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))

@@ -392,18 +392,6 @@ func TestLoadAllFailsOnBadDir(t *testing.T) {
 	}
 }
 
-// TestLoadAllWithDirsAndEmptyEntries verifies LoadAll skips empty source
-// entries, loads types from a valid local directory, and ignores an empty repo
-// entry without touching git.
-//
-// Why it matters: operators pass dir/repo lists that often contain blank
-// entries; LoadAll must tolerate them and still register types from the real
-// directory, which is the common multi-source startup path.
-// Inputs: typesDirs of {"", validRoot} where validRoot has a device-types
-// YAML, and typesRepos of {""}. Outputs: no error and the directory's slug
-// registered. Data choice: pairing a blank entry with a real one in the same
-// slice exercises both the continue guard and the successful load branch, while
-// the blank repo covers the repo-loop guard without needing network access.
 func TestLoadAllWithDirsAndEmptyEntries(t *testing.T) {
 	resetRegistries()
 	defer func() { _ = loadAllEmbedded() }()
@@ -423,18 +411,6 @@ func TestLoadAllWithDirsAndEmptyEntries(t *testing.T) {
 
 // ---------- loader skip branches (empty slug + duplicate) ----------
 
-// TestLoadDeviceTypesFromDirSkipsEmptyAndDuplicate verifies loadDeviceTypesFromDir
-// skips documents with an empty slug and does not overwrite an already-registered
-// slug.
-//
-// Why it matters: device-type sources are layered by priority, so a lower-
-// priority directory must never clobber a slug already loaded, and malformed
-// slug-less docs must be ignored rather than registered as blanks.
-// Inputs: a pre-registered "dup-dev" (empty Model) and a one-file, two-document
-// YAML whose first doc has an empty slug and whose second re-declares "dup-dev"
-// with Model "Y". Outputs: no error and "dup-dev" retaining its original empty
-// Model. Data choice: the multi-document file exercises forEachYAMLDoc while
-// hitting both the empty-slug and duplicate-skip guards in one load.
 func TestLoadDeviceTypesFromDirSkipsEmptyAndDuplicate(t *testing.T) {
 	resetRegistries()
 	defer func() { _ = loadAllEmbedded() }()
@@ -453,17 +429,6 @@ func TestLoadDeviceTypesFromDirSkipsEmptyAndDuplicate(t *testing.T) {
 	}
 }
 
-// TestLoadTypesFromDirSkipBranches verifies the module, cable, rack, and FRU
-// directory loaders all skip empty-slug and already-registered entries.
-//
-// Why it matters: each kind shares the same priority-layering contract as
-// devices, so a duplicate or slug-less file in a lower-priority directory must
-// be ignored for every type, not just device types.
-// Inputs: for each loader, a pre-registered "dup-<kind>" plus a directory
-// holding an empty-slug file and a duplicate-slug file. Outputs: no error and
-// the registry size unchanged after loading. Data choice: a separate empty and
-// duplicate file per loader (single-document loaders) isolates both guard
-// branches that the happy-path and invalid-YAML tests leave uncovered.
 func TestLoadTypesFromDirSkipBranches(t *testing.T) {
 	resetRegistries()
 	defer func() { _ = loadAllEmbedded() }()
@@ -501,15 +466,6 @@ func TestLoadTypesFromDirSkipBranches(t *testing.T) {
 
 // ---------- loadLocationTypesFromDir ----------
 
-// TestLoadLocationTypesFromDirHappyPath verifies loadLocationTypesFromDir parses
-// a location-type YAML file and registers it with the given source.
-//
-// Why it matters: location types define the site hierarchy; without this loader
-// path, directory-supplied location definitions would never reach the registry.
-// Inputs: a directory with a "test-loc-loader" location YAML and source
-// "test-source". Outputs: the slug present in allLocationTypes with its Source
-// set. Data choice: a single named location type mirrors the existing per-kind
-// loader tests and proves both parsing and registration succeed.
 func TestLoadLocationTypesFromDirHappyPath(t *testing.T) {
 	t.Cleanup(func() { delete(allLocationTypes, "test-loc-loader") })
 
@@ -529,15 +485,6 @@ func TestLoadLocationTypesFromDirHappyPath(t *testing.T) {
 	}
 }
 
-// TestLoadLocationTypesFromDirInvalidYAML verifies loadLocationTypesFromDir logs
-// and skips malformed YAML without returning an error or registering anything.
-//
-// Why it matters: a single corrupt location file must not abort loading the
-// rest of the library, matching the resilient behavior of the other loaders.
-// Inputs: a directory with one invalid YAML file. Outputs: a nil error and no
-// "bad" slug registered. Data choice: reusing the same invalid-YAML fixture as
-// the sibling loader tests keeps the failure mode consistent and targets the
-// unmarshal-error branch.
 func TestLoadLocationTypesFromDirInvalidYAML(t *testing.T) {
 	dir := mkTmpDir(t)
 	writeYAML(t, filepath.Join(dir, "bad.yaml"), "{{{{not valid yaml")
@@ -547,17 +494,6 @@ func TestLoadLocationTypesFromDirInvalidYAML(t *testing.T) {
 	}
 }
 
-// TestLoadTypesFromDirDebugLogging verifies the device and location loaders
-// register valid types and execute their Debug log path when Debug is enabled.
-//
-// Why it matters: operators troubleshooting library loading rely on the Debug
-// log lines, so those branches must run without altering the registration
-// outcome; this also confirms a fresh slug loads cleanly atop the embedded set.
-// Inputs: Debug toggled on, plus temp dirs holding one valid device YAML and one
-// valid location YAML with fresh slugs. Outputs: both slugs registered under the
-// given source. Data choice: enabling Debug is the only way to reach the
-// conditional log statements, and unique slugs avoid colliding with the embedded
-// library while cleanup removes exactly them.
 func TestLoadTypesFromDirDebugLogging(t *testing.T) {
 	orig := Debug
 	Debug = true

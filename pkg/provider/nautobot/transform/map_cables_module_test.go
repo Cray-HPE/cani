@@ -32,17 +32,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestBuildInterfaceMapRecordsModuleOwner verifies the index keeps the module
-// of a module-owned interface whether or not Nautobot also names a device on
-// it: Nautobot 3.2 sets the root device on a port of an installed module and
-// leaves it empty on a port of a spare module.
-//
-// Why it matters: cable terminations on module ports can only be resolved
-// through the module, so the index must keep that owner next to the device.
-// Inputs: an installed-module port carrying Device and Module references and
-// a spare-module port carrying only a Module reference. Outputs: both refs
-// carry the module UUID and their name; only the first carries the device.
-// Data choice: these are the two shapes Nautobot 3.2 returns for a module port.
 func TestBuildInterfaceMapRecordsModuleOwner(t *testing.T) {
 	installedID, spareID, deviceNBID, moduleNBID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	installed := nautobotapi.Interface{Id: oaPtr(installedID), Name: "p1"}
@@ -61,21 +50,6 @@ func TestBuildInterfaceMapRecordsModuleOwner(t *testing.T) {
 	}
 }
 
-// TestMapCablesResolvesModuleOwnedTerminations verifies a cable end on a
-// module-owned interface terminates on the CANI module, a cable end whose
-// module was not imported is left empty, and a device-owned end is unchanged.
-//
-// Why it matters: the inventory records module ports against the module, so
-// import must produce that shape even though Nautobot 3.2 also names the root
-// device on a port of an installed module.
-// Inputs: a cable from a module port to a device port, and a cable from a
-// port on an unknown module to the same device port; both module ports carry
-// the root device as Nautobot 3.2 returns them.
-// Outputs: the first cable's A end names the CANI module and its port; the
-// second cable's A end is empty while its B end still resolves.
-// Data choice: giving the module ports the device of the device-owned B end
-// proves the module, not the device, decides the owner, and that an end on an
-// unknown module does not fall back to that device.
 func TestMapCablesResolvesModuleOwnedTerminations(t *testing.T) {
 	devNBID, devCaniID := uuid.New(), uuid.New()
 	modNBID, modCaniID := uuid.New(), uuid.New()

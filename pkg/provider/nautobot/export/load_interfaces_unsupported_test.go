@@ -51,16 +51,6 @@ func unsupportedTypeInventory() (*devicetypes.Inventory, map[string]uuid.UUID) {
 	return inv, map[string]uuid.UUID{dev.Name: uuid.New()}
 }
 
-// TestLoadInterfaces_DryRunSkipsUnsupportedType verifies that a dry run
-// reports only the interfaces a real export would create and counts the
-// unsupported port, without issuing any POST.
-//
-// Why it matters: a dry run that promised an nvlink interface would mislead
-// the operator, because the real run cannot create it; both must agree.
-// Inputs: a device with eth0 (1000base-t) and nv0 (nvlink), DryRun enabled.
-// Outputs: IfacesCreated == 1, IfacesUnsupported == 1, zero interface POSTs.
-// Data choice: nvlink is the GPU interconnect the shipped H100 module
-// defines, the one library type Nautobot lacks in practice.
 func TestLoadInterfaces_DryRunSkipsUnsupportedType(t *testing.T) {
 	inv, createdDeviceIDs := unsupportedTypeInventory()
 	var posts int
@@ -81,18 +71,6 @@ func TestLoadInterfaces_DryRunSkipsUnsupportedType(t *testing.T) {
 	}
 }
 
-// TestLoadInterfaces_CreatesOnlySupportedTypes verifies the device path drops
-// an unsupported type before the bulk POST, so the payload carries only the
-// interfaces Nautobot can store and the omission is counted.
-//
-// Why it matters: before the pre-flight filter one unsupported type failed
-// the whole bulk batch and surfaced as a per-interface error after the
-// fallback; filtering first keeps the batch intact and the report explicit.
-// Inputs: a device with eth0 (1000base-t) and nv0 (nvlink) plus a seeded
-// Active status. Outputs: a POST body with eth0 only, IfacesCreated == 1,
-// IfacesUnsupported == 1.
-// Data choice: the same two-port device as the dry-run test, so the two
-// tests prove dry-run and real export describe the same interfaces.
 func TestLoadInterfaces_CreatesOnlySupportedTypes(t *testing.T) {
 	inv, createdDeviceIDs := unsupportedTypeInventory()
 	rec := &capturedRequest{}

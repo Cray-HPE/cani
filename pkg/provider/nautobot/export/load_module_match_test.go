@@ -154,18 +154,6 @@ func moveFixture(t *testing.T, server *moduleServer, remote remotePlacement, mer
 	return e, cleanup, inv, chassis, created, module
 }
 
-// TestCreateModuleFromCani_MovesModuleFoundByExternalID verifies a module
-// Nautobot holds under the recorded external ID is moved to the placement
-// the inventory records, in both directions, clearing the field it leaves.
-//
-// Why it matters: this is the export half of `swap module` and of
-// `update module --bay`; before identity-first matching an installed module
-// was matched to whatever occupied its new bay and never moved.
-// Inputs: with --merge, a module installed in slot1 whose remote sits in
-// another bay, and a spare at "site" whose remote sits in slot1. Outputs: one
-// PATCH each carrying the new reference and null for the other, ModulesMoved
-// incremented, no POST, the external ID kept and recorded for the run.
-// Data choice: the two cases cover both PATCH shapes placementPatch emits.
 func TestCreateModuleFromCani_MovesModuleFoundByExternalID(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -223,21 +211,6 @@ func TestCreateModuleFromCani_MovesModuleFoundByExternalID(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_PlacementGates verifies the three outcomes short
-// of a write for a module found by external ID: it is skipped when it
-// already sits where the inventory places it, reported and counted as not
-// exported as authored without --merge, and previewed without a PATCH in a
-// dry run.
-//
-// Why it matters: an idempotent re-export must stay silent, a move must not
-// happen behind an export that was not asked to update, and a dry run must
-// still show the move it would make.
-// Inputs: a module in slot1 whose remote sits in slot1 (merge on); the same
-// module with its remote in another bay, without --merge; then with --merge
-// and --dry-run. Outputs: ModulesSkipped 1; ModulesMisplaced 1 and a lossy
-// count of 1; ModulesMoved 1; and no PATCH or POST in any case.
-// Data choice: one module and one server per case keep the state of the fake
-// independent of case order.
 func TestCreateModuleFromCani_PlacementGates(t *testing.T) {
 	cases := []struct {
 		name          string
@@ -287,16 +260,6 @@ func TestCreateModuleFromCani_PlacementGates(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_StaleExternalIDIsReplaced verifies a recorded
-// external ID Nautobot no longer has is dropped, after which the module is
-// resolved by its placement and created.
-//
-// Why it matters: a module deleted in Nautobot must not block its re-export,
-// and the stale ID must not be sent in a filter Nautobot answers with 400.
-// Inputs: a module in slot1 whose external ID the fake does not know, with an
-// empty bay. Outputs: one POST, ModulesCreated 1, and an external ID equal to
-// the created module's, not the stale one.
-// Data choice: the empty bay isolates the stale-ID path from bay matching.
 func TestCreateModuleFromCani_StaleExternalIDIsReplaced(t *testing.T) {
 	server := newModuleServer()
 	e, cleanup, inv, chassis, created, module := moveFixture(t, server, remotePlacement{}, true, false)
@@ -316,16 +279,6 @@ func TestCreateModuleFromCani_StaleExternalIDIsReplaced(t *testing.T) {
 	}
 }
 
-// TestCreateModuleFromCani_RefusesOccupiedTargetBay verifies a move into a
-// bay another module still holds is refused before any PATCH.
-//
-// Why it matters: Nautobot holds one module per bay; a PATCH into an occupied
-// bay fails with a constraint error, and the operator needs the remedy.
-// Inputs: with --merge, a module in slot1 whose remote sits in another bay,
-// while a different module occupies slot1 in the fake. Outputs: an error
-// naming the occupant and the remedy, and no PATCH.
-// Data choice: the occupant is a module the inventory does not know, the case
-// a swap ordering cannot resolve.
 func TestCreateModuleFromCani_RefusesOccupiedTargetBay(t *testing.T) {
 	server := newModuleServer()
 	e, cleanup, inv, chassis, created, module := moveFixture(t, server, remotePlacement{bay: server.otherBayID}, true, false)
@@ -345,20 +298,6 @@ func TestCreateModuleFromCani_RefusesOccupiedTargetBay(t *testing.T) {
 	}
 }
 
-// TestLoadModulesExportsSwapInOrder verifies a swapped pair is exported so
-// the module leaving the bay vacates it before the module entering it is
-// moved, with both PATCHes landing and the final state matching the inventory.
-//
-// Why it matters: this is the whole-run contract behind `swap module` then
-// `export nautobot --merge`; a bay-first order would refuse the incoming
-// module because the outgoing one still holds the bay.
-// Inputs: an inventory where "a-spare" is now in slot1 and "z-bad" is stored
-// at the site, against a fake where "z-bad" holds slot1 and "a-spare" sits at
-// the site. Outputs: two PATCHes, "z-bad" first, and the fake showing
-// "a-spare" in slot1 and "z-bad" at the site.
-// Data choice: names sort "a-spare" before "z-bad", so a name order would
-// move the incoming module first and be refused; the observed order can only
-// come from the spares-first rule.
 func TestLoadModulesExportsSwapInOrder(t *testing.T) {
 	server := newModuleServer()
 	e, cleanup := newExporterWithServer(t, server.handler)
@@ -395,19 +334,6 @@ func TestLoadModulesExportsSwapInOrder(t *testing.T) {
 	}
 }
 
-// TestModuleExportOrderPutsSparesFirst verifies the export order lists spares
-// before installed modules, sorts by label within each group, drops nil
-// entries, and keeps an unnamed module, which sorts by its model and serial.
-//
-// Why it matters: a stable, spares-first order is what lets a swap export in
-// one run and keeps the log comparable between runs; a spare authored by
-// serial alone must be exported, since Nautobot needs no module name.
-// Inputs: installed "b" and "a", spares "z" and "y", a nil entry and an
-// unnamed spare of model "m" with serial "s". Outputs: m (Serial: s), y, z,
-// a, b.
-// Data choice: reverse-alphabetical insertion proves the sort rather than
-// map order; the unnamed spare's label sorts before "y" to prove it is
-// ordered with the other spares rather than appended.
 func TestModuleExportOrderPutsSparesFirst(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	site, parent := uuid.New(), uuid.New()

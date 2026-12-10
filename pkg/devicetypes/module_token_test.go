@@ -53,14 +53,6 @@ func tokenModule(parent uuid.UUID, bay string) *CaniModuleType {
 	}}
 }
 
-// TestResolveModuleNames verifies {module} becomes the bay position, falls
-// back to the bay name, and is left alone when the module has no bay.
-//
-// Why it matters: forge-devicetype-library module types name their ports with
-// Nautobot's {module} placeholder; without resolution cani would create ports
-// literally named "HSN {module}/0". Inputs: the same module in a bay whose
-// position equals its name, one whose position differs, an undeclared bay,
-// and no bay. Outputs: the resolved first port name for each.
 func TestResolveModuleNames(t *testing.T) {
 	inv, devID := tokenInventory()
 	cases := []struct{ bay, want string }{
@@ -83,15 +75,6 @@ func TestResolveModuleNames(t *testing.T) {
 	}
 }
 
-// TestResolveModuleNamesRebaysFromLibrary verifies a module moved to another
-// bay is renamed from its library type, and the library keeps its
-// placeholders even when the instance shares its interface slice.
-//
-// Why it matters: "update module --bay" must rename ports, and resolving one
-// module must never rename the ports of every later module of that type.
-// Inputs: a registered library type with {module} ports; an instance built by
-// struct copy, added in PCIe1 and then moved to Slot 1. Outputs: "HSN PCIe1/0",
-// then "HSN 1/0", with the library still "HSN {module}/0".
 func TestResolveModuleNamesRebaysFromLibrary(t *testing.T) {
 	const slug = "test-token-nic"
 	tmpl := *tokenModule(uuid.Nil, "")

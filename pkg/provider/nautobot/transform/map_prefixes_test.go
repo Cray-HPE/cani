@@ -35,24 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapPrefixes verifies MapPrefixes converts prefixes, resolves status and
-// role names, rewrites the assigned location to a CANI UUID, resolves the VLAN
-// association through the VLAN ID map, maps the prefix type, passes custom
-// fields through, and skips prefixes with a nil Id.
-//
-// Why it matters: prefixes are transformed after VLANs so a prefix can link to
-// its VLAN via the Nautobot->CANI VLAN map; a prefix whose VLAN or location is
-// not rewritten would point at objects that were never imported, and a prefix
-// type that is dropped would lose the container/network/pool classification the
-// address plan depends on.
-// Inputs: assignment, location, and VLAN lookup maps plus prefixes that are
-// nil-Id, fully populated (known location, VLAN, status, role, type, custom
-// fields), and one carrying an unknown VLAN. Outputs: the CANI prefix map with
-// CIDR, length, IP version, type, location, VLAN, status, role, and custom
-// fields. Data choice: "10.0.0.0/24" type "network" with populated assignment
-// and VLAN maps proves both references resolve; a deliberately absent VLAN UUID
-// proves the miss leaves VLAN at uuid.Nil. Parent is intentionally not asserted
-// because CANI recomputes it.
 func TestMapPrefixes(t *testing.T) {
 	locNBID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	locCaniID := uuid.MustParse("22222222-2222-2222-2222-222222222222")

@@ -55,16 +55,6 @@ func twoPageServer(t *testing.T, path string, page1, page2 []map[string]interfac
 	}))
 }
 
-// TestFetchDevices_Pagination verifies FetchDevices follows the "next" link and
-// concatenates results across multiple API pages.
-//
-// Why it matters: a Nautobot import must not silently truncate at the first page
-// boundary; large fleets span many pages, and a fetcher that stops early would
-// import an incomplete inventory.
-// Inputs: a fake server returning two single-item pages for /dcim/devices/, the
-// first advertising a next URL. Outputs: a two-element slice and exactly two API
-// calls. Data choice: two distinct device names ("dev1"/"dev2") confirm results
-// from both pages are appended rather than one page being fetched twice.
 func TestFetchDevices_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/devices/",
@@ -84,16 +74,6 @@ func TestFetchDevices_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchDeviceTypes_Pagination verifies FetchDeviceTypes follows the "next"
-// link and concatenates results across multiple API pages.
-//
-// Why it matters: device-type catalogs can exceed one page, and an import that
-// dropped later pages would fail to resolve devices whose model lives beyond the
-// first page.
-// Inputs: a fake server returning two single-item pages for /dcim/device-types/,
-// the first advertising a next URL. Outputs: a two-element slice and exactly two
-// API calls. Data choice: two distinct model names exercise the append-and-
-// continue path uniquely.
 func TestFetchDeviceTypes_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/device-types/",
@@ -113,14 +93,6 @@ func TestFetchDeviceTypes_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchInterfaces_Pagination verifies FetchInterfaces follows the "next"
-// link and concatenates results across multiple API pages.
-//
-// Why it matters: a single device can expose dozens of interfaces, so a fleet
-// easily exceeds one page; truncating would import devices with missing ports.
-// Inputs: a fake server returning two single-item pages for /dcim/interfaces/,
-// the first advertising a next URL. Outputs: a two-element slice and exactly two
-// API calls. Data choice: two interface names confirm both pages are merged.
 func TestFetchInterfaces_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/interfaces/",
@@ -140,14 +112,6 @@ func TestFetchInterfaces_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchModules_Pagination verifies FetchModules follows the "next" link and
-// concatenates results across multiple API pages.
-//
-// Why it matters: modular chassis report many modules; a fetcher that stopped at
-// the first page would import a partial module tree.
-// Inputs: a fake server returning two single-item pages for /dcim/modules/, the
-// first advertising a next URL. Outputs: a two-element slice and exactly two API
-// calls. Data choice: two module serials exercise the continuation branch.
 func TestFetchModules_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/modules/",
@@ -167,14 +131,6 @@ func TestFetchModules_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchModuleBays_Pagination verifies FetchModuleBays follows the "next"
-// link and concatenates results across multiple API pages.
-//
-// Why it matters: module bays define where modules slot in; missing later pages
-// would leave imported modules unanchored to their bays.
-// Inputs: a fake server returning two single-item pages for /dcim/module-bays/,
-// the first advertising a next URL. Outputs: a two-element slice and exactly two
-// API calls. Data choice: two bay names confirm cross-page accumulation.
 func TestFetchModuleBays_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/module-bays/",
@@ -194,13 +150,6 @@ func TestFetchModuleBays_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchDeviceBays_Pagination verifies FetchDeviceBays follows the "next"
-// link and concatenates results across multiple API pages.
-//
-// Why it matters: device bays tell the import which chassis each half-width
-// or blade device is installed in; a missed page would leave children loose
-// in the rack. Inputs: two single-item pages for /dcim/device-bays/. Outputs:
-// two bays from two API calls.
 func TestFetchDeviceBays_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/device-bays/",
@@ -217,15 +166,6 @@ func TestFetchDeviceBays_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchInventoryItems_Pagination verifies FetchInventoryItems follows the
-// "next" link and concatenates results across multiple API pages.
-//
-// Why it matters: inventory items (FRUs, sub-components) are numerous per device,
-// so they routinely paginate; truncation would drop hardware provenance.
-// Inputs: a fake server returning two single-item pages for
-// /dcim/inventory-items/, the first advertising a next URL. Outputs: a
-// two-element slice and exactly two API calls. Data choice: two item names verify
-// both pages are gathered.
 func TestFetchInventoryItems_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/dcim/inventory-items/",
@@ -245,16 +185,6 @@ func TestFetchInventoryItems_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchStatuses_Pagination verifies FetchStatuses follows the "next" link and
-// concatenates results across multiple API pages.
-//
-// Why it matters: status definitions are shared metadata the importer resolves
-// devices against; missing a later page would make some statuses unresolvable.
-// Inputs: a fake server returning two single-item pages for /extras/statuses/,
-// each item carrying the required content_types, the first advertising a next
-// URL. Outputs: a two-element slice and exactly two API calls. Data choice: two
-// status names ("Active"/"Staged") with a device content type mirror the
-// SinglePage fixture while exercising the continuation branch.
 func TestFetchStatuses_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/extras/statuses/",
@@ -274,16 +204,6 @@ func TestFetchStatuses_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchVLANs_Pagination verifies FetchVLANs follows the "next" link and
-// concatenates results across multiple API pages.
-//
-// Why it matters: a fabric can define hundreds of VLANs that span page
-// boundaries; a fetcher that stopped at the first page would import an
-// incomplete L2 topology and later fail to resolve interface VLAN assignments.
-// Inputs: a fake server returning two single-item pages for /ipam/vlans/, the
-// first advertising a next URL. Outputs: a two-element slice and exactly two API
-// calls. Data choice: two distinct VLAN names confirm results from both pages
-// are appended rather than one page being fetched twice.
 func TestFetchVLANs_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/ipam/vlans/",
@@ -303,16 +223,6 @@ func TestFetchVLANs_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchPrefixes_Pagination verifies FetchPrefixes follows the "next" link and
-// concatenates results across multiple API pages.
-//
-// Why it matters: IPAM prefix trees are large and routinely paginate; dropping
-// later pages would import a partial address plan and break prefix-to-VLAN and
-// parent/child resolution.
-// Inputs: a fake server returning two single-item pages for /ipam/prefixes/, the
-// first advertising a next URL. Outputs: a two-element slice and exactly two API
-// calls. Data choice: two distinct CIDRs exercise the append-and-continue path
-// uniquely.
 func TestFetchPrefixes_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/ipam/prefixes/",
@@ -332,15 +242,6 @@ func TestFetchPrefixes_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchIPAddresses_Pagination verifies FetchIPAddresses follows the "next"
-// link and concatenates results across multiple API pages.
-//
-// Why it matters: assigned host addresses are the most numerous IPAM objects and
-// always span many pages; truncation would import interfaces missing their IPs.
-// Inputs: a fake server returning two single-item pages for /ipam/ip-addresses/,
-// the first advertising a next URL. Outputs: a two-element slice and exactly two
-// API calls. Data choice: two distinct host addresses confirm cross-page
-// accumulation.
 func TestFetchIPAddresses_Pagination(t *testing.T) {
 	var calls int32
 	srv := twoPageServer(t, "/ipam/ip-addresses/",
@@ -360,17 +261,6 @@ func TestFetchIPAddresses_Pagination(t *testing.T) {
 	}
 }
 
-// TestFetchPrefixes_DecodesStringAddressFields verifies FetchPrefixes tolerates
-// Nautobot returning the network/broadcast fields as plain strings.
-//
-// Why it matters: the generated client types network/broadcast as []byte, which
-// Go's json decoder reads as base64; Nautobot returns dotted-decimal strings, so
-// decoding the generated Prefix directly fails with "illegal base64 data" and
-// aborts the whole IPAM import. The shadow decode keeps the prefix intact.
-// Inputs: a single-page /ipam/prefixes/ object carrying string network/broadcast
-// values. Outputs: one prefix with its CIDR preserved and no error.
-// Data choice: real dotted-decimal values ("10.0.0.0") reproduce the exact
-// base64 failure the fix addresses.
 func TestFetchPrefixes_DecodesStringAddressFields(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -392,16 +282,6 @@ func TestFetchPrefixes_DecodesStringAddressFields(t *testing.T) {
 	}
 }
 
-// TestFetchIPAddresses_DecodesStringHostField verifies FetchIPAddresses tolerates
-// Nautobot returning the host field as a plain string.
-//
-// Why it matters: like prefixes, an IP's host comes back as a dotted-decimal
-// string while the generated client types it as []byte/base64; decoding directly
-// fails with "illegal base64 data" and aborts the import. The shadow decode
-// preserves the address.
-// Inputs: a single-page /ipam/ip-addresses/ object with a string host value.
-// Outputs: one IP address with its Address preserved and no error.
-// Data choice: a CIDR host ("10.0.0.9") mirrors real Nautobot output.
 func TestFetchIPAddresses_DecodesStringHostField(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -423,16 +303,6 @@ func TestFetchIPAddresses_DecodesStringHostField(t *testing.T) {
 	}
 }
 
-// Why it matters: import runs against a live Nautobot over the network; if a
-// fetcher swallowed a dial failure it would report an empty-but-successful
-// result and the caller would wipe or skip real inventory believing the server
-// was simply empty. Every fetcher must propagate the error so the import aborts.
-// Inputs: a client pointed at an httptest server that is closed before the call,
-// guaranteeing connection-refused on the first request for each of the 14
-// fetchers. Outputs: a non-nil error from each fetcher. Data choice: closing the
-// server (rather than returning a 500) exercises the transport-level err!=nil
-// branch specifically, which the existing per-fetcher ServerError tests (which
-// hit the non-200 branch) do not cover.
 func TestFetchTransportErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	client := newTestClient(t, srv.URL)

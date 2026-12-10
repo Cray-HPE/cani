@@ -50,24 +50,6 @@ func cableBetween(id uuid.UUID, label string, a, b uuid.UUID) *CaniCableType {
 	return &CaniCableType{ID: id, Label: label, TerminationA: a, TerminationB: b}
 }
 
-// TestMergeCablesMovesAStoredCableBeforeMatchingTheCableThatTakesItsPorts
-// verifies that when one incoming cable moves a stored cable and a second
-// takes the two ports it leaves, both are stored, whichever UUID sorts
-// first.
-//
-// Why it matters: this is a cabling work order that moves a labelled cable
-// and reuses its ports. The merge read its input in map order. When the new
-// cable came first it matched the stored cable by its endpoints and
-// replaced it, the moving cable then replaced that under the same UUID, and
-// the new cable was gone without an error.
-// Inputs: a stored cable C-1 between ports 1 and 2; an incoming cable with
-// C-1's UUID between ports 3 and 4, and an unlabelled incoming cable between
-// ports 1 and 2. Run with the new cable's UUID below and above C-1's, many
-// times each. Outputs: two cables every time, C-1 on ports 3 and 4 and the
-// new cable on ports 1 and 2 under its own UUID.
-// Data choice: fixed UUIDs at the two ends of the order cover both orders a
-// sorted merge can take, and the repeats cover a merge that reads its input
-// in map order, which loses the cable on some runs only.
 func TestMergeCablesMovesAStoredCableBeforeMatchingTheCableThatTakesItsPorts(t *testing.T) {
 	port := []uuid.UUID{uuid.New(), uuid.New(), uuid.New(), uuid.New()}
 	for name, ids := range map[string][2]uuid.UUID{
@@ -99,20 +81,6 @@ func TestMergeCablesMovesAStoredCableBeforeMatchingTheCableThatTakesItsPorts(t *
 	}
 }
 
-// TestMergeCablesFoldsTwoIncomingCablesTheSameWayOnEveryRun verifies two
-// incoming cables that are one cable, neither of them stored, end up as
-// one cable under the lower UUID with the other's values.
-//
-// Why it matters: a provider may list one cable twice. The merge folds the
-// second into the first, so which UUID survives, and whose values, depends
-// on the order they are taken in. Read in map order, the same import gave
-// two different inventories.
-// Inputs: an empty inventory and two incoming cables between the same two
-// ports with different types, merged many times. Outputs: one cable every
-// time, stored under the lower UUID with the higher cable's type, and both
-// incoming UUIDs remapped to it.
-// Data choice: the two cables differ in Type, so the test tells which
-// one's values were kept as well as which UUID.
 func TestMergeCablesFoldsTwoIncomingCablesTheSameWayOnEveryRun(t *testing.T) {
 	a, b := uuid.New(), uuid.New()
 	for run := 0; run < mapOrderRuns; run++ {
@@ -128,21 +96,6 @@ func TestMergeCablesFoldsTwoIncomingCablesTheSameWayOnEveryRun(t *testing.T) {
 	}
 }
 
-// TestFindMatchingCablePrefersTheLabelToTheEndpoints verifies an incoming
-// cable that carries one stored cable's label and sits on another stored
-// cable's ports is matched to the cable with its label, whichever UUID
-// sorts first.
-//
-// Why it matters: the label is what a person gave the cable, and a labelled
-// cable moved onto ports another cable holds is that cable moving. The
-// match took the first stored cable that qualified either way, in map
-// order, so the same import could update one cable or the other.
-// Inputs: a stored cable WO-1 between ports 1 and 2 and an unlabelled
-// stored cable between ports 3 and 4; an incoming cable WO-1 between ports
-// 3 and 4. Run with WO-1's UUID below and above the other's, many times
-// each. Outputs: WO-1 every time.
-// Data choice: the unlabelled cable matches by endpoints alone, the
-// weakest way, so only the order of preference can choose WO-1 over it.
 func TestFindMatchingCablePrefersTheLabelToTheEndpoints(t *testing.T) {
 	port := []uuid.UUID{uuid.New(), uuid.New(), uuid.New(), uuid.New()}
 	for name, ids := range map[string][2]uuid.UUID{
@@ -165,22 +118,6 @@ func TestFindMatchingCablePrefersTheLabelToTheEndpoints(t *testing.T) {
 	}
 }
 
-// TestFindMatchingCableIsTheSameOnEveryRun verifies that when two stored
-// cables match an incoming cable in the same way, the one with the lower
-// UUID is returned, and that a cable an external ID contradicts is never
-// returned.
-//
-// Why it matters: two stored cables can carry one label, since nothing
-// forbids it. Which of them an import updates must not change from run to
-// run, or the same sheet would give two inventories. A cable that another
-// system knows under a different ID is a different cable whatever its
-// label.
-// Inputs: two stored cables labelled DUP, and an incoming cable labelled
-// DUP, matched many times; then the lower cable given a Nautobot ID that
-// differs from the incoming cable's. Outputs: the lower UUID every time,
-// then the higher one.
-// Data choice: the repeats, because one read of a map of two entries can
-// agree with any fixed answer by chance.
 func TestFindMatchingCableIsTheSameOnEveryRun(t *testing.T) {
 	inv := NewInventory()
 	inv.Cables[lowID] = &CaniCableType{ID: lowID, Label: "DUP"}
@@ -200,18 +137,6 @@ func TestFindMatchingCableIsTheSameOnEveryRun(t *testing.T) {
 	}
 }
 
-// TestFindMatchingCableFindsACableStoredUnderTheZeroUUID verifies a stored
-// cable whose key is the zero UUID can still be the match.
-//
-// Why it matters: the match keeps the lowest UUID seen so far for each way
-// of matching. If the zero UUID also meant "none seen yet", a cable stored
-// under it would never be matched, and an import that restated it would
-// add a second cable. Nothing creates such a key on purpose, but a merge
-// stores a cable under whatever key the provider's result used.
-// Inputs: an inventory with one cable labelled Z under the zero UUID; an
-// incoming cable labelled Z. Outputs: the stored cable.
-// Data choice: a single stored cable, so the only way to miss it is to
-// mistake its key for no key.
 func TestFindMatchingCableFindsACableStoredUnderTheZeroUUID(t *testing.T) {
 	inv := NewInventory()
 	stored := &CaniCableType{Label: "Z"}

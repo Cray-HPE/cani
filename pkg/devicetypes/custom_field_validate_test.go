@@ -54,19 +54,6 @@ func assertOneCustomFieldReport(t *testing.T, result *RelationshipResult, fragme
 	}
 }
 
-// TestValidateCustomFieldsReportsAnUndefinedKeyOncePerContentType verifies
-// that a key no definition covers is reported as one line per content type,
-// counting the objects that hold it and naming the first by label.
-//
-// Why it matters: a value an import or migration wrote under a key the
-// catalog does not define is sent to Nautobot and dropped there without a
-// word. The report is what tells the operator; one line per object would
-// bury every command's output when a whole import is affected.
-// Inputs: two devices and one rack holding "rack_pos" with no definition.
-// Outputs: two unresolved lines, one for dcim.device counting 2 and naming
-// the device that sorts first, one for dcim.rack counting 1.
-// Data choice: device names sort opposite to insertion order so the example
-// is shown to be chosen by label, not by map order.
 func TestValidateCustomFieldsReportsAnUndefinedKeyOncePerContentType(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -93,17 +80,6 @@ func TestValidateCustomFieldsReportsAnUndefinedKeyOncePerContentType(t *testing.
 	}
 }
 
-// TestValidateCustomFieldsReportsAKeyDefinedForOtherContentTypes verifies
-// that a value held by an object whose content type the definition does not
-// list is reported, naming the content types it does list.
-//
-// Why it matters: a custom field is defined per content type in Nautobot; a
-// value on the wrong kind of object is rejected on export, and the fix is to
-// extend the definition or move the value, which the line should make plain.
-// Inputs: the catalog defines "row" for racks only; a device holds it.
-// Outputs: one line saying "row" on dcim.device is defined for dcim.rack only.
-// Data choice: the definition's own content type is in the message so the
-// operator sees the fix without looking the field up.
 func TestValidateCustomFieldsReportsAKeyDefinedForOtherContentTypes(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -116,19 +92,6 @@ func TestValidateCustomFieldsReportsAKeyDefinedForOtherContentTypes(t *testing.T
 	assertOneCustomFieldReport(t, result, `custom field "row" on dcim.device is defined for dcim.rack only`, `device "n1"`)
 }
 
-// TestValidateCustomFieldsAcceptsWhatTheDefinitionsStore verifies that
-// values of every kind, as the command line stores them and as JSON decodes
-// them, pass without a report.
-//
-// Why it matters: a datastore is written as JSON and read back, so an integer
-// typed on the command line comes back as a float64 and a multi-select as a
-// list of any; the check must accept what a round trip produces or every
-// load would report a correct inventory.
-// Inputs: a device holding a value of every defined type, numbers as float64
-// and the selection as []any, and a null in a field that is not required.
-// Outputs: no unresolved lines.
-// Data choice: the null proves an explicit clear of an optional field is not
-// a problem, and 0 and false prove nothing is judged on truthiness.
 func TestValidateCustomFieldsAcceptsWhatTheDefinitionsStore(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -147,20 +110,6 @@ func TestValidateCustomFieldsAcceptsWhatTheDefinitionsStore(t *testing.T) {
 	}
 }
 
-// TestValidateCustomFieldsReportsValuesOfTheWrongKind verifies that a value
-// of a kind the field's type does not store is reported, once per field,
-// naming the kind it should be.
-//
-// Why it matters: a typed field holding the wrong kind of value is rejected by
-// the system that owns the definition; the report tells the operator which
-// field and what it expects, before an export fails on it.
-// Inputs: one device with a fractional integer, a string boolean, a date
-// that is not YYYY-MM-DD, a number in a text field, a select value outside
-// the choices, a multi-select with one bad element, and a null in the
-// required date field on a second device.
-// Outputs: one line per field, each naming what the field stores.
-// Data choice: 1.5 is a number but not a whole one, so the check is shown to
-// be about integrality rather than numeric type.
 func TestValidateCustomFieldsReportsValuesOfTheWrongKind(t *testing.T) {
 	// Arrange.
 	inv := customFieldInventory(t)
@@ -193,17 +142,6 @@ func TestValidateCustomFieldsReportsValuesOfTheWrongKind(t *testing.T) {
 	}
 }
 
-// TestValidateCustomFieldsCoversInterfaceSpecs verifies that a custom field
-// on an interface a device's type declares is checked as dcim.interface and
-// reported with the interface and its device.
-//
-// Why it matters: interface specs carry their own custom fields but are not
-// records of the inventory, so a walk over the collections alone would miss
-// them; a value a provider wrote there would go unreported.
-// Inputs: a device whose one interface spec holds an undefined key.
-// Outputs: one line for dcim.interface naming the interface and the device.
-// Data choice: the device itself holds no custom fields, so the line can only
-// have come from the spec.
 func TestValidateCustomFieldsCoversInterfaceSpecs(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -217,17 +155,6 @@ func TestValidateCustomFieldsCoversInterfaceSpecs(t *testing.T) {
 	assertOneCustomFieldReport(t, result, `custom field "speed_class" on dcim.interface has no definition`, `interface "mgmt0" of device "n1"`)
 }
 
-// TestRebuildDerivedStateReportsCustomFieldProblems verifies that the check
-// runs as part of rebuilding derived state, so every load and every mutation
-// command surfaces it.
-//
-// Why it matters: the check is only useful if it runs where inventories are
-// read; wiring it into RebuildDerivedState is what makes an import's or a
-// migration's stray values visible without a dedicated command.
-// Inputs: an inventory with one device holding an undefined key.
-// Outputs: RebuildDerivedState returns the custom-field line among its
-// unresolved conflicts and no errors.
-// Data choice: an otherwise empty inventory, so the one line is the check's.
 func TestRebuildDerivedStateReportsCustomFieldProblems(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

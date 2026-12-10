@@ -63,16 +63,6 @@ func interfaceListServer(calls *int, results ...string) http.HandlerFunc {
 // GetInterfacesByDevice — single GET returning every interface on a device.
 // -----------------------------------------------------------------------------
 
-// TestGetInterfacesByDevice_MapsResults verifies that GetInterfacesByDevice
-// issues one list call and maps each Nautobot interface into a CachedItem
-// carrying its id and name.
-//
-// Why it matters: interfaces belong to a device; fetching them in bulk lets the
-// export resolve and cache a device's ports efficiently before linking cables.
-// Inputs: a device UUID and a one-entry list ("eth0"). Outputs: a []*CachedItem
-// with the mapped id and name.
-// Data choice: a single eth0 entry is the minimal fixture that proves field
-// mapping from the list response.
 func TestGetInterfacesByDevice_MapsResults(t *testing.T) {
 	ifaceID := uuid.New()
 	var calls int
@@ -88,16 +78,6 @@ func TestGetInterfacesByDevice_MapsResults(t *testing.T) {
 	}
 }
 
-// TestGetInterfacesByDevice_ExtractsAttachedCableID verifies that
-// GetInterfacesByDevice populates CachedItem.CableID when the interface JSON
-// carries a nested cable reference.
-//
-// Why it matters: cable IDs let the export reconcile existing physical
-// connections so cabling is not duplicated or lost on re-export.
-// Inputs: an interface result embedding "cable":{"id":...}. Outputs: a
-// CachedItem whose CableID is set to that UUID.
-// Data choice: hand-built JSON with a nested cable object exercises the
-// optional cable-extraction branch that the helper's plain entries omit.
 func TestGetInterfacesByDevice_ExtractsAttachedCableID(t *testing.T) {
 	ifaceID := uuid.New()
 	cableID := uuid.New()
@@ -119,16 +99,6 @@ func TestGetInterfacesByDevice_ExtractsAttachedCableID(t *testing.T) {
 	}
 }
 
-// TestGetInterfacesByDevice_ListsOnlyDeviceOwnedPorts verifies the device
-// listing asks Nautobot for the device's own ports only.
-//
-// Why it matters: Nautobot 3.2 also returns a port of an installed module
-// under the device filter, and the device cache is keyed by name, so a module
-// port named like a device port would replace it in device lookups.
-// Inputs: a device UUID and a server recording the query. Outputs: one list
-// call filtered by that device with module__isnull=true.
-// Data choice: asserting the request rather than a response proves the filter
-// is sent, which a fake server could not otherwise distinguish.
 func TestGetInterfacesByDevice_ListsOnlyDeviceOwnedPorts(t *testing.T) {
 	deviceID := uuid.New()
 	var queries []url.Values
@@ -153,13 +123,6 @@ func TestGetInterfacesByDevice_ListsOnlyDeviceOwnedPorts(t *testing.T) {
 	}
 }
 
-// TestGetInterfacesByDevice_ReturnsErrorOnNon200 verifies that
-// GetInterfacesByDevice returns an error when the list responds with 500.
-//
-// Why it matters: a failed interface fetch must surface so the export does not
-// proceed against an incomplete view of a device's ports.
-// Inputs: a 500 response. Outputs: a non-nil error.
-// Data choice: a 500 models a server-side failure on the list endpoint.
 func TestGetInterfacesByDevice_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -174,18 +137,6 @@ func TestGetInterfacesByDevice_ReturnsErrorOnNon200(t *testing.T) {
 // PrefetchInterfacesForDevice — fetch once, then serve from the local cache.
 // -----------------------------------------------------------------------------
 
-// TestPrefetchInterfacesForDevice_FetchesOnceThenShortCircuits verifies that
-// PrefetchInterfacesForDevice fetches a device's interfaces once, caches them,
-// and that a second call is a no-op (still one HTTP call) while the prefetched
-// interface resolves via GetInterfaceByDeviceAndName.
-//
-// Why it matters: prefetching avoids per-interface queries (which break on
-// names containing "/") and redundant re-fetching, keeping large exports fast
-// and correct.
-// Inputs: the same device UUID twice and a one-entry list. Outputs: calls == 1
-// and the cached interface is resolvable by name.
-// Data choice: calling prefetch twice and asserting calls == 1 directly proves
-// the prefetched-flag short-circuit and the cache population.
 func TestPrefetchInterfacesForDevice_FetchesOnceThenShortCircuits(t *testing.T) {
 	deviceID := uuid.New()
 	var calls int
@@ -213,15 +164,6 @@ func TestPrefetchInterfacesForDevice_FetchesOnceThenShortCircuits(t *testing.T) 
 	}
 }
 
-// TestPrefetchInterfacesForDevice_PropagatesError verifies that
-// PrefetchInterfacesForDevice propagates the error from the underlying list
-// when it fails with 500.
-//
-// Why it matters: if the bulk fetch fails the cache must stay empty and
-// unflagged so later lookups do not treat a device as fully prefetched.
-// Inputs: a 500 response. Outputs: a non-nil error.
-// Data choice: a 500 reuses the standard server-error fixture to drive the
-// failure path.
 func TestPrefetchInterfacesForDevice_PropagatesError(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -236,16 +178,6 @@ func TestPrefetchInterfacesForDevice_PropagatesError(t *testing.T) {
 // GetInterfaceByDeviceAndNameFuzzy — exact first, then normalized matching.
 // -----------------------------------------------------------------------------
 
-// TestGetInterfaceByDeviceAndNameFuzzy_FindsExactMatch verifies that
-// GetInterfaceByDeviceAndNameFuzzy returns the interface whose name matches
-// exactly, before any fuzzy logic runs.
-//
-// Why it matters: most cani interface names map 1:1 to Nautobot, so the exact
-// path must win to avoid mis-associating ports during the export.
-// Inputs: a device UUID and search "eth0" against a remote "eth0". Outputs: the
-// matching *CachedItem.
-// Data choice: identical search and remote names isolate the exact-match
-// branch from the normalization fallbacks.
 func TestGetInterfaceByDeviceAndNameFuzzy_FindsExactMatch(t *testing.T) {
 	deviceID := uuid.New()
 	ifaceID := uuid.New()
@@ -262,17 +194,6 @@ func TestGetInterfaceByDeviceAndNameFuzzy_FindsExactMatch(t *testing.T) {
 	}
 }
 
-// TestGetInterfaceByDeviceAndNameFuzzy_FindsNormalizedMatch verifies that, when
-// no exact match exists, the fuzzy lookup connects names that normalize equally
-// ("eth0" and "Gig-E 0" both reduce to "0").
-//
-// Why it matters: cani and Nautobot often label the same port differently;
-// normalized matching lets the export reconcile them instead of creating
-// duplicate interfaces.
-// Inputs: search "eth0" against a remote "Gig-E 0". Outputs: the remote
-// interface *CachedItem.
-// Data choice: "Gig-E 0" vs "eth0" specifically exercises the prefix-stripping
-// normalization, since both collapse to "0".
 func TestGetInterfaceByDeviceAndNameFuzzy_FindsNormalizedMatch(t *testing.T) {
 	deviceID := uuid.New()
 	ifaceID := uuid.New()
@@ -291,17 +212,6 @@ func TestGetInterfaceByDeviceAndNameFuzzy_FindsNormalizedMatch(t *testing.T) {
 	}
 }
 
-// TestGetInterfaceByDeviceAndNameFuzzy_ReturnsNilWhenNoMatch verifies that the
-// fuzzy lookup returns (nil, nil) — not an error — when neither exact,
-// normalized, nor numeric port matching finds the interface.
-//
-// Why it matters: a not-found interface is an expected, non-fatal outcome the
-// export handles (e.g. skip or create), so it must stay distinguishable from a
-// real error.
-// Inputs: search "Ethernet99" against only a remote "mgmt". Outputs: a nil item
-// and a nil error.
-// Data choice: unrelated names with no shared port number ensure all three
-// matching strategies miss.
 func TestGetInterfaceByDeviceAndNameFuzzy_ReturnsNilWhenNoMatch(t *testing.T) {
 	deviceID := uuid.New()
 	var calls int

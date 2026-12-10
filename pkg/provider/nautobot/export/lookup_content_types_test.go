@@ -39,18 +39,6 @@ func patchedRefJSON(id uuid.UUID, name string) string {
 	return fmt.Sprintf(`{"id":%q,"name":%q,"display":%q}`, id.String(), name, name)
 }
 
-// TestUpdateStatusContentTypes_ReturnsUpdatedItem verifies that a successful
-// (200) PATCH of a status' content types returns a CachedItem with the matching
-// ID/name and issues exactly one HTTP call.
-//
-// Why it matters: the exporter patches an existing status (e.g. "Active") to add
-// any DCIM/IPAM content types it is missing so devices, racks, modules, prefixes
-// and IPs can all reference that status; it must reuse the status, not duplicate
-// requests.
-// Inputs: status UUID, name "Active", content types ["dcim.device"]. Outputs:
-// updated *CachedItem, nil error, and one PATCH.
-// Data choice: "Active" is the canonical status the exporter resolves/seeds; the
-// call counter asserts the find-or-update path stays a single request.
 func TestUpdateStatusContentTypes_ReturnsUpdatedItem(t *testing.T) {
 	id := uuid.New()
 	var calls int
@@ -69,16 +57,6 @@ func TestUpdateStatusContentTypes_ReturnsUpdatedItem(t *testing.T) {
 	}
 }
 
-// TestUpdateStatusContentTypes_ReturnsErrorOnNon200 verifies that a non-200
-// (500) response from the status PATCH is surfaced as an error.
-//
-// Why it matters: if a status cannot be updated to cover the content types the
-// export needs, continuing would create objects referencing an unusable status;
-// the failure must abort loudly instead of silently proceeding.
-// Inputs: random UUID, name "Active", content types ["dcim.device"]; server
-// replies 500. Outputs: a non-nil error.
-// Data choice: 500 models a server-side failure, and an empty `{}` body suffices
-// because only the status code drives the error branch.
 func TestUpdateStatusContentTypes_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusInternalServerError, `{}`))
@@ -89,17 +67,6 @@ func TestUpdateStatusContentTypes_ReturnsErrorOnNon200(t *testing.T) {
 	}
 }
 
-// TestUpdateRoleContentTypes_ReturnsUpdatedItem verifies that a successful (200)
-// PATCH of a role's content types returns a CachedItem with the matching ID/name
-// and issues exactly one HTTP call.
-//
-// Why it matters: device roles (e.g. leaf/spine) must be associated with the
-// dcim.device content type before devices can be assigned that role during
-// export; the exporter patches the role once and reuses it.
-// Inputs: role UUID, name "leaf", content types ["dcim.device"]. Outputs: updated
-// *CachedItem, nil error, and one PATCH.
-// Data choice: "leaf" is a representative switch role in cani inventory; the call
-// counter guards against redundant PATCHes.
 func TestUpdateRoleContentTypes_ReturnsUpdatedItem(t *testing.T) {
 	id := uuid.New()
 	var calls int
@@ -118,16 +85,6 @@ func TestUpdateRoleContentTypes_ReturnsUpdatedItem(t *testing.T) {
 	}
 }
 
-// TestUpdateRoleContentTypes_ReturnsErrorOnNon200 verifies that a non-200 (400)
-// response from the role PATCH is surfaced as an error.
-//
-// Why it matters: a role that cannot be updated to cover dcim.device would leave
-// devices unassignable to that role, so the export must fail rather than create
-// objects against a broken role.
-// Inputs: random UUID, name "leaf", content types ["dcim.device"]; server replies
-// 400. Outputs: a non-nil error.
-// Data choice: 400 (bad request) is the realistic Nautobot response to an invalid
-// PATCH payload; the empty body is irrelevant to the status-code-driven branch.
 func TestUpdateRoleContentTypes_ReturnsErrorOnNon200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusBadRequest, `{}`))

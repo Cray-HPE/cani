@@ -37,19 +37,6 @@ import (
 // platform, so a device added from it has one without --platform.
 const platformTestSwitchSlug = "hpe-aruba-8325-32c"
 
-// TestAddDeviceTakesItsTypesPlatformUnlessGivenOne verifies a device added
-// from a type that declares a platform records it, --platform replaces it, and
-// a rack placement strategy stamps the flag too.
-//
-// Why it matters: the platform is what the Nautobot export sends a switch's
-// driver selection by; a switch added from the library must carry it without
-// hand edits, and an operator must be able to say otherwise when the switch
-// runs something else.
-// Inputs: `add device hpe-aruba-8325-32c` with no flag, the same with
-// --platform "Custom OS", then with --rack %{FILL} --platform "Junos OS".
-// Outputs: platforms AOS-CX, "Custom OS", and exactly one device on Junos OS.
-// Data choice: the type's AOS-CX, a value no library type declares and a
-// third distinct value keep each path's result apart.
 func TestAddDeviceTakesItsTypesPlatformUnlessGivenOne(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")
@@ -91,19 +78,6 @@ func TestAddDeviceTakesItsTypesPlatformUnlessGivenOne(t *testing.T) {
 	}
 }
 
-// TestAddBySlugStampsPlatformAndRefusesItForACable verifies the bare
-// `add <slug>` form stamps --platform on a device and refuses the flag for
-// anything else instead of dropping it.
-//
-// Why it matters: the bare form picks the noun from the slug, and only a
-// device records a platform; a platform typed for a cable would otherwise
-// vanish without a word.
-// Inputs: `add <device slug> --name cn-01 --platform "Custom OS"`, then
-// `add <cable slug> --platform "Custom OS"`.
-// Outputs: a device with the platform; an error naming --platform for the
-// cable, no cable and no second save.
-// Data choice: the same value on both commands makes the noun the only
-// difference between the accepted and the refused add.
 func TestAddBySlugStampsPlatformAndRefusesItForACable(t *testing.T) {
 	// Arrange.
 	inventory, _ := cmdtest.InventoryWithRack("rack-01")

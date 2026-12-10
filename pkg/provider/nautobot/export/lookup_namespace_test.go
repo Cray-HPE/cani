@@ -37,19 +37,6 @@ import (
 // ResolveNamespace — create-on-miss (PASSING scenario)
 // -----------------------------------------------------------------------------
 
-// TestResolveNamespace_CreatesWhenMissing verifies that a namespace absent
-// from Nautobot is created via POST on a real run, that the returned item and
-// the cache capture its new remote ID, and that a second call is served from
-// cache with no further POST.
-//
-// Why it matters: every prefix, address and VRF export resolves its namespace
-// first, so this must create-on-miss exactly once and then memoize to avoid
-// hammering the API each phase.
-// Inputs: namespace name "TestNS-Create" with an empty GET lookup. Outputs:
-// item.ID equals the server-assigned UUID, the item is not Planned, and
-// exactly one create POST occurs.
-// Data choice: the create response includes "display" because the loader
-// dereferences that field when building the cached item.
 func TestResolveNamespace_CreatesWhenMissing(t *testing.T) {
 	// Arrange.
 	const nsName = "TestNS-Create"
@@ -115,18 +102,6 @@ func TestResolveNamespace_CreatesWhenMissing(t *testing.T) {
 // ResolveNamespace — cache hit short-circuits any API call
 // -----------------------------------------------------------------------------
 
-// TestResolveNamespace_ReturnsCachedWithoutAPICall verifies that a
-// pre-populated namespace is returned straight from the cache with no HTTP
-// round-trip at all.
-//
-// Why it matters: the namespace cache is shared across every IPAM phase of an
-// export, so a cache hit must short-circuit to keep repeated resolves from
-// generating redundant Nautobot calls.
-// Inputs: the exporter's namespace cache seeded directly with "TestNS-Cached"
-// before the call. Outputs: the cached item is returned; the fake server fails
-// the test if it receives any request.
-// Data choice: seeding the cache map reproduces the post-first-resolve state
-// without issuing a real create.
 func TestResolveNamespace_ReturnsCachedWithoutAPICall(t *testing.T) {
 	// Arrange.
 	const nsName = "TestNS-Cached"
@@ -154,17 +129,6 @@ func TestResolveNamespace_ReturnsCachedWithoutAPICall(t *testing.T) {
 	}
 }
 
-// TestResolveNamespace_DryRunPlansWithoutWriting verifies that a dry run
-// plans a missing namespace instead of creating it and remembers the plan.
-//
-// Why it matters: --dry-run must never write to Nautobot, and every prefix and
-// address in a new namespace resolves it, so later calls must not repeat the
-// lookup either.
-// Inputs: "TestNS-Planned" absent from Nautobot, resolved twice by a cache in
-// dry-run mode. Outputs: a Planned nil-ID placeholder both times, one
-// namespace GET, and no write request.
-// Data choice: resolving twice proves the plan is cached, not merely that the
-// first call skipped the POST.
 func TestResolveNamespace_DryRunPlansWithoutWriting(t *testing.T) {
 	// Arrange.
 	var gets, writes int

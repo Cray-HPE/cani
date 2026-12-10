@@ -51,32 +51,6 @@ func twoDevices() (*Inventory, uuid.UUID, uuid.UUID) {
 	return inv, a, b
 }
 
-// TestPreviewCables_TellsARecabledCableFromAChangedOne verifies the preview
-// counts a new cable, gives each re-cabled cable with where it ran and
-// where it will run and any value that changes with it, gives every other
-// changed cable with its changes — status, length, colour, tags, label
-// and type, and the custom fields and extra values by key — and counts
-// only a truly restated cable as unchanged, in label order.
-//
-// Why it matters: a cabling work order is reviewed from this by the team
-// that wrote it and read as a checklist by the team that executes it. An
-// edit counted as "unchanged" reaches the datastore unseen.
-// Inputs: an inventory with devices a and b, a card in a's bay PCIe2 owning
-// interface "Port 2", and stored cables C-1 (a:iLO <-> b:iLO, Connected),
-// C-2 (a:PCIe2/Port 1 <-> b:HSN 0, Planned, 3 m, owner hpc), C-3 (a:HSN 1
-// <-> b:HSN 1), C-4, recorded against the chassis as a:Port 2 <-> b:HSN 1
-// with both interface UUIDs, and an unlabelled, untyped cable a:Gig-E 1 <->
-// b:Gig-E 1; a result that moves C-1 to b:HSN 0 as Planned under its own
-// UUID, restates C-2 as Connected, 5 m long and owned by net, restates C-3
-// with colour orange, tag x and an extra Finding value, restates C-4
-// against the card with the same interface UUIDs, labels and types the
-// unlabelled cable as C-5, and adds an unlabelled a:HSN 0 <-> b:iLO.
-// Outputs: one added, one unchanged, C-1 re-cabled with its status change,
-// and C-2, C-3 and C-5 changed; nothing for a result with no cables or for
-// no result.
-// Data choice: C-2 ends on a card's port to pin the bay-qualified name; C-3
-// keeps its UUID to pin the lookup of an adopted cable; C-4 pins that the
-// interface UUIDs, not the owner recorded, decide whether a cable moved.
 func TestPreviewCables_TellsARecabledCableFromAChangedOne(t *testing.T) {
 	inv, a, b := twoDevices()
 	nic, port2, hsn1 := uuid.New(), uuid.New(), uuid.New()
@@ -134,19 +108,6 @@ func TestPreviewCables_TellsARecabledCableFromAChangedOne(t *testing.T) {
 	}
 }
 
-// TestPreviewCables_SpareCables verifies a cable with no ends reads as "not
-// connected": a spare restated is unchanged, a spare given ends is
-// re-cabled from "not connected", and a new spare is one to add.
-//
-// Why it matters: a bill of materials leaves spare cables, and the team
-// that connects them reviews the preview before it writes. An absent end
-// used to read as a zero UUID, which looks like a broken inventory.
-// Inputs: stored spares S-1 and S-2 and devices a and b; a result that
-// restates S-1, connects S-2 from a:iLO to b:iLO and adds a spare S-3.
-// Outputs: one added, one unchanged, and S-2 re-cabled from "not
-// connected" to its two ends.
-// Data choice: both stored spares keep their UUIDs in the result, as an
-// import that adopts them hands them over, so only their ends can differ.
 func TestPreviewCables_SpareCables(t *testing.T) {
 	inv, a, b := twoDevices()
 	s1, s2, s3 := uuid.New(), uuid.New(), uuid.New()
@@ -167,19 +128,6 @@ func TestPreviewCables_SpareCables(t *testing.T) {
 	}
 }
 
-// TestPreviewCables_ReusedPorts verifies a cable on the two ports a moved
-// cable leaves is counted as one to add.
-//
-// Why it matters: a work order that moves a labelled cable and reuses its
-// ports is reviewed from this. The new cable has the stored cable's old
-// ends, so matched against the inventory as it stands it read as that cable
-// losing its label, and the preview showed nothing to add.
-// Inputs: a stored cable C-1 from a:iLO to b:iLO; a result that moves C-1
-// to the HSN 1 ports under its UUID and has an unlabelled cable from a:iLO
-// to b:iLO.
-// Outputs: one added, none unchanged, and C-1 re-cabled to the HSN 1 ports.
-// Data choice: the new cable is unlabelled, so its ends are the only way it
-// could be taken for the stored cable.
 func TestPreviewCables_ReusedPorts(t *testing.T) {
 	inv, a, b := twoDevices()
 	c1, added := uuid.New(), uuid.New()
@@ -198,20 +146,6 @@ func TestPreviewCables_ReusedPorts(t *testing.T) {
 	}
 }
 
-// TestPreviewCables_NamesAPortByItsDeviceAsTheResultLeavesIt verifies a
-// cable reads by the name the result gives a device, for a port of the
-// device and for a port of a stored card the result does not carry.
-//
-// Why it matters: the preview is read beside the sheet or the system the
-// result came from, which knows the device by its new name only. A cable
-// that read by the old name on one end would look like a different cable,
-// and a renamed device would make every cable on it look re-cabled.
-// Inputs: a stored device "a" with a card in bay PCIe2, and a stored cable
-// C-1 from the card's Port 1 to b:iLO; a result that carries device "a" as
-// "node-a" under its UUID, without the card, and C-1 with a new status.
-// Outputs: C-1 changed, not re-cabled, running from node-a:PCIe2/Port 1.
-// Data choice: the card is left out of the result, as a work order that
-// touches one device leaves out what is in it.
 func TestPreviewCables_NamesAPortByItsDeviceAsTheResultLeavesIt(t *testing.T) {
 	inv, a, b := twoDevices()
 	nic, c1 := uuid.New(), uuid.New()

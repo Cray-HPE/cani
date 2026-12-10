@@ -28,16 +28,6 @@ package cli
 
 import "testing"
 
-// TestParseLongAndShortForms verifies the parser accepts every flag syntax the
-// codebase relies on: "--name value", "--name=value", "-s value", "-svalue",
-// "-s=value", and combined bool clusters.
-//
-// Why it matters: these forms are the public CLI contract inherited from
-// pflag; any regression would silently change how users pass options to cani.
-// Inputs: a flag set with a string flag (shorthand o) and two bool flags
-// (a, b), parsed against several argument vectors. Outputs: the stored flag
-// values and the leftover positionals. Data choice: each vector isolates one
-// syntax so a failure pinpoints the exact form that broke.
 func TestParseLongAndShortForms(t *testing.T) {
 	cases := []struct {
 		name string
@@ -66,14 +56,6 @@ func TestParseLongAndShortForms(t *testing.T) {
 	}
 }
 
-// TestParseCombinedBoolCluster verifies that "-ab" sets both bool flags and
-// that an unknown shorthand in a cluster is reported.
-//
-// Why it matters: cani uses bundled short bools (e.g. add's -a -y); bundling
-// must set every flag in the cluster. Inputs: a set with bool flags a and b
-// parsed from "-ab", then a cluster with an undefined letter. Outputs: both
-// bools true; an error for the undefined letter. Data choice: two adjacent
-// bools is the minimal cluster that proves iteration past the first letter.
 func TestParseCombinedBoolCluster(t *testing.T) {
 	fs := &FlagSet{}
 	a := fs.BoolP("a", "a", false, "")
@@ -89,15 +71,6 @@ func TestParseCombinedBoolCluster(t *testing.T) {
 	}
 }
 
-// TestParseCountFlag verifies a count flag increments once per occurrence for
-// both repeated ("-V -V") and bundled ("-VV") forms and accepts an explicit
-// numeric value.
-//
-// Why it matters: show's -V/-VV verbosity depends on count semantics; getting
-// this wrong changes how much detail users see. Inputs: a count flag parsed
-// from three vectors. Outputs: counts 2, 2, and 5 respectively. Data choice:
-// the bundled and separated forms both yield 2 to prove they are equivalent,
-// and "=5" proves explicit assignment overrides incrementing.
 func TestParseCountFlag(t *testing.T) {
 	cases := []struct {
 		args []string
@@ -119,16 +92,6 @@ func TestParseCountFlag(t *testing.T) {
 	}
 }
 
-// TestParseSliceVsArray verifies StringSlice comma-splits and StringArray does
-// not, and that both replace their default on the first command-line use then
-// append afterwards.
-//
-// Why it matters: cani uses StringSlice for comma lists (--types-dirs) and
-// StringArray for repeatable raw values (--tag, --metadata); confusing the two
-// would corrupt user input containing commas. Inputs: a slice flag and array
-// flag each given two occurrences. Outputs: the slice splits and accumulates
-// to four items; the array keeps two verbatim. Data choice: a value containing
-// a comma ("x,y") distinguishes splitting from literal storage.
 func TestParseSliceVsArray(t *testing.T) {
 	fs := &FlagSet{}
 	slice := fs.StringSlice("slice", []string{"default"}, "")
@@ -145,15 +108,6 @@ func TestParseSliceVsArray(t *testing.T) {
 	}
 }
 
-// TestChangedSemantics verifies a flag reports Changed only after being set on
-// the command line, preserving the set-vs-default distinction.
-//
-// Why it matters: cani's update commands apply only flags the user explicitly
-// set (cmd.Flags().Changed); a false positive would overwrite fields with zero
-// values. Inputs: a string flag read before and after parsing "--name v".
-// Outputs: Changed is false initially and true afterward, with the default
-// retained until set. Data choice: a non-empty default ("def") proves the
-// value is the default, not a coincidental zero value, before the flag is set.
 func TestChangedSemantics(t *testing.T) {
 	fs := &FlagSet{}
 	name := fs.String("name", "def", "")
@@ -171,14 +125,6 @@ func TestChangedSemantics(t *testing.T) {
 	}
 }
 
-// TestParseErrors verifies the parser rejects unknown flags and flags missing
-// a required argument.
-//
-// Why it matters: clear errors for bad input are part of the CLI contract;
-// silently ignoring an unknown flag could mask user mistakes. Inputs: an empty
-// set given "--nope", and a value flag given no argument. Outputs: a non-nil
-// error in both cases. Data choice: "--need" with no following token is the
-// minimal case that exercises the end-of-args branch.
 func TestParseErrors(t *testing.T) {
 	fs := &FlagSet{}
 	fs.String("need", "", "")
@@ -190,14 +136,6 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// TestParseDoubleDashTerminator verifies that "--" stops flag parsing and
-// treats the rest of the arguments as positionals.
-//
-// Why it matters: the "--" terminator lets users pass values that look like
-// flags; dropping it would misparse such arguments. Inputs: arguments with a
-// flag, "--", then a flag-like positional. Outputs: the flag is set and the
-// flag-like token is returned as a positional. Data choice: a positional that
-// begins with "--" proves it is not interpreted as a flag after the terminator.
 func TestParseDoubleDashTerminator(t *testing.T) {
 	fs := &FlagSet{}
 	flag := fs.Bool("flag", false, "")

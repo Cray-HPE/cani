@@ -78,23 +78,6 @@ func hpcmBucketOf(t *testing.T, object string, meta devicetypes.ObjectMeta) map[
 	return bucket
 }
 
-// TestTransformNodes_KeepsProviderDataInTheHPCMBucket verifies that every
-// object the transform builds has no custom fields and holds what HPCM
-// records about it in providerMetadata.hpcm and nowhere else.
-//
-// Why it matters: a custom field is an attribute an operator defines. The
-// import used to write a module's HPCM UUID, aliases, location and geoloc, a
-// location's UUID and every inventory field it had no place for as custom
-// fields, and a rack's number outside any bucket, so another provider's
-// export sent them as custom fields nobody had defined.
-// Inputs: an admin node, a chassis, a blade in it and a rack-mounted
-// server, with aliases, locations and inventory.
-// Outputs: no custom fields and nothing outside the hpcm bucket on any
-// object; the bucket of each kind holds the keys HPCM records for it; and
-// a modeled inventory field is still a field.
-// Data choice: the blade carries all four module keys, and each inventory
-// group pairs a field the inventory models (serial, model) with one it
-// does not (size), so both destinations are seen.
 func TestTransformNodes_KeepsProviderDataInTheHPCMBucket(t *testing.T) {
 	// Act.
 	result, err := transformNodes(hpcmSystem(), devicetypes.NewInventory())

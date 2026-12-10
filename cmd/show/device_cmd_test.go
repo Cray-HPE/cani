@@ -32,16 +32,6 @@ import (
 	"github.com/Cray-HPE/cani/internal/testutil/cmdtest"
 )
 
-// TestShowDeviceIsReadOnly verifies that "show device" loads the inventory and
-// never writes it back.
-//
-// Why it matters: show is the only CRUD verb with no mutation semantics. A
-// stray Save here would rewrite the datastore on a read, which is how derived
-// reverse indices leak onto disk.
-// Inputs: an inventory with one rack and one device, rendered as JSON.
-// Outputs: a nil error, at least one Load call, and zero Save calls.
-// Data choice: the json format avoids the table and tree renderers so the
-// assertion isolates datastore behavior from presentation.
 func TestShowDeviceIsReadOnly(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -59,15 +49,6 @@ func TestShowDeviceIsReadOnly(t *testing.T) {
 	}
 }
 
-// TestShowDeviceRejectsUnknownName verifies that requesting a single device
-// that does not exist is an error rather than empty output.
-//
-// Why it matters: silently printing nothing for a mistyped name hides the
-// mistake; users need to know the lookup failed.
-// Inputs: an inventory holding one device, and a name that does not match it.
-// Outputs: a non-nil error and zero Save calls.
-// Data choice: the single-device path is separate from the list path, so it
-// needs its own coverage.
 func TestShowDeviceRejectsUnknownName(t *testing.T) {
 	inventory, rackID := cmdtest.InventoryWithRack("rack-01")
 	cmdtest.AddDevice(inventory, rackID, "cn-01", 10)
@@ -82,16 +63,6 @@ func TestShowDeviceRejectsUnknownName(t *testing.T) {
 	}
 }
 
-// TestShowDeviceRendersEveryFormatReadOnly verifies each output format renders
-// without error and without writing.
-//
-// Why it matters: the table and tree renderers walk the inventory and are the
-// most likely place for presentation code to mutate the model it is drawing.
-// Inputs: an inventory with a rack and a device, rendered as table, tree and
-// json in turn.
-// Outputs: a nil error and zero Save calls for every format.
-// Data choice: all three formats are exercised because they take independent
-// code paths, and only json avoids the visual package entirely.
 func TestShowDeviceRendersEveryFormatReadOnly(t *testing.T) {
 	for _, format := range []string{"table", "tree", "json"} {
 		t.Run(format, func(t *testing.T) {
@@ -112,15 +83,6 @@ func TestShowDeviceRendersEveryFormatReadOnly(t *testing.T) {
 	}
 }
 
-// TestShowIsProviderAgnostic verifies show works with no provider registered.
-//
-// Why it matters: show resolves its format list partly from providers, so it is
-// the verb most at risk of requiring one. It must still render the base formats
-// with an empty registry.
-// Inputs: the registry as it stands during this package's tests, plus a listing.
-// Outputs: an empty provider registry and a successful render.
-// Data choice: pairing the registry assertion with a real render proves the verb
-// genuinely runs without providers rather than merely importing none.
 func TestShowIsProviderAgnostic(t *testing.T) {
 	cmdtest.RequireNoProviders(t)
 

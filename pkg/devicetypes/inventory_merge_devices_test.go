@@ -78,21 +78,6 @@ func TestProviderIdentityCompatibleConflict(t *testing.T) {
 	}
 }
 
-// TestProviderIdentityComparesDeclaredKeysOnly verifies that only the keys
-// the provider declared decide whether two devices of one name are one, and
-// that with no keys declared any two are.
-//
-// Why it matters: the model does not know which keys identify a device; a
-// provider says so on its TransformResult. A key it did not declare, such
-// as a serial number both sides happen to record, must not keep two records
-// of one node apart, and a provider that declares nothing merges by name as
-// every provider did before the contract existed.
-// Inputs: two devices of one name whose Redfish buckets hold different
-// bmc_fqdn values and different serial numbers, compared with the Redfish
-// keys, with a key neither declares, and with none.
-// Outputs: incompatible, compatible, compatible.
-// Data choice: the serial differs too, so the second result shows the
-// undeclared key is ignored rather than compared and found equal.
 func TestProviderIdentityComparesDeclaredKeysOnly(t *testing.T) {
 	// Arrange.
 	device := func(fqdn string) *CaniDeviceType {
@@ -113,21 +98,6 @@ func TestProviderIdentityComparesDeclaredKeysOnly(t *testing.T) {
 	}
 }
 
-// TestProviderIdentityComparesAcrossProvidersBuckets verifies an identity
-// key is compared whichever provider's bucket holds it on each side, and
-// that a value outside a bucket is not an identity.
-//
-// Why it matters: two imports of one node by different providers must not
-// be merged when they disagree on its xname, although each keeps the xname
-// in its own bucket. Declaring xname asserts it means the same in every
-// bucket; this is the one place that still looks in every bucket, and it
-// must not start reading values no provider owns.
-// Inputs: a device whose CSM bucket holds an xname, compared with devices
-// whose OChaMi bucket holds the same xname, a different one, and with a
-// device that holds a different xname outside any bucket, xname declared.
-// Outputs: compatible, incompatible, compatible.
-// Data choice: the third device's value would make it incompatible if a
-// value outside a bucket still counted.
 func TestProviderIdentityComparesAcrossProvidersBuckets(t *testing.T) {
 	// Arrange.
 	device := func(provider map[string]any) *CaniDeviceType {
@@ -147,19 +117,6 @@ func TestProviderIdentityComparesAcrossProvidersBuckets(t *testing.T) {
 	}
 }
 
-// TestMergeTransformResultKeepsDevicesApartByDeclaredIdentity verifies the
-// merge of a transform result reads the identity keys the result declares:
-// an incoming device of an existing name with a different value for a
-// declared key is inserted beside the record, not merged onto it.
-//
-// Why it matters: the keys only matter if the import path consults them; a
-// result that declared xname and was merged by name alone would fold two
-// nodes that share a name into one record.
-// Inputs: an inventory with one node and a result holding a node of the same
-// name with a different xname, once with xname declared and once without.
-// Outputs: two devices after the first merge, one after the second.
-// Data choice: the same result is merged both ways, so the declaration alone
-// makes the difference.
 func TestMergeTransformResultKeepsDevicesApartByDeclaredIdentity(t *testing.T) {
 	// Arrange.
 	node := func(xname string) *CaniDeviceType {

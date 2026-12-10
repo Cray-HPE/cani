@@ -99,19 +99,6 @@ func statusExporter(t *testing.T, name string, contentTypes ...string) (*Exporte
 	return e, status, cleanup
 }
 
-// TestGetStatusFor_LeavesAStatusThatListsTheKindAsItIs verifies that a status
-// Nautobot already lists for the kind of object asking is used as it is,
-// with create_statuses on.
-//
-// Why it matters: the export used to give every status it found the device,
-// module, rack and IPAM content types, so Connected, which Nautobot lists for
-// cables alone, was offered for devices, modules, racks, prefixes, IP
-// addresses and VLANs as well.
-// Inputs: a status Connected whose Nautobot record lists dcim.cable, asked
-// for twice for cables, with create_statuses on.
-// Outputs: the status, and one request in all: the lookup.
-// Data choice: create_statuses on is the setting the status was widened
-// under; asking twice proves the content types are cached with the status.
 func TestGetStatusFor_LeavesAStatusThatListsTheKindAsItIs(t *testing.T) {
 	// Arrange.
 	e, nautobot, cleanup := statusExporter(t, "Connected", contentTypeCable)
@@ -137,20 +124,6 @@ func TestGetStatusFor_LeavesAStatusThatListsTheKindAsItIs(t *testing.T) {
 	}
 }
 
-// TestGetStatusFor_AddsContentTypeOnceWhenStatusesMayChange verifies that a
-// status missing the content type of the object asking gains that one,
-// keeping the types it had, and is not read again for the next object.
-//
-// Why it matters: Nautobot refuses an object whose status does not list its
-// kind; an update that replaced the status's content types would break the
-// objects that already use it, and one that added more would offer the status
-// where it does not belong.
-// Inputs: a status Reserved whose Nautobot record lists dcim.rack and
-// ipam.ipaddress, asked for twice for devices, with create_statuses on.
-// Outputs: one PATCH carrying the two types it had and dcim.device, after the
-// lookup and one fresh read.
-// Data choice: two existing types prove the update appends instead of
-// replacing; two calls prove the content types are cached.
 func TestGetStatusFor_AddsContentTypeOnceWhenStatusesMayChange(t *testing.T) {
 	// Arrange.
 	e, nautobot, cleanup := statusExporter(t, "Reserved", contentTypeRack, contentTypeIPAddress)
@@ -180,19 +153,6 @@ func TestGetStatusFor_AddsContentTypeOnceWhenStatusesMayChange(t *testing.T) {
 	}
 }
 
-// TestGetStatusFor_CreatesAMissingStatusForTheKindAsking verifies that a
-// status Nautobot lacks is created for the content type of the object asking
-// for it, and for no other.
-//
-// Why it matters: every status the export created listed devices, racks,
-// modules and three IPAM kinds, whatever used it. That list left out
-// locations, so Nautobot refused the location the status was created for.
-// Inputs: a status Nautobot does not hold, asked for by a location, with
-// create_statuses on.
-// Outputs: the created status, and one POST whose content types are
-// dcim.location alone.
-// Data choice: a location is the first object an export writes, and its
-// content type is one the old list lacked.
 func TestGetStatusFor_CreatesAMissingStatusForTheKindAsking(t *testing.T) {
 	// Arrange.
 	e, nautobot, cleanup := statusExporter(t, "Burn-in")
@@ -217,17 +177,6 @@ func TestGetStatusFor_CreatesAMissingStatusForTheKindAsking(t *testing.T) {
 	}
 }
 
-// TestGetStatusFor_RefusesAStatusItMayNotChange verifies that a status
-// without the content type is an error, and is left alone, when
-// create_statuses is off.
-//
-// Why it matters: with create_statuses off the export must not edit catalog
-// objects, and sending the status anyway would make Nautobot refuse the
-// object with an error that names neither the status nor the kind.
-// Inputs: a status Reserved whose Nautobot record lists dcim.rack only, asked
-// for by a device, with create_statuses off.
-// Outputs: an error naming the status and the content type, and no PATCH.
-// Data choice: the status exists, so only its content types refuse it.
 func TestGetStatusFor_RefusesAStatusItMayNotChange(t *testing.T) {
 	// Arrange.
 	e, nautobot, cleanup := statusExporter(t, "Reserved", contentTypeRack)
@@ -245,18 +194,6 @@ func TestGetStatusFor_RefusesAStatusItMayNotChange(t *testing.T) {
 	}
 }
 
-// TestCreateRackFromCaniRack_NamesTheStatusRacksMayNotUse verifies that a
-// rack whose status does not list racks is refused with the reason, when
-// create_statuses is off.
-//
-// Why it matters: the rack phase reported every status failure as "status
-// not found", which sent the operator looking for a status Nautobot holds.
-// Inputs: a rack with the status Reserved, which the fake Nautobot lists for
-// dcim.device alone, at a cached location, with create_statuses off.
-// Outputs: an error naming the status and dcim.rack, after the lookup and
-// one read, with no rack sent.
-// Data choice: the status lists devices, so a rack phase that asked for the
-// device content type would pass.
 func TestCreateRackFromCaniRack_NamesTheStatusRacksMayNotUse(t *testing.T) {
 	// Arrange.
 	e, nautobot, cleanup := statusExporter(t, "Reserved", contentTypeDevice)

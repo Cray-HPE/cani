@@ -48,20 +48,6 @@ func assertUnsupportedCoreTypesEmpty(t *testing.T, result *devicetypes.Transform
 	}
 }
 
-// TestTransformRoots_MapsNautobotDeviceAnchorFields verifies a Redfish root that
-// matches the local device-type library fills the CANI fields used as Nautobot
-// Device and DeviceType anchors.
-//
-// Why it matters: Nautobot export resolves Device.device_type from the CANI slug
-// and creates DeviceType records from local library values, so Redfish transform
-// must preserve the raw device identity while carrying the matched slug and
-// template fields forward.
-// Inputs: one ServiceRoot whose Product is a known HPE library slug and whose
-// Vendor is empty. Outputs: the single transformed device with Name/ID/provider
-// metadata from Redfish, Type as the Redfish device classification, and Slug,
-// Manufacturer, Model, PartNumber, and UHeight from the library.
-// Data choice: the DL380 Gen11 8SFF fixture has stable manufacturer, model, part
-// number, and U-height fields, and using its slug drives the exact-match branch.
 func TestTransformRoots_MapsNautobotDeviceAnchorFields(t *testing.T) {
 	lib, ok := devicetypes.GetBySlug("hpe-proliant-dl380-gen11-8sff")
 	if !ok {

@@ -75,18 +75,6 @@ func stdoutOf(t *testing.T, target *cli.Command, flags map[string][]string) stri
 	return output.String()
 }
 
-// TestShowIPAMFiltersByNamespace verifies --namespace limits show prefix, ip
-// and vrf to that namespace, and that omitting it lists every namespace.
-//
-// Why it matters: add, update and remove are namespace-aware; a listing that
-// could not be scoped the same way would leave the operator unable to check
-// what those commands did in a tenant.
-// Inputs: identical prefix, address and VRF text in Global and tenant-a;
-// each command run with --namespace tenant-a and without.
-// Outputs: JSON naming only the tenant-a record when filtered, and both when
-// not; no save in either case.
-// Data choice: each record's description is its namespace, so the output
-// shows which copy was listed without decoding UUIDs.
 func TestShowIPAMFiltersByNamespace(t *testing.T) {
 	for _, target := range []func() *cli.Command{newPrefixShowCommand, newIPShowCommand, newVRFShowCommand} {
 		cmd := target()

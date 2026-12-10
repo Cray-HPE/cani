@@ -49,21 +49,6 @@ func modulePortInventory(t *testing.T) (*devicetypes.Inventory, *devicetypes.Can
 	return inv, device, module, module.Interfaces[0].ID
 }
 
-// TestResolveEndInterfaceRefusesUnconfirmedModule verifies a cable end on a
-// module-owned port is refused when this run did not create or find the
-// module, without looking the port up among the device's own ports, and
-// resolves on the module once the run has confirmed it.
-//
-// Why it matters: the device lookup is fuzzy enough to match a module port
-// "1" to the parent's "mgmt1" or "eth1", so a module whose export failed
-// would have its cable created on the wrong interface and counted as created
-// while only the module error was reported.
-// Inputs: an end owned by a module with no confirmed ID against a server
-// whose device port list would match; then the module recorded as found.
-// Outputs: an error naming the module and the port with zero device-filtered
-// interface calls; then the module's port, still with zero device calls.
-// Data choice: the device port shares the module port's name so a fallback
-// would succeed silently rather than miss.
 func TestResolveEndInterfaceRefusesUnconfirmedModule(t *testing.T) {
 	var deviceCalls int
 	modulePortID := uuid.New()
@@ -92,21 +77,6 @@ func TestResolveEndInterfaceRefusesUnconfirmedModule(t *testing.T) {
 	}
 }
 
-// TestResolveIPAssignmentRefusesUnconfirmedModule verifies an address on a
-// module-owned port is refused when this run did not confirm the module, is
-// resolved on the module once it has, and under a dry run is previewed for a
-// module the run only planned.
-//
-// Why it matters: the IP phase shares the cable phase's lookup, so the same
-// fuzzy device fallback would attach the address to the parent's same-named
-// port when the module's export failed.
-// Inputs: the module-port inventory, whose device port and module port are
-// both named "1", and a device map holding the device; the module first
-// unconfirmed, then recorded, then planned under a dry run.
-// Outputs: an error with no device-filtered lookup; then a target that is
-// the module's port; then an assignment with no target and no error.
-// Data choice: the identical port names make a silent fallback observable
-// only through the device-call count and the resolved ID.
 func TestResolveIPAssignmentRefusesUnconfirmedModule(t *testing.T) {
 	var deviceCalls int
 	modulePortID := uuid.New()

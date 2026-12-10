@@ -10,17 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestTransformDcim_Roles verifies the role pass populates result metadata
-// with named roles and their parsed content types.
-//
-// Why it matters: roles are referenced by devices later in the import, so the
-// importer must register them up front with their content-type associations
-// intact.
-// Inputs: a DcimCSV with two role rows, one single- and one multi-content-type.
-// Outputs: result.Metadata.Roles.
-// Data choice: ComputeNode (one content type) and Gateway
-// ("dcim.device,dcim.rack") prove both name capture and the comma-split of
-// content types.
 func TestTransformDcim_Roles(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -49,17 +38,6 @@ func TestTransformDcim_Roles(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_Statuses verifies the metadata pass registers statuses
-// from the `status` section, including when no roles are present.
-//
-// Why it matters: statuses are a first-class Nautobot catalog with content
-// types, so the importer must register them up front even for a status-only
-// file, mirroring how roles are handled.
-// Inputs: a DcimCSV with two status rows and no roles. Outputs:
-// result.Metadata.Statuses with parsed content types and empty Roles.
-// Data choice: Active (one content type) and Planned ("dcim.device,dcim.rack")
-// prove name capture and content-type splitting, while omitting roles proves the
-// metadata is built from statuses alone.
 func TestTransformDcim_Statuses(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -91,16 +69,6 @@ func TestTransformDcim_Statuses(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RoleColorDescription verifies role rows carry Color and
-// Description into the metadata catalog.
-//
-// Why it matters: Nautobot roles support a display color and description, so the
-// importer must thread those optional columns into the catalog entry instead of
-// dropping them.
-// Inputs: a DcimCSV with one role row setting Color and Description. Outputs:
-// result.Metadata.Roles[0] with both fields populated.
-// Data choice: a non-empty color and description on a single role isolate the
-// new field mapping without other sections.
 func TestTransformDcim_RoleColorDescription(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -124,16 +92,6 @@ func TestTransformDcim_RoleColorDescription(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_MetadataMissingName verifies a catalog row without a Name
-// fails the metadata pass with a kind-specific error.
-//
-// Why it matters: roles and statuses are keyed by Name, so a nameless catalog
-// row cannot be registered and must abort the import with a clear message naming
-// the offending section kind.
-// Inputs: a DcimCSV with one status row missing its Name. Outputs: a non-nil
-// error equal to the wrapped "status record missing Name" message.
-// Data choice: an empty-Name status isolates the shared missing-name guard and
-// proves the kind label is threaded into the message.
 func TestTransformDcim_MetadataMissingName(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -147,16 +105,6 @@ func TestTransformDcim_MetadataMissingName(t *testing.T) {
 	}
 }
 
-// TestNormalizeContentType verifies bare content-type names are qualified with
-// their app label while already-qualified values pass through unchanged.
-//
-// Why it matters: DCIM CSV authors may write short names like "rack" or fully
-// qualified ones like "dcim.device"; the datastore must store a single
-// consistent "<app>.<model>" form so roles, statuses, and locations agree.
-// Inputs: bare dcim and ipam model names, an already-qualified value, a
-// mixed-case padded name, and an empty string. Outputs: the normalized type.
-// Data choice: "rack"->dcim, "prefix"->ipam, "dcim.device" passthrough, " Rack "
-// for trim+case, and "" for the empty guard cover every branch.
 func TestNormalizeContentType(t *testing.T) {
 	tests := []struct {
 		in   string
@@ -180,19 +128,6 @@ func TestNormalizeContentType(t *testing.T) {
 	}
 }
 
-// TestValidateReferences verifies catalog reference validation warns on unknown
-// role/status references, errors under strict mode, and skips validation when a
-// catalog is empty or absent.
-//
-// Why it matters: referential integrity catches typos in device roles and
-// statuses, but only when the operator defines a catalog; an empty or absent
-// catalog must not block imports that rely on export-time auto-creation.
-// Inputs: a result whose metadata defines one role and one status plus devices
-// referencing a known and an unknown value, exercised under non-strict and
-// strict config, plus nil-metadata and empty-catalog results. Outputs: nil
-// (warn-only), an error (strict), and nil (skipped) respectively.
-// Data choice: one known and one unknown reference isolate the membership check;
-// toggling config.Cfg.Strict proves the warn-vs-error policy.
 func TestValidateReferences(t *testing.T) {
 	oldCfg := config.Cfg
 	t.Cleanup(func() { config.Cfg = oldCfg })
@@ -242,15 +177,6 @@ func TestValidateReferences(t *testing.T) {
 	})
 }
 
-// TestTransformDcim_Racks verifies the rack pass creates one rack per row with
-// the library U-height and the row's status.
-//
-// Why it matters: racks are the parents for device placement, so each row must
-// resolve to a rack type sized from the library and carry its declared status.
-// Inputs: two rack rows sharing a real rack slug. Outputs: result.Racks with
-// names, statuses, and U-heights set.
-// Data choice: two distinct names on the same 48U slug prove independent racks
-// are created and the library U-height is applied to each.
 func TestTransformDcim_Racks(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -284,16 +210,6 @@ func TestTransformDcim_Racks(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_Devices verifies the device pass creates a device parented
-// to its rack with role, status, serial, position, and face copied from the row.
-//
-// Why it matters: devices are the core inventory objects, so the importer must
-// place each one in its rack and preserve its operational fields.
-// Inputs: a rack plus one fully specified hpe-xd670 device row. Outputs:
-// result.Devices with placement and metadata set.
-// Data choice: a real device part number at U34 front with a serial proves
-// library typing plus a faithful copy of every per-device field and the rack
-// parent link.
 func TestTransformDcim_Devices(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -339,15 +255,6 @@ func TestTransformDcim_Devices(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DeviceUnknownRack verifies the device pass errors when a
-// device references a rack that does not exist.
-//
-// Why it matters: a device must land in a real rack, so a dangling rack
-// reference aborts the import rather than orphaning the device.
-// Inputs: a device row naming a rack absent from the batch and inventory.
-// Outputs: a non-nil error.
-// Data choice: omitting the rack section entirely guarantees the reference is
-// unresolved, isolating the unknown-rack guard.
 func TestTransformDcim_DeviceUnknownRack(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -362,17 +269,6 @@ func TestTransformDcim_DeviceUnknownRack(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_InterfaceMAC verifies an interface row's MAC is normalized
-// to lowercase colon form and applied to only the named device.
-//
-// Why it matters: per-interface metadata personalizes a shared device-type
-// template, so a MAC set on one device must normalize and must not leak to
-// siblings of the same type.
-// Inputs: two hpe-xd670 devices and one interface row setting iLO MAC
-// "AA-BB-CC-DD-EE-01" on one. Outputs: the normalized MAC on that device's iLO,
-// empty on the other.
-// Data choice: the hyphen-uppercase input proves normalization; a second
-// identical-type device proves the interface slice is cloned per device.
 func TestTransformDcim_InterfaceMAC(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -419,15 +315,6 @@ func TestTransformDcim_InterfaceMAC(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_InterfaceMACUnknownTarget verifies an interface row naming
-// a non-existent interface is skipped with a warning rather than failing.
-//
-// Why it matters: a single bad interface row should not abort an otherwise valid
-// import, so an unknown interface name is tolerated and skipped.
-// Inputs: a device plus an interface row with an unknown Name. Outputs: no error
-// from TransformDcim.
-// Data choice: a valid device with one unmatched interface name isolates the
-// skip path without any other failure source.
 func TestTransformDcim_InterfaceMACUnknownTarget(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -448,19 +335,6 @@ func TestTransformDcim_InterfaceMACUnknownTarget(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_InterfaceMACExistingDevice verifies an interface row
-// annotates a device that already exists in the inventory, not only devices
-// created in the same import.
-//
-// Why it matters: operators run incremental imports, so a later interface-only
-// file must set MAC addresses on hardware imported in an earlier run rather than
-// silently skip it.
-// Inputs: an inventory pre-seeded with device "node-existing" (interface iLO, no
-// MAC) and a DcimCSV carrying only an interface row for that device. Outputs:
-// the seeded device's iLO interface gains the normalized MAC.
-// Data choice: the device lives only in the inventory (absent from the batch),
-// so a set MAC can come only from the inventory fallback; the hyphen-uppercase
-// input also proves normalization.
 func TestTransformDcim_InterfaceMACExistingDevice(t *testing.T) {
 	inv := *devicetypes.NewInventory()
 	devID := uuid.New()
@@ -486,16 +360,6 @@ func TestTransformDcim_InterfaceMACExistingDevice(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_Modules verifies the module pass attaches modules to their
-// parent devices, canonicalizing bay names and synthesizing module names.
-//
-// Why it matters: modules such as GPUs and NICs hang off devices, so the
-// importer must resolve the parent, normalize the bay label, and name the module
-// deterministically.
-// Inputs: two devices and a GPU module (bay GPU0) plus a ConnectX-6 NIC module
-// (bay PCIe5). Outputs: result.Modules with parent, bay name, and name set.
-// Data choice: GPU0→"GPU 0" with name "gpu-...-GPU 0" proves bay canonicalization
-// and GPU naming; the ConnectX-6 proves the "CX6-<device>" naming branch.
 func TestTransformDcim_Modules(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -558,19 +422,6 @@ func TestTransformDcim_Modules(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ManualParity verifies a CSV-driven import produces the
-// same racks, devices, and modules as a result hand-built from the library
-// constructors.
-//
-// Why it matters: it pins the importer's output to the canonical
-// library-constructed shape, guarding against drift in slug resolution,
-// placement, or naming.
-// Inputs: a full DcimCSV (2 racks, 2 devices, 2 modules) and an equivalent
-// manually built TransformResult. Outputs: equality of normalized parity
-// snapshots via reflect.DeepEqual.
-// Data choice: real slugs (xd670, proliant, h100, connectx-6) with placement and
-// bays let the snapshot compare slug, status, U-height, rack position, face,
-// role, and bay across both construction paths.
 func TestTransformDcim_ManualParity(t *testing.T) {
 	data := &import_.DcimCSV{
 		Defaults:        import_.DcimRecord{Section: "_defaults", Status: "Active"},
@@ -765,15 +616,6 @@ func normalizeDcimParity(result *devicetypes.TransformResult) dcimParitySnapshot
 	return snapshot
 }
 
-// TestTransformDcim_Defaults verifies rows inherit the global _defaults status
-// when they omit their own.
-//
-// Why it matters: operators set a status once in _defaults, so racks and devices
-// that leave status blank must pick it up rather than ship blank.
-// Inputs: a DcimCSV with _defaults Status "Active" and a rack and device that
-// omit status. Outputs: both objects with Status "Active".
-// Data choice: leaving status blank on both a rack and a device proves the
-// global default reaches each object type.
 func TestTransformDcim_Defaults(t *testing.T) {
 	data := &import_.DcimCSV{
 		Defaults:        import_.DcimRecord{Section: "_defaults", Status: "Active"},
@@ -806,15 +648,6 @@ func TestTransformDcim_Defaults(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RackQtyMultiple verifies a rack row with quantity N
-// expands into N racks with sequential one-based name suffixes.
-//
-// Why it matters: operators request identical racks in bulk, so a quantity must
-// produce that many uniquely named racks.
-// Inputs: one rack row with Qty 3. Outputs: three racks named rack-1, rack-2,
-// rack-3.
-// Data choice: Qty 3 is the smallest quantity that proves both the count and the
-// sequential one-based suffixing.
 func TestTransformDcim_RackQtyMultiple(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -843,14 +676,6 @@ func TestTransformDcim_RackQtyMultiple(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_EmptyData verifies an empty DCIM batch transforms into
-// an empty result without error.
-//
-// Why it matters: an import with no rows is a valid no-op, so the importer must
-// return cleanly rather than fail or fabricate objects.
-// Inputs: a DcimCSV with only an empty SectionDefaults map. Outputs: zero
-// racks and zero devices, nil error.
-// Data choice: a wholly empty batch is the minimal input proving the no-op path.
 func TestTransformDcim_EmptyData(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -871,18 +696,6 @@ func TestTransformDcim_EmptyData(t *testing.T) {
 
 // --- Location tests ---
 
-// TestTransformDcim_Locations verifies the location pass builds a parented
-// hierarchy with parsed content types from DCIM CSV location rows.
-//
-// Why it matters: locations are the topmost dependency in an inventory; racks
-// and devices hang off them, so the importer must create them first and wire
-// each child to its parent by name before anything else resolves.
-// Inputs: a zero-value inventory plus a DcimCSV with a top-level "dc" location
-// and a "section" child that references it. Outputs: result.Locations populated
-// with parent links set.
-// Data choice: a two-level dc→section hierarchy is the smallest input that
-// proves both top-level (nil parent) and child (resolved parent) handling, and
-// the comma-separated ContentTypes proves the split-and-trim logic.
 func TestTransformDcim_Locations(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -929,18 +742,6 @@ func TestTransformDcim_Locations(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_LocationParentFromInventory verifies a new location
-// resolves its parent against locations already present in the inventory.
-//
-// Why it matters: imports are incremental, so a section added in a later batch
-// must attach to a datacenter created in an earlier one; the resolver therefore
-// falls back to the existing inventory when the parent is absent from the
-// current batch.
-// Inputs: an inventory pre-seeded with a "dc-existing" location and a DcimCSV
-// whose only location references it. Outputs: the new location's Parent set to
-// the pre-seeded UUID.
-// Data choice: seeding the parent only in the inventory (never in the batch)
-// forces the findLocationByName fallback path rather than the in-batch map.
 func TestTransformDcim_LocationParentFromInventory(t *testing.T) {
 	inv := devicetypes.NewInventory()
 	existingID := uuid.New()
@@ -972,17 +773,6 @@ func TestTransformDcim_LocationParentFromInventory(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_LocationErrors verifies the location pass rejects rows
-// that are missing required fields or reference an unknown parent.
-//
-// Why it matters: a malformed location would silently break the parent chain
-// for every rack and device beneath it, so the importer must fail fast with a
-// clear error instead of producing a corrupt topology.
-// Inputs: DcimCSV variants each containing one invalid location row. Outputs:
-// a non-nil error from TransformDcim in every case.
-// Data choice: the three rows isolate the three distinct guards — missing Name,
-// missing location type, and an unresolvable parent — so each error branch is
-// proven independently rather than masked by a single combined failure.
 func TestTransformDcim_LocationErrors(t *testing.T) {
 	tests := []struct {
 		name string
@@ -1005,16 +795,6 @@ func TestTransformDcim_LocationErrors(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_LocationTypeColumn verifies the explicit LocationType field
-// sets the location type and takes precedence over the Role alias.
-//
-// Why it matters: the Role column historically doubled as the location type; an
-// explicit LocationType column disambiguates the two, and when both are present
-// the explicit column must win.
-// Inputs: one location using only LocationType and one setting both LocationType
-// and a different Role. Outputs: both locations carry their LocationType value.
-// Data choice: a LocationType-only row proves the new column works alone, while a
-// row whose Role differs proves precedence.
 func TestTransformDcim_LocationTypeColumn(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1039,17 +819,6 @@ func TestTransformDcim_LocationTypeColumn(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DoesNotPolluteInventory verifies the transform leaves the
-// caller's inventory maps unchanged, adding new objects only to the result.
-//
-// Why it matters: the merge phase deduplicates by name, so the transform must
-// not pre-insert new-UUID entries into the shared inventory maps; doing so would
-// short-circuit dedup and duplicate every object on re-import.
-// Inputs: an empty inventory and a DcimCSV with one rack and one device.
-// Outputs: result holds the rack and device; the passed inventory's maps stay
-// empty.
-// Data choice: starting from an empty inventory makes any post-transform entry
-// in the caller's maps a clear pollution signal.
 func TestTransformDcim_DoesNotPolluteInventory(t *testing.T) {
 	inv := *devicetypes.NewInventory()
 	data := &import_.DcimCSV{
@@ -1076,17 +845,6 @@ func TestTransformDcim_DoesNotPolluteInventory(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RackWithLocation verifies a rack is parented to a
-// location created in the same import batch.
-//
-// Why it matters: racks must live inside a location for the exported topology
-// to be valid, so the rack pass has to resolve the location name produced by
-// the earlier location pass and stamp its UUID onto the rack.
-// Inputs: a DcimCSV with one "dc1" location and one rack referencing it by
-// name. Outputs: the rack's Location field set to the dc1 UUID.
-// Data choice: a single location and rack keep the assertion unambiguous, and
-// referencing the location by name (not UUID) exercises the name→ID resolution
-// the CSV format relies on.
 func TestTransformDcim_RackWithLocation(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1127,18 +885,6 @@ func TestTransformDcim_RackWithLocation(t *testing.T) {
 
 // --- Connection tests ---
 
-// TestTransformDcim_Connections verifies the connection pass resolves device
-// names into a cable carrying the declared endpoints and cable properties.
-//
-// Why it matters: connections are the last pass and depend on every device
-// already existing, so the importer must resolve both endpoint names to UUIDs
-// and copy the cable's type, color, length, and unit onto the created cable.
-// Inputs: a DcimCSV with two devices and one connection between them carrying
-// type/color/length/unit. Outputs: a single cable with matching termination
-// UUIDs, ports, and properties.
-// Data choice: two distinct device names prove name→UUID resolution on both
-// ends, and populating every cable property field proves each is propagated
-// rather than dropped.
 func TestTransformDcim_Connections(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1193,17 +939,6 @@ func TestTransformDcim_Connections(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ConnectionDefaults verifies cable defaults from the
-// connection section fill in properties a connection row leaves blank.
-//
-// Why it matters: operators set section-wide defaults (e.g. a house color or
-// length unit) once rather than on every row, so the importer must apply the
-// connection section defaults to each cable that does not override them.
-// Inputs: a DcimCSV with a connection section default for color/unit/status
-// and one connection that omits those fields. Outputs: a cable that inherits
-// the defaulted color, length unit, and status.
-// Data choice: leaving exactly the defaulted fields blank on the connection row
-// proves inheritance is sourced from the section defaults, not the row.
 func TestTransformDcim_ConnectionDefaults(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: map[string]import_.DcimRecord{
@@ -1242,16 +977,6 @@ func TestTransformDcim_ConnectionDefaults(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ConnectionUnknownDevice verifies the connection pass
-// fails when no connection can be resolved against the inventory.
-//
-// Why it matters: a connection naming a device that was never imported would
-// otherwise yield zero cables silently; surfacing an error lets the operator
-// fix the typo instead of shipping an incomplete topology.
-// Inputs: a DcimCSV with one device and a connection whose B endpoint names a
-// non-existent device. Outputs: a non-nil error from TransformDcim.
-// Data choice: a single unresolvable endpoint drives the "no connections
-// resolved" branch, the strictest failure the resolver reports.
 func TestTransformDcim_ConnectionUnknownDevice(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1267,16 +992,6 @@ func TestTransformDcim_ConnectionUnknownDevice(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RoleMissingName verifies the role pass rejects a role row
-// without a Name.
-//
-// Why it matters: roles are referenced by name from device rows, so an unnamed
-// role is unreferenceable and must be rejected rather than stored as a dangling
-// entry.
-// Inputs: a DcimCSV with one role row that has content types but no Name.
-// Outputs: a non-nil error from TransformDcim.
-// Data choice: supplying ContentTypes while omitting Name isolates the missing
-// Name guard so the failure cannot be attributed to an otherwise empty row.
 func TestTransformDcim_RoleMissingName(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1289,16 +1004,6 @@ func TestTransformDcim_RoleMissingName(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RackByPartNumber verifies a rack row whose identifier is a
-// catalog part number (not a slug) is resolved through the part-number lookup.
-//
-// Why it matters: operators may identify racks by orderable part number; the
-// importer must fall back to part-number resolution so those rows still inherit
-// the correct rack-type U-height.
-// Inputs: one rack row keyed by the real part number P9K58A. Outputs: a single
-// rack with a U-height greater than zero sourced from the rack type.
-// Data choice: P9K58A is the orderable part number of a real 48U rack type whose
-// slug differs, so success proves the part-number branch ran, not slug lookup.
 func TestTransformDcim_RackByPartNumber(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1320,15 +1025,6 @@ func TestTransformDcim_RackByPartNumber(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RackMissingPartNumber verifies a rack row without a part
-// number is rejected and surfaced as a wrapped TransformDcim error.
-//
-// Why it matters: a rack with no part number cannot be sized, so the importer
-// must fail loudly rather than emit an unusable zero-height rack.
-// Inputs: one rack row with an empty PartNumber. Outputs: a non-nil error from
-// TransformDcim.
-// Data choice: leaving only PartNumber blank isolates the missing-part-number
-// guard from any other validation.
 func TestTransformDcim_RackMissingPartNumber(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1341,16 +1037,6 @@ func TestTransformDcim_RackMissingPartNumber(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_RackLocationFromInventory verifies a rack inherits a
-// location that exists only in the pre-existing inventory, not the current batch.
-//
-// Why it matters: incremental imports reference locations created in prior runs,
-// so the rack pass must fall back to the inventory lookup to keep parenting
-// intact across batches.
-// Inputs: an inventory pre-seeded with a "dc1" location and a rack row naming
-// that location. Outputs: a rack whose Location points at the seeded location ID.
-// Data choice: the location is placed only in the inventory (absent from the
-// batch) so a correct parent can only come from the inventory fallback path.
 func TestTransformDcim_RackLocationFromInventory(t *testing.T) {
 	inv := *devicetypes.NewInventory()
 	locID := uuid.New()
@@ -1380,15 +1066,6 @@ func TestTransformDcim_RackLocationFromInventory(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DeviceMissingPartNumber verifies a device row without a
-// part number is rejected.
-//
-// Why it matters: a device with no part number cannot be typed or sized, so the
-// importer must fail rather than create an untyped device.
-// Inputs: a rack plus a device row with an empty PartNumber. Outputs: a non-nil
-// error from TransformDcim.
-// Data choice: a valid rack ensures the failure is attributable to the device's
-// missing part number, not a rack problem.
 func TestTransformDcim_DeviceMissingPartNumber(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1404,16 +1081,6 @@ func TestTransformDcim_DeviceMissingPartNumber(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DeviceByPartNumberAndQty verifies device resolution by
-// part number and multi-quantity naming in a single pass.
-//
-// Why it matters: operators identify devices by orderable part number and often
-// request several identical units, so the importer must resolve the type by part
-// number and disambiguate the resulting device names.
-// Inputs: one device row keyed by part number P67287-B21 with Qty 2. Outputs:
-// two devices whose names are unique.
-// Data choice: P67287-B21 is a real part number whose slug differs, and Qty 2 is
-// the smallest quantity that forces name suffixing.
 func TestTransformDcim_DeviceByPartNumberAndQty(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1443,18 +1110,6 @@ func TestTransformDcim_DeviceByPartNumberAndQty(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DevicePlacementEdges verifies default face selection,
-// minimum-height clamping, and the placement-failure warning path.
-//
-// Why it matters: a device row may omit a face, reference an unknown type with
-// no U-height, or request a U position outside the rack; the importer must apply
-// a default face, clamp height to at least 1U, and continue past a failed
-// placement without aborting the whole import.
-// Inputs: a 48U rack and two unknown-part-number devices — one at U10 with no
-// face (default face, 1U clamp) and one at U100 (out-of-range placement).
-// Outputs: two devices created with no error, the first faced "front".
-// Data choice: an unknown part number guarantees a zero U-height to exercise the
-// clamp, and U100 in a 48U rack guarantees the placement-failure warning.
 func TestTransformDcim_DevicePlacementEdges(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1480,15 +1135,6 @@ func TestTransformDcim_DevicePlacementEdges(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ModuleByPartNumber verifies a module row keyed by part
-// number resolves through the part-number lookup.
-//
-// Why it matters: modules are commonly identified by orderable part number, so
-// the importer must resolve their type that way to populate bays and interfaces.
-// Inputs: a device plus a module row keyed by part number P42351-B21. Outputs: a
-// single module attached to the device.
-// Data choice: P42351-B21 is a real NIC module part number whose slug differs,
-// proving the part-number branch resolved the type.
 func TestTransformDcim_ModuleByPartNumber(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1511,15 +1157,6 @@ func TestTransformDcim_ModuleByPartNumber(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ModuleUnknownDevice verifies a module referencing a
-// non-existent device fails as a wrapped TransformDcim error.
-//
-// Why it matters: a module must attach to a real parent device; a dangling
-// reference indicates a data error the operator needs to fix before import.
-// Inputs: a module row whose Device names a device that was never created.
-// Outputs: a non-nil error from TransformDcim.
-// Data choice: omitting the device section entirely guarantees the reference is
-// unresolved, isolating the unknown-device guard.
 func TestTransformDcim_ModuleUnknownDevice(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1532,15 +1169,6 @@ func TestTransformDcim_ModuleUnknownDevice(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_InterfaceSkips verifies interface rows missing an owner,
-// missing a name, or carrying an invalid MAC are warned and skipped, not fatal.
-//
-// Why it matters: a single malformed interface row should not abort an otherwise
-// valid import; the pass must tolerate and skip each malformed shape.
-// Inputs: a device plus three interface rows — no Device, no Name, and a valid
-// target with an unparseable MAC. Outputs: no error from TransformDcim.
-// Data choice: each row isolates one skip branch (missing owner, missing name,
-// MAC normalization failure) while the valid device keeps the run otherwise sound.
 func TestTransformDcim_InterfaceSkips(t *testing.T) {
 	data := &import_.DcimCSV{
 		SectionDefaults: make(map[string]import_.DcimRecord),
@@ -1561,16 +1189,6 @@ func TestTransformDcim_InterfaceSkips(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_ConnectionGlobalStatusDefault verifies a global default
-// status is applied to cables produced by the connection pass.
-//
-// Why it matters: operators may set a single global status (e.g. "Planned") for
-// an entire import; the connection pass must thread that default into the cable
-// defaults so every cable inherits it.
-// Inputs: a DcimCSV whose global Defaults set Status and a connection that
-// omits status. Outputs: a single cable with Status "Planned".
-// Data choice: the status lives only in global Defaults (no connection section
-// defaults), isolating the global-status branch of the cable defaults builder.
 func TestTransformDcim_ConnectionGlobalStatusDefault(t *testing.T) {
 	data := &import_.DcimCSV{
 		Defaults:        import_.DcimRecord{Status: "Planned"},
@@ -1597,16 +1215,6 @@ func TestTransformDcim_ConnectionGlobalStatusDefault(t *testing.T) {
 	}
 }
 
-// TestTransformDcim_DeviceRackFromInventory verifies a device parents to a
-// rack that exists only in the pre-existing inventory.
-//
-// Why it matters: incremental imports place new devices into racks from prior
-// runs, so the device pass must resolve the parent rack from the inventory when
-// the batch does not contain it.
-// Inputs: an inventory pre-seeded with rack "existing-rack" and a device row
-// naming that rack. Outputs: a device whose Parent is the seeded rack ID.
-// Data choice: the rack is only in the inventory (absent from the batch) so a
-// correct parent can come only from the inventory fallback.
 func TestTransformDcim_DeviceRackFromInventory(t *testing.T) {
 	inv := *devicetypes.NewInventory()
 	rackID := uuid.New()
@@ -1636,17 +1244,6 @@ func TestTransformDcim_DeviceRackFromInventory(t *testing.T) {
 	}
 }
 
-// TestResolveDcimModuleBayName verifies bay-name canonicalization, including
-// the nil-device, empty-bay, matched, and unmatched fallthrough paths.
-//
-// Why it matters: module bay names from CSV must be normalized to the device's
-// canonical bay label when one matches and otherwise passed through unchanged,
-// so module placement is consistent without dropping unknown bays.
-// Inputs: combinations of nil/real device, empty/known/unknown requested bay.
-// Outputs: requested bay echoed for nil-device, empty, and unmatched cases; the
-// canonical bay name for a position match.
-// Data choice: a device whose bay Position "GPU0" maps to Name "GPU 0" exercises
-// the position-match branch, while "ZZZ" exercises the unmatched fallthrough.
 func TestResolveDcimModuleBayName(t *testing.T) {
 	dev := &devicetypes.CaniDeviceType{
 		ModuleBays: []devicetypes.ModuleBaySpec{{Name: "GPU 0", Position: "GPU0"}},
@@ -1672,20 +1269,6 @@ func TestResolveDcimModuleBayName(t *testing.T) {
 	}
 }
 
-// TestSynthesizeDcimModuleName verifies synthesized module names across the
-// guard, GPU, ConnectX, and deterministic-fallback branches.
-//
-// Why it matters: a module without an explicit name must never be left blank
-// (blank-named modules are dropped from summaries and collide when Qty > 1), so
-// only the nil-module and already-named guards return empty; every other shape
-// yields a deterministic name from the GPU, ConnectX, or slug/device/bay
-// fallback.
-// Inputs: nil module, already-named module, a nil-device GPU, a GPU with and
-// without a bay, a ConnectX-6 module, and an unrelated module. Outputs: empty
-// for the two guards and a formatted name for every other case.
-// Data choice: the GPU type, a "connectx-6" slug, and a plain slug select each
-// branch, while the nil-device and no-bay rows exercise the fallback's optional
-// device and bay segments.
 func TestSynthesizeDcimModuleName(t *testing.T) {
 	dev := &devicetypes.CaniDeviceType{Name: "node-a"}
 	tests := []struct {
@@ -1711,18 +1294,6 @@ func TestSynthesizeDcimModuleName(t *testing.T) {
 	}
 }
 
-// TestFindResultInterfaceSpec verifies interface-spec lookup across device-name
-// mismatch, device match, module match, and not-found paths.
-//
-// Why it matters: applying per-interface metadata requires locating the spec on
-// either a device or a module by owner name; the resolver must skip non-matching
-// devices, search modules, and report nil when nothing matches.
-// Inputs: a TransformResult holding one device (dev1/eth0) and one module
-// (mod1/port0), queried for the device interface, the module interface, and a
-// missing owner. Outputs: non-nil specs for the two hits, nil for the miss.
-// Data choice: distinct owner and interface names make each lookup target a
-// single, unambiguous branch (device match, module match after device mismatch,
-// and total miss).
 func TestFindResultInterfaceSpec(t *testing.T) {
 	result := &devicetypes.TransformResult{
 		Devices: map[uuid.UUID]*devicetypes.CaniDeviceType{
@@ -1749,17 +1320,6 @@ func TestFindResultInterfaceSpec(t *testing.T) {
 	})
 }
 
-// TestFindInventoryInterfaceSpec verifies inventory interface-spec lookup across
-// the nil-inventory, device-match, module-match, and not-found paths.
-//
-// Why it matters: applying interface metadata to pre-existing hardware relies on
-// resolving the spec from the inventory's device or module maps, and a nil
-// inventory must be tolerated rather than panic.
-// Inputs: a nil inventory, then an inventory holding device dev1/eth0 and module
-// mod1/port0, queried for each owner and a missing one. Outputs: nil for the nil
-// inventory and the miss; non-nil specs for the device and module hits.
-// Data choice: distinct owner and interface names make each lookup a single
-// unambiguous branch, and the nil inventory isolates the guard clause.
 func TestFindInventoryInterfaceSpec(t *testing.T) {
 	if spec := findInventoryInterfaceSpec(nil, "dev1", "eth0"); spec != nil {
 		t.Error("expected nil for a nil inventory")

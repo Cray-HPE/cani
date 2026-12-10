@@ -35,20 +35,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestMapIPAddresses verifies MapIPAddresses converts IP addresses, derives the
-// bare host from the CIDR address, resolves status and role (as IPRole), maps the
-// address type, passes custom fields through, and skips addresses with a nil Id.
-//
-// Why it matters: an imported address must retain both its full CIDR and the bare
-// host used for interface assignment; if the host were not split from the mask or
-// the type/role were dropped, downstream interface and DNS wiring would bind to
-// malformed or unclassified addresses.
-// Inputs: IP addresses that are nil-Id, fully populated ("10.0.0.5/24" with type,
-// role, status, DNS name, custom fields), and one address with no mask. Outputs:
-// the CANI IP map with address, host, mask length, IP version, type, IP role,
-// status, DNS name, and custom fields.
-// Data choice: "10.0.0.5/24" proves the host splits to "10.0.0.5"; a maskless
-// "10.0.0.9" proves hostFromAddress returns the input unchanged.
 func TestMapIPAddresses(t *testing.T) {
 	t.Run("empty input returns empty map", func(t *testing.T) {
 		if got := MapIPAddresses(nil, nil, nil); len(got) != 0 {

@@ -49,15 +49,6 @@ func deviceBayFromJSON(t *testing.T, name string, parentNB uuid.UUID, installedN
 	return bay
 }
 
-// TestApplyDeviceBays verifies installed children are re-parented to their
-// chassis with the bay name, and that empty or unknown bays are ignored.
-//
-// Why it matters: without this, imported half-width switches sit directly in
-// the rack and re-exporting them fails Nautobot's child-device validation.
-// Inputs: a chassis and switch (the switch imported with a rack parent and a
-// stale U position), one occupied bay, one empty bay, and one bay whose
-// device was not imported. Outputs: one placement; switch parent = chassis,
-// ParentBay "Bay 2", no position or face.
 func TestApplyDeviceBays(t *testing.T) {
 	chassisNB, switchNB, missingNB := uuid.New(), uuid.New(), uuid.New()
 	chassis := &devicetypes.CaniDeviceType{ID: uuid.New(), Name: "chassis-15"}

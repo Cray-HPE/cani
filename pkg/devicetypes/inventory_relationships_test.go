@@ -482,15 +482,6 @@ func TestValidateCableRelationshipsMissingDevice(t *testing.T) {
 	}
 }
 
-// TestVerifyCableRelationshipsRejectsUnknownPort verifies a populated cable
-// endpoint fails relationship validation when its named port is not present.
-//
-// Why it matters: unresolved cable ports must stop persistence and export before
-// providers reconcile unrelated inventory objects.
-// Inputs: firewall-01 with ports port1 and port2, and a cable whose B endpoint
-// names port3. Outputs: an error identifying the cable, side, device, and port.
-// Data choice: port3 is plausible but absent, matching the reported regression
-// while keeping the device reference itself valid.
 func TestVerifyCableRelationshipsRejectsUnknownPort(t *testing.T) {
 	deviceID := uuid.New()
 	cableID := uuid.New()
@@ -565,15 +556,6 @@ func TestValidateCableEndMissingDeviceAndInterface(t *testing.T) {
 	}
 }
 
-// TestValidateCableEndRejectsUnresolvedInterface verifies strict endpoint
-// validation rejects a valid device and port whose interface UUID is zero.
-//
-// Why it matters: relationship rebuilding normally fills this UUID, so a zero
-// value after resolution signals an endpoint that cannot be safely persisted.
-// Inputs: firewall-01 and its port1 with a zero endpoint interface UUID.
-// Outputs: an error naming the unresolved interface, port, and device.
-// Data choice: a real port isolates the zero-UUID invariant from port lookup
-// failure, which has its own regression test.
 func TestValidateCableEndRejectsUnresolvedInterface(t *testing.T) {
 	deviceID := uuid.New()
 	interfaceID := uuid.New()
@@ -606,15 +588,6 @@ func TestValidateCableEndRejectsUnresolvedInterface(t *testing.T) {
 	}
 }
 
-// TestValidateCableEndRejectsIncompleteFields verifies every partially
-// populated endpoint shape fails strict relationship validation.
-//
-// Why it matters: device, port, and interface fields describe one endpoint and
-// must not be persisted independently because providers cannot reconcile them.
-// Inputs: five incomplete combinations of a known device, port, and interface.
-// Outputs: each combination produces an error identifying its missing field.
-// Data choice: the cases cover every nonempty proper subset except device+port,
-// whose zero-interface behavior is asserted separately above.
 func TestValidateCableEndRejectsIncompleteFields(t *testing.T) {
 	deviceID := uuid.New()
 	interfaceID := uuid.New()
@@ -663,16 +636,6 @@ func TestValidateCableEndRejectsIncompleteFields(t *testing.T) {
 	}
 }
 
-// TestVerifyCableRelationshipsRejectsInterfaceOnDifferentDevice verifies an
-// explicit interface UUID must match the endpoint device and port.
-//
-// Why it matters: accepting an interface from another device produces a cable
-// topology that cannot be represented correctly by downstream providers.
-// Inputs: two devices with distinct port1 UUIDs and a cable declaring device A
-// while carrying device B's interface UUID. Outputs: a mismatch error, with the
-// contradictory UUID preserved for diagnosis.
-// Data choice: identical port names ensure UUID ownership, not a name typo,
-// distinguishes the invalid endpoint.
 func TestVerifyCableRelationshipsRejectsInterfaceOnDifferentDevice(t *testing.T) {
 	deviceAID := uuid.New()
 	deviceBID := uuid.New()
@@ -709,16 +672,6 @@ func TestVerifyCableRelationshipsRejectsInterfaceOnDifferentDevice(t *testing.T)
 	}
 }
 
-// TestVerifyCableRelationshipsAcceptsModuleInterfaces verifies cable endpoints
-// can resolve an interface owned by a child module.
-//
-// Why it matters: connectable module ports are part of the portable inventory
-// model and must remain valid under strict endpoint ownership checks.
-// Inputs: a module-owned mgmt0 port referenced once through its parent device
-// and once through the module UUID. Outputs: both terminations resolve without
-// relationship errors.
-// Data choice: the two references exercise both module fallback and direct
-// module lookup paths in FindInterfaceIDByPort.
 func TestVerifyCableRelationshipsAcceptsModuleInterfaces(t *testing.T) {
 	deviceID := uuid.New()
 	moduleID := uuid.New()
@@ -793,15 +746,6 @@ func TestRebuildInterfaceRelationshipsHappyPath(t *testing.T) {
 	}
 }
 
-// TestRebuildInterfaceRelationshipsPreservesSpecFields verifies rebuilt
-// interface instances retain every serialized field supplied by the device spec.
-//
-// Why it matters: datastore loads rebuild Inventory.Interfaces, so omitting a
-// field here silently discards persisted VLAN, LAG, VRF, tag, and display data.
-// Inputs: one device interface with distinct values for each projected field.
-// Outputs: an indexed CaniInterface carrying the same values.
-// Data choice: non-zero scalar and multi-value slice data expose omitted fields
-// and accidental zero-value replacements.
 func TestRebuildInterfaceRelationshipsPreservesSpecFields(t *testing.T) {
 	deviceID := uuid.New()
 	interfaceID := uuid.New()
@@ -1117,21 +1061,6 @@ func TestVerifyIdempotentNoDuplicateChildren(t *testing.T) {
 	}
 }
 
-// TestFindInterfaceIDByPort verifies FindInterfaceIDByPort resolves a port name
-// to its interface UUID across a device's own interfaces, an attached module's
-// interfaces, and a directly addressed module.
-//
-// Why it matters: cable termination resolution looks up ports by name, so the
-// function must search a device's interfaces, then fall back to its modules,
-// and also accept a module ID directly — returning uuid.Nil when nothing
-// matches.
-// Inputs: a device with port "eth0", a module (parented to that device) with
-// port "mgmt0", and queries for "eth0", "mgmt0", a direct module-ID lookup of
-// "mgmt0", and a missing port. Outputs: the matching interface UUIDs, and
-// uuid.Nil for the miss and for an unknown device.
-// Data choice: distinct port names on the device vs. the module prove the
-// device-first / module-fallback ordering, and the direct module-ID query
-// exercises the early module branch that a device-only test would skip.
 func TestFindInterfaceIDByPort(t *testing.T) {
 	inv := NewInventory()
 	devID := uuid.New()
@@ -1172,16 +1101,6 @@ func TestFindInterfaceIDByPort(t *testing.T) {
 	}
 }
 
-// TestLogSummaryDebugLogsFixedAndWarnings verifies logSummary emits Fixed and
-// Warning entries only when Debug is enabled, while Errors are always logged.
-//
-// Why it matters: relationship rebuilds can produce large fix/warning lists;
-// gating them behind Debug keeps normal runs quiet, and a regression that
-// always or never logs would either spam operators or hide diagnostics.
-// Inputs: a result carrying one Fixed, one Warning, and one Error, invoked once
-// with Debug=true. Outputs: no panic and full traversal of the Debug-only
-// loops. Data choice: enabling Debug here is the only way to execute the Fixed
-// and Warnings branches that the existing Debug=false test cannot reach.
 func TestLogSummaryDebugLogsFixedAndWarnings(t *testing.T) {
 	orig := Debug
 	Debug = true
@@ -1195,16 +1114,6 @@ func TestLogSummaryDebugLogsFixedAndWarnings(t *testing.T) {
 	r.logSummary()
 }
 
-// TestRebuildCableRelationships verifies rebuildCableRelationships preserves
-// invalid cables for diagnosis and resolves valid interface UUIDs from ports.
-//
-// Why it matters: rebuild must not hide malformed imported endpoints by deleting
-// them before strict validation can stop persistence or export.
-// Inputs: an inventory with a device that has an "eth0" interface plus a cable
-// whose A-side names that device/port and whose B-side references a deleted
-// device. Outputs: the stale cable remains and fails validation, while a second
-// cable resolves its A-side interface. Data choice: the paired cases distinguish
-// non-destructive rebuild behavior from successful derivation.
 func TestRebuildCableRelationships(t *testing.T) {
 	inv := NewInventory()
 	devID := uuid.New()
@@ -1247,19 +1156,6 @@ func TestRebuildCableRelationships(t *testing.T) {
 	}
 }
 
-// TestRebuildCableRelationshipsBSideAndNoChange verifies rebuildCableRelationships
-// resolves the B-side termination and records no fix when a termination is
-// already correct.
-//
-// Why it matters: the B-side resolution branch mirrors the A-side and must work
-// independently, while an already-resolved cable should produce no spurious
-// "fixed" noise on repeated rebuilds (idempotency).
-// Inputs: an inventory with a device owning "eth1"; one cable whose B-side names
-// that device/port (needs resolving) and whose A-side TerminationA is already
-// set to the correct interface UUID. Outputs: TerminationB resolved to the
-// interface ID and no Fixed entry for the already-correct A-side. Data choice:
-// pre-setting TerminationA to the right value exercises the equality guard that
-// skips the redundant fix, isolating it from the B-side resolution.
 func TestRebuildCableRelationshipsBSideAndNoChange(t *testing.T) {
 	inv := NewInventory()
 	devID := uuid.New()
@@ -1294,17 +1190,6 @@ func TestRebuildCableRelationshipsBSideAndNoChange(t *testing.T) {
 	}
 }
 
-// TestUUIDSetsEqual verifies uuidSetsEqual reports equality only when both sets
-// hold exactly the same UUIDs.
-//
-// Why it matters: relationship rebuilds compare expected vs. actual child sets
-// to decide whether a change occurred; a faulty comparison would either report
-// phantom changes or silently drop real ones.
-// Inputs: two identical sets, a shorter set, and a same-length set with one
-// differing element. Outputs: true for the identical pair and false for the
-// length-mismatch and element-mismatch cases. Data choice: separating the
-// length and membership differences exercises both early-return branches of the
-// helper.
 func TestUUIDSetsEqual(t *testing.T) {
 	a := uuid.New()
 	b := uuid.New()

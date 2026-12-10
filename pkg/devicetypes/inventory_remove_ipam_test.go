@@ -33,16 +33,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestRemovePrefixMovesChildrenToItsParent verifies removing a mid-tree prefix
-// hands its child prefixes and addresses to its own parent.
-//
-// Why it matters: Nautobot re-parents children on delete; orphaned addresses
-// cannot be exported.
-// Inputs: 10.0.0.0/8 holding 10.0.0.0/16 and a sibling 10.1.0.0/16; the
-// first /16 holds 10.0.1.0/24 and 10.0.0.5.
-// Outputs: the /24 and the address move to the /8; the sibling is untouched.
-// Data choice: the removed prefix sits mid-tree, so moving up and orphaning
-// leave different parents.
 func TestRemovePrefixMovesChildrenToItsParent(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -77,13 +67,6 @@ func TestRemovePrefixMovesChildrenToItsParent(t *testing.T) {
 	}
 }
 
-// TestRemoveRootPrefixLetsChildPrefixesBecomeRoots verifies a root prefix
-// that holds only prefixes can be removed.
-//
-// Why it matters: a prefix needs no parent, so nothing should block this.
-// Inputs: a root 10.0.0.0/16 holding 10.0.1.0/24 and no addresses.
-// Outputs: the /16 is gone and the /24 has no parent.
-// Data choice: the counterpart of the address case below.
 func TestRemoveRootPrefixLetsChildPrefixesBecomeRoots(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -104,14 +87,6 @@ func TestRemoveRootPrefixLetsChildPrefixesBecomeRoots(t *testing.T) {
 	}
 }
 
-// TestRemoveRootPrefixRefusesToOrphanAddresses verifies a root prefix that
-// holds addresses is kept, and that the refusal changes nothing.
-//
-// Why it matters: Nautobot refuses the same delete, and an address with no
-// parent prefix cannot be exported.
-// Inputs: a root 10.0.0.0/16 holding 10.0.1.0/24 and 10.0.0.5.
-// Outputs: an error naming one address; the /16 and the /24's parent remain.
-// Data choice: the child prefix shows the refusal comes before any re-parenting.
 func TestRemoveRootPrefixRefusesToOrphanAddresses(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -132,20 +107,6 @@ func TestRemoveRootPrefixRefusesToOrphanAddresses(t *testing.T) {
 	}
 }
 
-// TestRemoveIPAddressClearsReferencesToIt verifies removing an address clears
-// every reference to it and leaves references to other addresses alone.
-//
-// Why it matters: a dangling primary IP or NAT inside fails validation on the
-// next load, and the derived interface index must be rebuilt rather than keep
-// an address that is gone.
-// Inputs: a device with the removed address as primary IPv4 and another as
-// primary IPv6; an address whose NAT inside is the removed one; an interface
-// assigned both, indexed before the removal.
-// Outputs: the IPv4, the NAT inside and the interface entry are cleared; the
-// IPv6 and the other assignment stay.
-// Data choice: each reference has a neighbour that must survive, so clearing
-// too much fails the test, and the pre-built index fails it if the rebuild
-// only appends.
 func TestRemoveIPAddressClearsReferencesToIt(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -182,15 +143,6 @@ func TestRemoveIPAddressClearsReferencesToIt(t *testing.T) {
 	}
 }
 
-// TestRemoveVRFDetachesPrefixMemberships verifies removing a VRF drops it
-// from every prefix and leaves the other memberships as they were.
-//
-// Why it matters: a membership naming a missing VRF fails validation and
-// export.
-// Inputs: tenant-a VRFs red and blue; one prefix in both, one in neither.
-// Outputs: the first prefix keeps only blue; the second still has none.
-// Data choice: the prefix without memberships shows untouched prefixes are not
-// rewritten.
 func TestRemoveVRFDetachesPrefixMemberships(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()
@@ -221,14 +173,6 @@ func TestRemoveVRFDetachesPrefixMemberships(t *testing.T) {
 	}
 }
 
-// TestRemoveIPAMRejectsUnknownIDs verifies each IPAM removal reports an
-// unknown UUID instead of succeeding silently.
-//
-// Why it matters: the remove commands rely on the error to tell the operator
-// that nothing was removed.
-// Inputs: an empty inventory and a random UUID.
-// Outputs: a "not found" error naming the kind of object.
-// Data choice: an empty inventory holds nothing a lookup could match by mistake.
 func TestRemoveIPAMRejectsUnknownIDs(t *testing.T) {
 	inv := NewInventory()
 	removals := map[string]func(uuid.UUID) error{
@@ -247,18 +191,6 @@ func TestRemoveIPAMRejectsUnknownIDs(t *testing.T) {
 	}
 }
 
-// TestRemovePrefixTreatsAMissingParentAsNone verifies a prefix whose parent
-// record is gone is handled as a root: holding addresses, it is refused; holding
-// only prefixes, they become roots rather than inherit the dangling UUID.
-//
-// Why it matters: the orphan refusal exists for damaged data, so a dangling
-// parent must not be the way around it.
-// Inputs: two prefixes whose Parent is a UUID not in the inventory; one holds
-// an address, the other a child prefix.
-// Outputs: the first removal is refused as holding 1 address; the second
-// succeeds and leaves the child with no parent.
-// Data choice: the same dangling UUID on both shows the rule, not the data,
-// decides the outcome.
 func TestRemovePrefixTreatsAMissingParentAsNone(t *testing.T) {
 	// Arrange.
 	inv := NewInventory()

@@ -49,19 +49,6 @@ func newExportFlagCmd() *cli.Command {
 	return cmd
 }
 
-// TestApplyFlagOverrides_CreateFlagsWinInBothDirections verifies that a
-// --create-* flag given on the command line replaces the config file's value
-// whether it turns creation on or off, and that a flag left alone keeps the
-// file's value even though the flag's own default is true.
-//
-// Why it matters: a flag set to false used to be ignored, so the command line
-// could widen what the config allowed but never narrow it, and
-// --create-module-types reached nothing at all.
-// Inputs: a config with device types on and module types and roles off;
-// --create-device-types=false and --create-module-types given, roles not.
-// Outputs: device types off, module types on, roles still off.
-// Data choice: one flag per direction plus one untouched flag whose default
-// (true) differs from the config (false) shows the default does not leak.
 func TestApplyFlagOverrides_CreateFlagsWinInBothDirections(t *testing.T) {
 	cmd := newExportFlagCmd()
 	mustSet(t, cmd, "create-device-types", "false")

@@ -288,16 +288,6 @@ func hasUUID(values []uuid.UUID, want uuid.UUID) bool {
 	return false
 }
 
-// TestNewJSONStoreHappyPath verifies the store uses the settled datastore path
-// exactly as given.
-//
-// Why it matters: the command layer decides the datastore path, and it is
-// absolute by the time a store is built. Resolving it again here used to move a
-// relative path next to the config file under its base name.
-// Inputs: a config file in one directory and a datastore in another. Outputs: a
-// JSONStore whose Path is the datastore path, untouched.
-// Data choice: the two directories differ, so any use of the config file's
-// directory shows up in the result.
 func TestNewJSONStoreHappyPath(t *testing.T) {
 	original := config.Cfg
 	config.Cfg = &config.Config{
@@ -314,12 +304,6 @@ func TestNewJSONStoreHappyPath(t *testing.T) {
 	}
 }
 
-// TestNewJSONStoreNilConfig verifies NewJSONStore panics when global config is nil.
-//
-// Why it matters: the constructor currently requires config initialization before
-// datastore setup, so the test documents that failure mode.
-// Inputs: a nil config.Cfg. Outputs: a recovered non-nil panic value.
-// Data choice: nil is the only config state that exercises this dereference path.
 func TestNewJSONStoreNilConfig(t *testing.T) {
 	original := config.Cfg
 	config.Cfg = nil
@@ -334,14 +318,6 @@ func TestNewJSONStoreNilConfig(t *testing.T) {
 	NewJSONStore()
 }
 
-// TestLoadHappyPath verifies Load restores persisted inventory content.
-//
-// Why it matters: datastore reads must preserve the CRUD state produced by the
-// inventory layer, including IDs, relationships, IPAM objects, and metadata.
-// Inputs: an on-disk JSON inventory with locations, racks, devices, a cable,
-// VLAN, prefix, and IP address. Outputs: a loaded Inventory with matching data.
-// Data choice: the fixture combines physical and IPAM references to catch data
-// loss beyond a non-nil inventory pointer.
 func TestLoadHappyPath(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")
@@ -367,13 +343,6 @@ func TestLoadHappyPath(t *testing.T) {
 	assertCreatedCRUDInventory(t, loaded, ids)
 }
 
-// TestLoadInvalidJSON verifies Load rejects malformed datastore JSON.
-//
-// Why it matters: callers need a clear error instead of silently accepting a
-// corrupted datastore and losing inventory data.
-// Inputs: a datastore file containing invalid JSON. Outputs: an error from Load.
-// Data choice: a short invalid object exercises JSON parsing before migration or
-// inventory post-processing can occur.
 func TestLoadInvalidJSON(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")
@@ -392,15 +361,6 @@ func TestLoadInvalidJSON(t *testing.T) {
 	}
 }
 
-// TestLoadSkipsMigrationSaveForInvalidRelationships verifies an older-schema
-// datastore is not rewritten when migration exposes an unresolved cable port.
-//
-// Why it matters: automatic migration must not persist relationship-invalid
-// inventory, while tolerant loading still lets operators inspect and repair it.
-// Inputs: a v1alpha2 inventory with firewall-01 port1 and a cable naming port3.
-// Outputs: Load returns the in-memory inventory without changing source bytes.
-// Data choice: v1alpha2 triggers the relationship migration save path, and the
-// valid device plus missing port isolates the new save guard.
 func TestLoadSkipsMigrationSaveForInvalidRelationships(t *testing.T) {
 	directory := t.TempDir()
 	path := filepath.Join(directory, "inventory.json")
@@ -444,15 +404,6 @@ func TestLoadSkipsMigrationSaveForInvalidRelationships(t *testing.T) {
 	}
 }
 
-// TestLoadRejectsFutureSchemaWithoutRewrite verifies unsupported generations
-// are rejected before the inventory is decoded or migrated.
-//
-// Why it matters: older cani writers do not preserve unknown fields, so loading
-// and later saving a newer document could silently destroy data.
-// Inputs: a v1alpha11 document with an unknown top-level field. Outputs: the
-// unsupported-version sentinel and byte-for-byte unchanged source data.
-// Data choice: v1alpha11 is the next generation after the current v1alpha10,
-// and the unknown object makes any accidental rewrite visible.
 func TestLoadRejectsFutureSchemaWithoutRewrite(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")
@@ -478,14 +429,6 @@ func TestLoadRejectsFutureSchemaWithoutRewrite(t *testing.T) {
 	}
 }
 
-// TestSaveHappyPath verifies Save writes a complete JSON inventory to disk.
-//
-// Why it matters: datastore writes are the persistence boundary for inventory
-// creates, reference changes, provider metadata, and IPAM state.
-// Inputs: an inventory populated through CRUD helpers and a nested output path.
-// Outputs: a created JSON file that unmarshals back to the same inventory data.
-// Data choice: the nested path proves directory creation while the populated
-// inventory proves Save does more than create an empty file.
 func TestSaveHappyPath(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "sub", "inventory.json")
@@ -515,16 +458,6 @@ func TestSaveHappyPath(t *testing.T) {
 	assertCreatedCRUDInventory(t, loaded, ids)
 }
 
-// TestSaveRejectsFutureSchemaWithoutRewrite verifies Save accepts only the
-// exact generation this cani release writes.
-//
-// Why it matters: callers may pass an inventory obtained outside JSONStore;
-// the persistence boundary must still prevent an older writer from replacing a
-// newer document with a lossy projection.
-// Inputs: an existing file and an Inventory stamped v1alpha11. Outputs: the
-// unsupported-version sentinel and unchanged existing bytes.
-// Data choice: a pre-existing marker proves rejection happens before directory
-// creation, marshaling, temporary-file creation, or rename.
 func TestSaveRejectsFutureSchemaWithoutRewrite(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")
@@ -549,15 +482,6 @@ func TestSaveRejectsFutureSchemaWithoutRewrite(t *testing.T) {
 	}
 }
 
-// TestJSONStorePersistsCRUDMutations verifies save-load cycles preserve creates,
-// updates, and deletes.
-//
-// Why it matters: higher-level CRUD operations rely on JSONStore to persist the
-// inventory state exactly as mutated between command invocations.
-// Inputs: an inventory with physical and IPAM data, then an updated node and a
-// removed switch. Outputs: reloads that keep the update and omit deleted data.
-// Data choice: deleting the switch also removes its cable, proving reference
-// cleanup survives the datastore round trip.
 func TestJSONStorePersistsCRUDMutations(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")
@@ -602,14 +526,6 @@ func TestJSONStorePersistsCRUDMutations(t *testing.T) {
 	assertUpdatedCRUDInventory(t, reloaded, ids)
 }
 
-// TestSaveInvalidPath verifies Save reports directory creation failures.
-//
-// Why it matters: callers need a hard failure when the datastore cannot be
-// written, otherwise CRUD changes could appear to succeed but be lost.
-// Inputs: an output path whose parent component is an existing file. Outputs: an
-// error from Save.
-// Data choice: the blocker file deterministically exercises the MkdirAll failure
-// path without relying on host permissions.
 func TestSaveInvalidPath(t *testing.T) {
 	dir := t.TempDir()
 
@@ -632,17 +548,6 @@ func TestSaveInvalidPath(t *testing.T) {
 	}
 }
 
-// TestSaveIsAtomic verifies Save replaces the inventory atomically and leaves
-// no temporary files behind.
-//
-// Why it matters: the datastore is the source of truth for inventory; a crash
-// mid-write must never corrupt it or litter the directory with partial files.
-// Inputs: two successive Saves to the same path, then inspection of the file
-// mode and the directory contents.
-// Outputs: a 0600 file containing the inventory and a directory free of
-// .inventory-*.tmp scratch files.
-// Data choice: re-saving over an existing file exercises the temp-file + rename
-// replacement path, which is exactly where a non-atomic write would corrupt data.
 func TestSaveIsAtomic(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "inventory.json")

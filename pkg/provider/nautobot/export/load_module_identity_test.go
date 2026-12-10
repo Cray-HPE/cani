@@ -89,21 +89,6 @@ func moduleListCalls(calls []string) int {
 	return n
 }
 
-// TestFindSpareByIdentityMatchesAssetTagThenSerialOnType verifies a spare
-// without a recorded ID is found by its asset tag first, otherwise by its
-// serial among modules of its own type, and that a spare with neither
-// identity, or whose type Nautobot lacks, is new without a module lookup.
-//
-// Why it matters: an asset tag is unique across Nautobot while a serial is
-// unique only per module type, so a serial-only lookup adopted a module of
-// another type that shared the serial, and a spare authored with only an
-// asset tag was never found and was re-created into a uniqueness error.
-// Inputs: Nautobot holding a NIC and an HBA with serial SN-1 and a module
-// with asset tag AT-9; spares identified by AT-9, by SN-1 on model NIC, by
-// SN-1 on a model Nautobot lacks, and by nothing. Outputs: the AT-9 module,
-// the NIC, nil with no module list call, and nil with no call at all.
-// Data choice: the shared serial across two types is the case a serial-only
-// lookup gets wrong.
 func TestFindSpareByIdentityMatchesAssetTagThenSerialOnType(t *testing.T) {
 	nicType, hbaType := uuid.New(), uuid.New()
 	nic, hba, tagged := identityModule{uuid.New(), "SN-1", "", nicType}, identityModule{uuid.New(), "SN-1", "", hbaType}, identityModule{uuid.New(), "", "AT-9", nicType}
@@ -140,18 +125,6 @@ func TestFindSpareByIdentityMatchesAssetTagThenSerialOnType(t *testing.T) {
 	}
 }
 
-// TestFindSpareByIdentityRefusesSeveralMatches verifies a serial shared by
-// several Nautobot modules of unknown type, or an asset tag Nautobot holds
-// twice, is an error naming the identity rather than the first result.
-//
-// Why it matters: adopting found[0] moved whichever module Nautobot listed
-// first, so a swap could relocate a stranger's card; the operator must
-// resolve the duplicate instead.
-// Inputs: a typeless spare with serial SN-1 against a NIC and an HBA that
-// share it; a spare with asset tag AT-9 against two modules carrying it.
-// Outputs: an error naming the serial, then one naming the asset tag.
-// Data choice: the typeless spare is the shape import produces, where no
-// type filter can narrow the serial.
 func TestFindSpareByIdentityRefusesSeveralMatches(t *testing.T) {
 	nicType, hbaType := uuid.New(), uuid.New()
 	modules := []identityModule{{uuid.New(), "SN-1", "AT-9", nicType}, {uuid.New(), "SN-1", "AT-9", hbaType}}

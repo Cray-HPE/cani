@@ -213,17 +213,6 @@ func platformRows(device *devicetypes.CaniDeviceType, remote *nautobotapi.Device
 	return mapper.platformPlan(device, remote).diffs(remote, mapper.cache)
 }
 
-// TestCreateDevice_SendsThePlatformNautobotHoldsAndListsItOnce verifies a
-// device's platform reaches the create request as the ID of the platform
-// Nautobot holds by that name, and that a second device asks Nautobot nothing
-// more and creates no platform.
-//
-// Why it matters: Fabric Lifecycle refuses a switch without a platform, and a
-// re-export must not create a second platform of the same name.
-// Inputs: Nautobot holding "Cumulus Linux"; two devices recording it.
-// Outputs: both device creates name that platform's ID, one platform list and
-// no platform create.
-// Data choice: two devices make the cache hit observable as a list count.
 func TestCreateDevice_SendsThePlatformNautobotHoldsAndListsItOnce(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -256,18 +245,6 @@ func TestCreateDevice_SendsThePlatformNautobotHoldsAndListsItOnce(t *testing.T) 
 	}
 }
 
-// TestGetPlatform_CreatesAMissingPlatformAnyManufacturerMayUse verifies that
-// with create_platforms on, a platform Nautobot lacks is created once, with
-// no manufacturer, and then served from the cache.
-//
-// Why it matters: an empty Nautobot holds no platform at all, so the first
-// export must create the one its switches need; and Nautobot reads a
-// platform's manufacturer as a limit, so one tied to the first switch's
-// manufacturer would make it refuse every other manufacturer's switch.
-// Inputs: Nautobot holding no platform; two lookups of "Cumulus Linux".
-// Outputs: one platform create carrying that name and no manufacturer, and
-// the same platform ID from both lookups.
-// Data choice: two lookups make the cache hit observable as a create count.
 func TestGetPlatform_CreatesAMissingPlatformAnyManufacturerMayUse(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -298,16 +275,6 @@ func TestGetPlatform_CreatesAMissingPlatformAnyManufacturerMayUse(t *testing.T) 
 	}
 }
 
-// TestGetPlatform_DryRunPlansTheCreate verifies a dry run plans a missing
-// platform instead of creating it.
-//
-// Why it matters: a dry run previews the platforms an export would create and
-// must write nothing.
-// Inputs: Nautobot holding no platform; a dry-run lookup of "Cumulus Linux"
-// with create_platforms on.
-// Outputs: a planned platform with no ID, and no platform create.
-// Data choice: the same setup as the creating test, so the dry-run option is
-// the only difference.
 func TestGetPlatform_DryRunPlansTheCreate(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -328,17 +295,6 @@ func TestGetPlatform_DryRunPlansTheCreate(t *testing.T) {
 	}
 }
 
-// TestSetDevicePlatform_LeavesAMissingPlatformOffWhenItMayNotCreate verifies
-// that with create_platforms off a missing platform is left off the request,
-// warned about and counted, and the device is still written.
-//
-// Why it matters: a platform the export may not create must cost the device
-// its platform, not the device, and the loss must show in the summary.
-// Inputs: Nautobot without "Cumulus Linux", create_platforms off, and a device
-// recording it.
-// Outputs: a device create without a platform, no platform create,
-// PlatformsSkipped == 1 and a lossy count of 1.
-// Data choice: the device records its own platform, so no default applies.
 func TestSetDevicePlatform_LeavesAMissingPlatformOffWhenItMayNotCreate(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -364,21 +320,6 @@ func TestSetDevicePlatform_LeavesAMissingPlatformOffWhenItMayNotCreate(t *testin
 	}
 }
 
-// TestSetDevicePlatform_SendsALimitedPlatformOnlyToItsManufacturer verifies
-// that a platform Nautobot limits to a manufacturer reaches the create of a
-// device whose type that manufacturer makes, and is left off, warned about
-// and counted for a device of another manufacturer's type.
-//
-// Why it matters: Nautobot refuses the whole device write when its platform
-// is limited to another manufacturer, so sending it would lose the device,
-// not just its platform.
-// Inputs: Nautobot holding "Cumulus Linux" limited to NVIDIA; one device of
-// an NVIDIA device type and one of a Mellanox device type, both recording
-// that platform.
-// Outputs: both devices created, the first with the platform and the second
-// without; PlatformsSkipped == 1.
-// Data choice: NVIDIA and Mellanox both map to Cumulus Linux by default,
-// which is how one platform name meets two manufacturers.
 func TestSetDevicePlatform_SendsALimitedPlatformOnlyToItsManufacturer(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -414,19 +355,6 @@ func TestSetDevicePlatform_SendsALimitedPlatformOnlyToItsManufacturer(t *testing
 	}
 }
 
-// TestChoosePlatform_DefaultsOnlyASwitchOrUnclassifiedDevice verifies which
-// devices take their manufacturer's default platform.
-//
-// Why it matters: the library classifies InfiniBand switches, the UFM
-// appliance and chassis trays too, and none of them runs the Ethernet switch
-// operating system their manufacturer's default names.
-// Inputs: NVIDIA devices of each kind, an NVIDIA device with its own
-// platform, an HPE server and a longer manufacturer name, against the map
-// NVIDIA -> Cumulus Linux.
-// Outputs: the default for the switch, the unclassified device and the
-// manufacturer written in another case; the device's own platform; nothing
-// for the rest.
-// Data choice: one manufacturer isolates the type, bay and name rules.
 func TestChoosePlatform_DefaultsOnlyASwitchOrUnclassifiedDevice(t *testing.T) {
 	defaults := nvidiaDefaults(t)
 	cases := []struct {
@@ -451,14 +379,6 @@ func TestChoosePlatform_DefaultsOnlyASwitchOrUnclassifiedDevice(t *testing.T) {
 	}
 }
 
-// TestNewPlatformDefaults_RefusesManufacturersThatDifferOnlyInCase verifies
-// two configured manufacturer names that match the same devices are refused.
-//
-// Why it matters: lookups ignore case, so which of the two platforms a device
-// got would depend on map order.
-// Inputs: NVIDIA -> Cumulus Linux and nvidia -> SONiC.
-// Outputs: an error naming both keys.
-// Data choice: two different platforms make the ambiguity real.
 func TestNewPlatformDefaults_RefusesManufacturersThatDifferOnlyInCase(t *testing.T) {
 	_, err := NewPlatformDefaults(map[string]string{"NVIDIA": "Cumulus Linux", "nvidia": "SONiC"})
 	if err == nil || !strings.Contains(err.Error(), `"NVIDIA"`) || !strings.Contains(err.Error(), `"nvidia"`) {
@@ -466,19 +386,6 @@ func TestNewPlatformDefaults_RefusesManufacturersThatDifferOnlyInCase(t *testing
 	}
 }
 
-// TestUpdateDevice_DefaultFillsOnlyAnEmptyPlatform verifies a --merge PATCH
-// sends a manufacturer default only to a device without a platform in
-// Nautobot, while a device's own platform replaces Nautobot's.
-//
-// Why it matters: a platform set in Nautobot by hand must survive a merge that
-// only has a guess, but an operator's --platform is authoritative.
-// Inputs: Nautobot holding "Cumulus Linux" and "SONiC"; an unclassified
-// NVIDIA device merged onto a device on SONiC, then onto one without a
-// platform; then the device with its own "Cumulus Linux" onto one on SONiC.
-// Outputs: no platform in the first PATCH, Cumulus Linux in the second and
-// third.
-// Data choice: the same remote platform in the first and third PATCH isolates
-// the device's own platform as what overrides it.
 func TestUpdateDevice_DefaultFillsOnlyAnEmptyPlatform(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -516,19 +423,6 @@ func TestUpdateDevice_DefaultFillsOnlyAnEmptyPlatform(t *testing.T) {
 	}
 }
 
-// TestComparePlatform_ReportsWhatAMergeWouldWrite verifies the --merge diff
-// lists the platform exactly when the PATCH would send one.
-//
-// Why it matters: a device is only PATCHed when the diff lists a change, so a
-// missing row would leave the platform unsent, and an extra one would report a
-// change that never happens.
-// Inputs: Nautobot holding "Cumulus Linux" and "SONiC"; an NVIDIA device with
-// its own platform, with the default, and an HPE server, each against a
-// remote device on SONiC, on Cumulus Linux or without a platform.
-// Outputs: rows only for an own platform Nautobot does not hold and for a
-// default onto a device without one.
-// Data choice: cached platforms keep the comparison offline; the fake server
-// fails any request.
 func TestComparePlatform_ReportsWhatAMergeWouldWrite(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -565,21 +459,6 @@ func TestComparePlatform_ReportsWhatAMergeWouldWrite(t *testing.T) {
 	}
 }
 
-// TestComparePlatform_ListsOnlyAPlatformThePatchCanSend verifies the --merge
-// diff lists a platform only when the PATCH would send it, and creates none
-// to find out.
-//
-// Why it matters: a device is PATCHed whenever its diff lists a change, so a
-// platform the PATCH must leave off would PATCH the device on every --merge
-// without ever setting the platform.
-// Inputs: a device without a platform in Nautobot, taking the NVIDIA default
-// or recording Cumulus Linux itself; Nautobot lacking Cumulus Linux with
-// create_platforms off or on, or holding it limited to a manufacturer that
-// makes no device type here.
-// Outputs: a row only where create_platforms may create the platform, and no
-// platform created.
-// Data choice: one device and one platform name leave what Nautobot holds
-// and allows as the only difference between cases.
 func TestComparePlatform_ListsOnlyAPlatformThePatchCanSend(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -617,18 +496,6 @@ func TestComparePlatform_ListsOnlyAPlatformThePatchCanSend(t *testing.T) {
 	}
 }
 
-// TestCompareForMerge_NotesAnUnsendablePlatformOnEveryRun verifies a --merge
-// of a device whose platform cannot be sent, and whose other fields Nautobot
-// already holds, lists no change but notes the platform on every run.
-//
-// Why it matters: the platform alone must not PATCH the device again on
-// every run, yet every run must report that the platform did not arrive.
-// Inputs: Nautobot holding the device as the inventory has it, without a
-// platform, and Cumulus Linux limited to a manufacturer that makes no device
-// type here; the device records Cumulus Linux; three --merge comparisons.
-// Outputs: no change and PlatformsSkipped == 1 on each run.
-// Data choice: a remote device matching every other field leaves the
-// platform as the only possible change.
 func TestCompareForMerge_NotesAnUnsendablePlatformOnEveryRun(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -651,18 +518,6 @@ func TestCompareForMerge_NotesAnUnsendablePlatformOnEveryRun(t *testing.T) {
 	}
 }
 
-// TestUpdateDevice_LeavesAnUnsendablePlatformOffAndNotesItOnce verifies a
-// --merge that PATCHes a device for another field leaves off a platform it
-// cannot send and counts it once.
-//
-// Why it matters: the comparison has already noted the platform, so the
-// PATCH noting it again would count one platform twice.
-// Inputs: Cumulus Linux limited as above; a device recording it, with a
-// serial Nautobot does not hold; its comparison and the PATCH that follows.
-// Outputs: a serial row only; one PATCH carrying the serial and no platform;
-// PlatformsSkipped == 1.
-// Data choice: the serial is a field the PATCH sends on its own, so the
-// device is written without the platform.
 func TestUpdateDevice_LeavesAnUnsendablePlatformOffAndNotesItOnce(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()
@@ -694,17 +549,6 @@ func TestUpdateDevice_LeavesAnUnsendablePlatformOffAndNotesItOnce(t *testing.T) 
 	}
 }
 
-// TestComparePlatform_NamesAPlatformThisRunHasNotRead verifies the --merge
-// diff names the platform Nautobot holds on a device even when this run has
-// not looked it up, reading it once.
-//
-// Why it matters: a platform set on a device by hand is one no lookup of the
-// run has met, and a bare UUID in the diff tells the operator nothing.
-// Inputs: Nautobot holding "Cumulus Linux" and "SONiC", nothing cached; a
-// device recording Cumulus Linux compared twice with one on SONiC.
-// Outputs: a row naming SONiC both times, and one read of SONiC.
-// Data choice: comparing twice makes the cached name observable as a read
-// count.
 func TestComparePlatform_NamesAPlatformThisRunHasNotRead(t *testing.T) {
 	// Arrange.
 	n := newPlatformNautobot()

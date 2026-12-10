@@ -108,21 +108,6 @@ func moduleByName(t *testing.T, harness *cmdtest.Harness, name string) *devicety
 	return moduleNamed(t, harness.Inventory(), name)
 }
 
-// TestSwapModuleDryRunThenSwap verifies --dry-run reports the resulting
-// placements without saving, and that the swap itself installs the spare in
-// the bay, stores the replaced module at the parent's location, and saves
-// once.
-//
-// Why it matters: this is the operator's one-step replacement of a failed
-// module; a dry run that saved, or a swap that saved twice or stored the part
-// elsewhere, would misreport what the next export moves.
-// Inputs: the fixture, `swap module nic-a nic-spare --dry-run` then
-// `swap module nic-a nic-spare` (the dry run first, because flag values
-// persist on the shared command). Outputs: two "Would" lines and no save;
-// then nic-spare in cn-01 bay PCIe1 with port "Port 1", nic-a a spare at the
-// site, and one save.
-// Data choice: the templated port name witnesses that the bay's position was
-// applied to the incoming module through the command path.
 func TestSwapModuleDryRunThenSwap(t *testing.T) {
 	cmdtest.RequireNoProviders(t)
 	inventory, site, _ := swapFixture(t)
@@ -156,19 +141,6 @@ func TestSwapModuleDryRunThenSwap(t *testing.T) {
 	}
 }
 
-// TestSwapModuleStoresAtNamedLocationAndRejectsUnknown verifies --location
-// stores the replaced module at the named location, and that an unknown
-// location or module is rejected before anything is saved.
-//
-// Why it matters: a failed part is often sent to a repair location rather
-// than left at the site, and a typo must not store it somewhere else or
-// half-apply the swap.
-// Inputs: `swap module nic-a nic-spare --location nowhere`, then
-// `--location stock`; then `swap module nic-a ghost` against a fresh fixture.
-// Outputs: a "not found" error with no save; nic-a stored at stock with one
-// save; a "no item found" error with no save.
-// Data choice: the unknown-location case runs first on the same harness so a
-// rejected flag value is proven not to leak into the datastore.
 func TestSwapModuleStoresAtNamedLocationAndRejectsUnknown(t *testing.T) {
 	inventory, _, stock := swapFixture(t)
 	harness := cmdtest.New(t, NewCommand(), newModuleCommand(), inventory)
@@ -199,23 +171,6 @@ func TestSwapModuleStoresAtNamedLocationAndRejectsUnknown(t *testing.T) {
 	}
 }
 
-// TestSwapModuleMovesCablesToTheSpare verifies the command re-terminates the
-// cables on the replaced module's ports at the spare's same-named ports, for
-// a cable that names the module and one that names the parent device, and
-// that --dry-run reports the move without saving.
-//
-// Why it matters: a cable addressed through the parent device, the form
-// `add cable --a-device <device>` and connection imports record, left the
-// swap refused with a relationship error about the cable and rolled back;
-// the store's JSON round trip also proves the re-terminated ends persist.
-// Inputs: the cabled fixture; `swap module nic-a nic-spare --dry-run`, then
-// `swap module nic-a nic-spare`.
-// Outputs: "Would move 2 cable(s) to the ports of nic-spare", no save and
-// both cables still on nic-a; then both cables resolve to nic-spare's
-// "Port 1" interface, "by-module" owned by nic-spare and "by-device" still
-// naming cn-01, nic-a with no cables, and one save.
-// Data choice: two cables of different owner form on one port prove the
-// command path moves both the same way.
 func TestSwapModuleMovesCablesToTheSpare(t *testing.T) {
 	inventory, _, _ := cabledSwapFixture(t)
 	node := moduleNamed(t, inventory, "nic-a").ParentDevice
