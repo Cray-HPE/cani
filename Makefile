@@ -69,8 +69,14 @@ ifeq ($(ARCH),)
 export ARCH := $(shell uname -m)
 endif
 
+# The tags that name a version of cani: an optional v, then a digit, as the
+# release workflows take them. git describe otherwise takes the nearest tag of
+# any name, and the tag of a module nested in this one, cmd/ccl/vX.Y.Z for a
+# release of ccl, is not a version of cani.
+VERSION_TAGS := --match 'v[0-9]*' --match '[0-9]*'
+
 ifeq ($(VERSION),)
-export VERSION := $(shell git describe --tags 2>/dev/null | tr -s '-' '~' | sed 's/^v//')
+export VERSION := $(shell git describe --tags $(VERSION_TAGS) 2>/dev/null | tr -s '-' '~' | sed 's/^v//')
 endif
 
 ifeq ($(GOOS),)
@@ -94,7 +100,7 @@ endif
 
 GIT_COMMIT  := $(shell git rev-parse --short HEAD)
 GIT_BRANCH  := $(shell git rev-parse --abbrev-ref HEAD)
-GIT_VERSION := $(shell git describe --tags 2>/dev/null || echo "$(GIT_COMMIT)")
+GIT_VERSION := $(shell git describe --tags $(VERSION_TAGS) 2>/dev/null || echo "$(GIT_COMMIT)")
 BUILDTIME   := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 CHANGELOG_VERSION := $(shell grep -m1 ' \[[0-9]*.[0-9]*.[0-9]*\]' CHANGELOG.MD 2>/dev/null | sed -e "s/\].*$$//" -e "s/^.*\[//")
@@ -164,16 +170,22 @@ clean: ## Remove build artifacts
 #  Code quality
 # ──────────────────────────────────────────────────────────────────────────────
 
+# cmd/ccl is a Go module of its own, which ./... of this one leaves out: the
+# targets that read all the Go of this repository read it too, with go -C.
+CCL_MODULE := cmd/ccl
+
 .PHONY: fmt
 fmt: ## Format Go source files
 	$(INFO) "formatting"
 	@go fmt ./...
+	@go -C $(CCL_MODULE) fmt ./...
 	$(OK) "formatted"
 
 .PHONY: vet
 vet: ## Run go vet
 	$(INFO) "vetting"
 	@go vet ./...
+	@go -C $(CCL_MODULE) vet ./...
 	$(OK) "vetted"
 
 GOLANGCI_LINT_VERSION := v2.12.2
@@ -188,7 +200,67 @@ install-lint: ## Install golangci-lint at the pinned version
 lint: ## Run static analysis (requires: make install-lint)
 	$(INFO) "linting"
 	golangci-lint run ./cmd/... ./internal/... ./pkg/...
+	cd $(CCL_MODULE) && golangci-lint run ./...
 	$(OK) "linted"
+
+# The clean-code directives (docs/development/clean_code.md). ccl, the linter
+# in cmd/ccl, a Go module of its own, reads the source with the standard
+# library alone, scores it, and holds every file to a baseline, so that code
+# written before a directive is never made worse. It lints any Go repository;
+# these targets run it on this one, whose baseline is CLEANCODE_BASELINE, with
+# -nested so that it reads cmd/ccl as well. CLEANCODE_FLAGS passes flags to
+# the tool:
+# -advisory reports a broken gate without failing, -scout=false stops failing
+# on a package touched since LINT_BASE that carries no fewer findings,
+# -annotate prints GitHub Actions annotations, -findings lists what
+# cleancode-score counts, and -accept lets cleancode-baseline record new debt.
+LINT_BASE ?= origin/main
+CLEANCODE_FLAGS ?=
+CLEANCODE_BASELINE ?= tools/cleancode-baseline.txt
+CCL := $(BIN_DIR)/ccl
+
+# The targets below build ccl and run the program, not `go run`, so that its
+# exit status reaches make as the tool gave it: 1 when a gate is broken, 2
+# when the tool could not do its work. `go run` turns both into 1. ccl is
+# built for the machine that runs make, whatever GOOS and GOARCH `make bin`
+# is given, and without a VCS stamp: it is a build of the working tree that
+# is never shipped.
+.PHONY: ccl
+ccl: ## Build ccl, the clean-code linter, into bin/
+	@GOOS= GOARCH= go -C $(CCL_MODULE) build -buildvcs=false -o $(CCL) .
+
+# Did this branch add debt, leave a gain unrecorded, or touch a package that
+# carries findings and leave it no cleaner? This target is the one definition
+# of the gate. It needs a baseline, and says so until one is recorded.
+.PHONY: cleancode
+cleancode: ccl ## The clean-code gate: no new debt, gains recorded, touched packages left cleaner (CC-01, CC-11)
+	@$(CCL) check -nested -baseline $(CLEANCODE_BASELINE) -base $(LINT_BASE) -scout $(CLEANCODE_FLAGS)
+
+# How does the code stand against every criterion? With
+# CLEANCODE_FLAGS=-findings: what debt exists, file by file and line by line?
+.PHONY: cleancode-score
+cleancode-score: ccl ## Score the code against the clean-code directives; never fails (CLEANCODE_FLAGS=-findings lists each finding)
+	@$(CCL) score -nested -baseline $(CLEANCODE_BASELINE) -base $(LINT_BASE) $(CLEANCODE_FLAGS)
+
+# What did the change pay off? Records it in the baseline, so it cannot come
+# back unnoticed.
+.PHONY: cleancode-baseline
+cleancode-baseline: ccl ## Record in tools/cleancode-baseline.txt the findings the code has paid off
+	@$(CCL) baseline -nested -baseline $(CLEANCODE_BASELINE) $(CLEANCODE_FLAGS)
+
+# How the probe runs the unit tests: in a random order and twice in one
+# process, so that what one test leaves behind reaches another. Add -race to
+# look for data races as well.
+PROBE_TEST_FLAGS ?= -shuffle=on -count=2
+
+# How many times the probe runs them. Each run draws an order of its own, and
+# one order can hide what another shows.
+PROBE_RUNS ?= 3
+
+# Do the tests pass in any order, with the same verdict every run, and in time?
+.PHONY: cleancode-probe
+cleancode-probe: ccl ## Run the unit tests shuffled and repeated, PROBE_RUNS times; report order dependence and slow tests (CC-11)
+	@(for run in $$(seq $(PROBE_RUNS)); do go test -json $(PROBE_TEST_FLAGS) ./... || true; done) | $(CCL) probe $(CLEANCODE_FLAGS)
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  Developer environment
@@ -230,6 +302,7 @@ sizecheck: ## Enforce the file-size budgets in AGENTS.md (tools/size-exceptions.
 utest: bin sizecheck ## Run unit tests and enforce tools/coverage-floors.txt
 	$(INFO) "running unit tests"
 	GOOS=$(GOOS) GOARCH=$(GOARCH) ./tools/covercheck.sh
+	GOOS=$(GOOS) GOARCH=$(GOARCH) go -C $(CCL_MODULE) test ./...
 	$(OK) "unit tests passed"
 
 .PHONY: ftest

@@ -55,6 +55,12 @@ var requiredVerbs = []string{"add", "remove", "show", "update"}
 // words, so their appearance in cmd/ says nothing about provider coupling.
 var ordinaryWords = map[string]bool{"example": true}
 
+// moduleManifest makes a directory the root of a Go module. A directory of
+// cmd/ that holds one is a program of its own and not a part of the command
+// layer, so its rules are not theirs and the scan passes over it. cmd/ccl,
+// the clean-code linter, is one: its rules are in cmd/ccl/AGENTS.md.
+const moduleManifest = "go.mod"
+
 // providerSlugs reads the concrete provider names from the directory that holds
 // them, so a provider added tomorrow is covered the day it appears rather than
 // when somebody remembers to extend a hard-coded list here.
@@ -105,7 +111,10 @@ func scanCommandTree(root string, slugs map[string]bool) (map[string]bool, []pro
 		if walkErr != nil {
 			return walkErr
 		}
-		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		if entry.IsDir() {
+			return enterCommandDir(root, path)
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 		found, err := scanProviderFile(path, slugs)
@@ -117,6 +126,18 @@ func scanCommandTree(root string, slugs map[string]bool) (map[string]bool, []pro
 		return nil
 	})
 	return scanned, literals, err
+}
+
+// enterCommandDir tells the walk to pass over a module of its own: a
+// directory under root that holds a go.mod.
+func enterCommandDir(root, path string) error {
+	if path == root {
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(path, moduleManifest)); err == nil {
+		return fs.SkipDir
+	}
+	return nil
 }
 
 func scanProviderFile(path string, slugs map[string]bool) ([]providerLiteral, error) {
@@ -185,6 +206,26 @@ func assertScannedDirectories(t *testing.T, scanned map[string]bool, root string
 		if !scanned[filepath.Join(root, directory)] {
 			t.Errorf("directory %s was not scanned", directory)
 		}
+	}
+}
+
+func TestProviderNameScanPassesOverModulesOfTheirOwn(t *testing.T) {
+	root := t.TempDir()
+	writeCommandSource(t, root, "ccl/go.mod", "module example.com/ccl\n")
+	writeCommandSource(t, root, "ccl/main.go", "package main\nconst name = \"csm\"\n")
+	writeCommandSource(t, root, "alpha/ccl/main.go", "package fixture\nconst name = \"csm\"\n")
+
+	scanned, literals, err := scanCommandTree(root, map[string]bool{"csm": true})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scanned[filepath.Join(root, "ccl")] {
+		t.Error("ccl was scanned, want it passed over: it is a module of its own, not the command layer")
+	}
+	nested := filepath.Join(root, "alpha", "ccl", "main.go")
+	if len(literals) != 1 || literals[0].position.Filename != nested {
+		t.Errorf("literals = %v, want the one in %s: a directory without a go.mod of its own is scanned", literals, nested)
 	}
 }
 

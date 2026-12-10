@@ -29,6 +29,8 @@
 
 ## File Organization
 
+- `cmd/ccl` is `ccl`, the clean-code linter that `make cleancode` runs: a Go module of its own (`cmd/ccl/go.mod`), which `./...` of this module leaves out, so run its tests with `go -C cmd/ccl test ./...` (`make utest` does). It is not part of the command layer: it imports nothing from the rest of this repository and uses the standard library alone, so that it lints any Go repository. Its rules are in `cmd/ccl/AGENTS.md`
+
 ## Commands
 
 ### Building
