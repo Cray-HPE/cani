@@ -40,19 +40,31 @@ import (
 // then failed with "git clone ... exit status 128" because git refuses a
 // non-empty target directory.
 func TestLoadFromGitRepoWithoutCloneLeavesNoCacheDir(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
+	reposDir := t.TempDir()
 	repo := "https://example.invalid/acme/library.git"
 
-	if err := LoadFromGitRepo(repo, false, false); err != nil {
+	if err := LoadFromGitRepo(repo, reposDir, false, false); err != nil {
 		t.Fatalf("LoadFromGitRepo with clone disabled: %v", err)
 	}
-	cacheDir, err := gitCacheDir(repo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if pathExists(cacheDir) {
+	if cacheDir := gitCacheDir(reposDir, repo); pathExists(cacheDir) {
 		t.Errorf("cache dir %s was created although nothing was cloned", cacheDir)
+	}
+}
+
+// TestLoadFromGitRepoNeedsADirectoryForClones verifies a repository cannot be
+// loaded when the caller named no directory to keep clones in.
+//
+// Why it matters: this package no longer picks a directory under the home
+// directory itself. Falling back to one would bring back the path decision the
+// command layer now makes, and an empty directory would clone into the working
+// directory.
+func TestLoadFromGitRepoNeedsADirectoryForClones(t *testing.T) {
+	repo := "https://example.invalid/acme/library.git"
+
+	err := LoadFromGitRepo(repo, "", true, false)
+
+	if err == nil || !strings.Contains(err.Error(), repo) {
+		t.Fatalf("expected an error naming %s, got %v", repo, err)
 	}
 }
 

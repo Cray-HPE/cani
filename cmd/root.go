@@ -131,7 +131,13 @@ func setupDomain(cmd *cli.Command, args []string) error {
 
 	// Load all hardware type libraries from YAML once at startup.
 	devicetypes.Debug = config.Cfg.Debug
-	if err := devicetypes.LoadAll(typesDirs, typesRepos, typesRepoClone, typesRepoPull); err != nil {
+	if err := devicetypes.LoadAll(devicetypes.LoadOptions{
+		TypesDirs:  typesDirs,
+		TypesRepos: typesRepos,
+		ReposDir:   legacyTypesDir(),
+		Clone:      typesRepoClone,
+		Pull:       typesRepoPull,
+	}); err != nil {
 		return fmt.Errorf("loading device type libraries: %w", err)
 	}
 

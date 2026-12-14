@@ -28,10 +28,28 @@ var loadTypesOnce sync.Once
 func ensureTypesLoaded(t *testing.T) {
 	t.Helper()
 	loadTypesOnce.Do(func() {
-		if err := devicetypes.LoadAll(nil, []string{config.DefaultTypesRepo}, true, false); err != nil {
+		opts := devicetypes.LoadOptions{
+			TypesRepos: []string{config.DefaultTypesRepo},
+			ReposDir:   testReposDir(t),
+			Clone:      true,
+		}
+		if err := devicetypes.LoadAll(opts); err != nil {
 			t.Fatalf("load device type library: %v", err)
 		}
 	})
+}
+
+// testReposDir returns the directory these tests keep their clone of the
+// community device type library in. It is under the user cache directory, so
+// repeated runs reuse one clone and nothing is written where cani keeps a
+// user's own files.
+func testReposDir(t *testing.T) string {
+	t.Helper()
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return t.TempDir()
+	}
+	return filepath.Join(cache, "cani-test", "types-cache")
 }
 
 // skipUnlessNautobot skips the test unless CANI_LIVE_TEST is set and Nautobot

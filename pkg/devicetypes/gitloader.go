@@ -10,19 +10,18 @@ import (
 	"strings"
 )
 
-// LoadFromGitRepo clones or pulls a git repository into a local cache
-// directory, then loads hardware types from it. The cache lives under
-// ~/.cani/types-cache/<sanitized-repo-name>/.
-// When pull is false the repo is cloned on first use but never updated.
-func LoadFromGitRepo(repoURL string, clone, pull bool) error {
+// LoadFromGitRepo loads hardware types from the clone of a git repository.
+// The clone lives in reposDir/<sanitized-repo-name>/, and reposDir is the
+// caller's choice. The repository is cloned there only when clone is set and
+// no clone exists yet, and updated only when pull is set.
+func LoadFromGitRepo(repoURL, reposDir string, clone, pull bool) error {
 	if err := validateRepoURL(repoURL); err != nil {
 		return err
 	}
-
-	cacheDir, err := gitCacheDir(repoURL)
-	if err != nil {
-		return fmt.Errorf("resolving cache dir: %w", err)
+	if reposDir == "" {
+		return fmt.Errorf("no directory given to keep the clone of %s in", repoURL)
 	}
+	cacheDir := gitCacheDir(reposDir, repoURL)
 
 	if err := ensureGitRepo(repoURL, cacheDir, clone, pull); err != nil {
 		return err
@@ -38,14 +37,10 @@ func LoadFromGitRepo(repoURL string, clone, pull bool) error {
 	return LoadFromDir(cacheDir, source)
 }
 
-// gitCacheDir returns the local cache path for a given repo URL.
-func gitCacheDir(repoURL string) (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("determining home directory: %w", err)
-	}
-	name := sanitizeRepoName(repoURL)
-	return filepath.Join(home, ".cani", "types-cache", name), nil
+// gitCacheDir returns the directory under reposDir that holds the clone of a
+// given repo URL.
+func gitCacheDir(reposDir, repoURL string) string {
+	return filepath.Join(reposDir, sanitizeRepoName(repoURL))
 }
 
 // ensureGitRepo clones the repository if it doesn't exist locally,
