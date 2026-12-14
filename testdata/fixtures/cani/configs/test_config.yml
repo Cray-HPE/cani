@@ -52,7 +52,7 @@ providers:
       create_statuses: true # Create missing statuses in Nautobot
       dry_run: false # Log planned actions without making API calls
       merge: false # Merge with existing devices instead of skipping conflicts
-datastore: .cani/canidb.json # Path to the datastore file
+datastore: /tmp/.cani/canidb.json # Path to the datastore file
 debug: false # Enable debug logging
 # Local directories with extra hardware types
 types_dirs: []

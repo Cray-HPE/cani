@@ -152,7 +152,9 @@ func setupDomain(cmd *cli.Command, args []string) error {
 	// Settle the datastore after Save, so that neither the flag nor the
 	// default is written to the config file.
 	dsFlag, _ := cmd.Flags().GetString("datastore-path")
-	config.Cfg.Datastore = datastorePath(dsFlag, config.Cfg.Datastore, paths)
+	if config.Cfg.Datastore, err = datastorePath(dsFlag, config.Cfg.Datastore, paths); err != nil {
+		return err
+	}
 
 	// 3) hand each plugin its own section of the map
 	for name, p := range provider.GetProviders() {

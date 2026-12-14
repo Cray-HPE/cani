@@ -71,6 +71,13 @@ func setOrAddKey(mapNode *yaml.Node, key string, valueNode *yaml.Node) {
 	mapNode.Content = append(mapNode.Content, keyNode, valueNode)
 }
 
+// removeKey deletes a key and its value from a MappingNode.
+func removeKey(mapNode *yaml.Node, key string) {
+	if _, i := findNodeByKey(mapNode, key); i >= 0 {
+		mapNode.Content = append(mapNode.Content[:i], mapNode.Content[i+2:]...)
+	}
+}
+
 // valueToNode converts a Go value to a yaml.Node
 func valueToNode(value interface{}) *yaml.Node {
 	var node yaml.Node

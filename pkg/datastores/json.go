@@ -45,15 +45,12 @@ type JSONStore struct {
 	Path string
 }
 
-// NewJSONStore creates a new store with the config path.
-// If the configured datastore path is absolute it is used as-is;
-// otherwise it is resolved relative to the config file directory.
+// NewJSONStore creates a store for the datastore path in config.Cfg.Datastore.
+// The command layer has settled that path by now, from the --datastore-path
+// flag, the config file or the default, and it is absolute. This package does
+// not resolve it any further.
 func NewJSONStore() *JSONStore {
-	ds := config.Cfg.Datastore
-	if !filepath.IsAbs(ds) {
-		ds = filepath.Join(filepath.Dir(config.Cfg.Path), filepath.Base(ds))
-	}
-	return &JSONStore{Path: ds}
+	return &JSONStore{Path: config.Cfg.Datastore}
 }
 
 // Load reads the inventory from disk.

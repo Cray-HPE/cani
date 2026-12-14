@@ -144,7 +144,8 @@ func TestValidatingStoreResolvesAndPersistsValidRelationships(t *testing.T) {
 func TestSetupInstallsSingleValidatingStore(t *testing.T) {
 	original := datastores.Datastore
 	originalConfig := config.Cfg
-	config.Cfg = &config.Config{Path: t.TempDir() + "/config.yaml", Datastore: "inventory.json"}
+	dir := t.TempDir()
+	config.Cfg = &config.Config{Path: dir + "/config.yaml", Datastore: dir + "/inventory.json"}
 	t.Cleanup(func() {
 		datastores.Datastore = original
 		config.Cfg = originalConfig
