@@ -26,6 +26,9 @@
 package export
 
 import (
+	"context"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/Cray-HPE/cani/pkg/devicetypes"
@@ -436,5 +439,52 @@ func TestLocationFromInventoryUsesRecordedLocationThatHoldsTheRack(t *testing.T)
 		if got != want {
 			t.Errorf("%s: exported location = %q, want %q", name, got, want)
 		}
+	}
+}
+
+// ---------- createRackFromCaniRack location ----------
+
+// TestCreateRackFromCaniRack_RefusesARackWithNoLocationThatHoldsRacks
+// verifies that, with no default location, a rack at a location that holds
+// no racks and a rack with no location both fail naming the rack, before any
+// request reaches Nautobot.
+//
+// Why it matters: the export must never invent a location to stand in for
+// one the inventory lacks. Every library location type now holds racks, so
+// the Nautobot integration spec can no longer reach this refusal.
+// Inputs: a location of a type that holds devices only, with no children; a
+// rack placed there and a rack with no location; no default location; a
+// fake Nautobot that fails the test when called.
+// Outputs: for each rack, an error naming it and the racks it needs.
+// Data choice: a test-only location type keeps the case independent of the
+// library's definitions, whose change left the integration spec stale.
+func TestCreateRackFromCaniRack_RefusesARackWithNoLocationThatHoldsRacks(t *testing.T) {
+	// Arrange.
+	devicetypes.RegisterLocationType(devicetypes.LocationTypeDefinition{
+		Name:         "Device Room CRR",
+		Slug:         "device-room-crr",
+		ContentTypes: []string{"device"},
+	})
+	roomID := uuid.New()
+	inv := devicetypes.NewInventory()
+	inv.Locations[roomID] = &devicetypes.CaniLocationType{ID: roomID, Name: "room-crr", LocationType: "device-room-crr"}
+	placements := map[string]uuid.UUID{"at a location that holds no racks": roomID, "with no location": uuid.Nil}
+
+	for name, location := range placements {
+		t.Run(name, func(t *testing.T) {
+			e, cleanup := newExporterWithServer(t, func(http.ResponseWriter, *http.Request) {
+				t.Error("a rack with no location that holds racks reached Nautobot")
+			})
+			defer cleanup()
+			rack := &devicetypes.CaniRackType{Name: "flat-rack", Location: location}
+
+			// Act.
+			_, err := e.createRackFromCaniRack(context.Background(), rack, inv, nil, &LoadResult{})
+
+			// Assert.
+			if err == nil || !strings.Contains(err.Error(), "flat-rack has no location that accepts racks") {
+				t.Errorf("error = %v, want one naming flat-rack and the racks it needs", err)
+			}
+		})
 	}
 }
