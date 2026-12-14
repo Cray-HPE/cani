@@ -35,6 +35,7 @@ Commands:
   stamps DATASTORE               count the records that carry a Nautobot external ID
   patch-device NAME k=v...       edit a device in Nautobot (role and status by name)
   create-role NAME CT...         add a role in Nautobot for those content types alone
+  create-status NAME CT...       add a status in Nautobot for those content types alone
   create-ip NS ADDR [DESC]       add an address in Nautobot
   delete-ip NS ADDR              delete an address in Nautobot
   recreate-ip NS ADDR            delete and re-add an address: same key, new UUID
@@ -135,6 +136,11 @@ def add_mutations(sub):
     role.add_argument("name")
     role.add_argument("content_types", nargs="+", metavar="CONTENT_TYPE")
     role.set_defaults(run=lambda args: mutate.create_role(args.name, args.content_types))
+
+    status = sub.add_parser("create-status")
+    status.add_argument("name")
+    status.add_argument("content_types", nargs="+", metavar="CONTENT_TYPE")
+    status.set_defaults(run=lambda args: mutate.create_status(args.name, args.content_types))
 
     create = sub.add_parser("create-ip")
     create.add_argument("namespace")

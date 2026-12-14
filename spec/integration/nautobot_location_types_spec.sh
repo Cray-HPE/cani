@@ -33,8 +33,11 @@
 # Test flow:
 #   1. Purge DCIM objects, build dc > level > section with one rack and one
 #      device, export, import into a fresh datastore and read the key back.
-#   2. Place a rack directly under a container-only `dc` location and export:
-#      the run fails naming the rack, and Nautobot gains no synthetic location.
+#   2. Place a rack directly under a `dc` location, which holds racks, and
+#      export: the rack stays at that location, and Nautobot gains no
+#      synthetic location. A rack with no location that holds racks is
+#      refused by the export's unit tests, as no library location type
+#      leaves racks out.
 
 Describe 'INTEGRATION: Nautobot location types'
 
@@ -85,6 +88,24 @@ print("synthetic=" + ",".join(sorted(remote_names - local_names)))
 PY
   }
 
+  # Print the name of the Nautobot location that holds a rack.
+  nb_rack_location() {
+    NAME="$1" python3 - <<'PY'
+import json
+import os
+import urllib.parse
+import urllib.request
+
+base_url = os.environ["NAUTOBOT_URL"].rstrip("/") + "/"
+headers = {"Authorization": "Token " + os.environ["NAUTOBOT_TOKEN"]}
+query = urllib.parse.urlencode({"name": os.environ["NAME"], "depth": 1})
+request = urllib.request.Request(base_url + "dcim/racks/?" + query, headers=headers)
+with urllib.request.urlopen(request) as response:
+    for rack in json.load(response)["results"]:
+        print(rack["location"]["name"])
+PY
+  }
+
   Describe 'round trip by key'
     build_hierarchy() {
       purge_nautobot &&
@@ -128,7 +149,7 @@ PY
     End
   End
 
-  Describe 'rack directly under a container-only dc location'
+  Describe 'rack directly under a dc location'
     build_flat_rack() {
       purge_nautobot &&
       cani_cfg add location dc --name flat-dc &&
@@ -144,11 +165,17 @@ PY
       The stderr should include 'rack(s) added'
     End
 
-    It 'fails the export naming the rack instead of inventing a location'
+    It 'exports the rack at the dc location instead of inventing one'
       When call cani_cfg export nautobot
-      The status should equal 1
-      The stderr should include 'flat-rack has no location that accepts racks'
+      The status should equal 0
+      The stderr should include 'Created rack: flat-rack'
+      The stderr should include 'Export completed successfully'
       The stderr should not include 'Creating location: Default'
+    End
+
+    It 'places the rack at the dc location in Nautobot'
+      When call nb_rack_location flat-rack
+      The output should equal 'flat-dc'
     End
 
     It 'creates only locations that exist in the datastore'
