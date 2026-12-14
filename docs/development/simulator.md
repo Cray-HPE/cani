@@ -25,7 +25,7 @@ make csm-up SLS_FILE=testdata/fixtures/csm/sls/valid-mug.json
 
 ```shell
 # Import from the simulator
-rm -rf ~/.cani && go run . alpha import csm -S -k
+rm -rf ~/.config/cani ~/.local/share/cani && go run . alpha import csm -S -k
 
 # SLS is pre-populated, but it is often useful to empty it or populate it with test data
 # Wipe out SLS

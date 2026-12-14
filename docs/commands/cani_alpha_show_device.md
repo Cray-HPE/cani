@@ -21,7 +21,7 @@ cani alpha show device [flags]
 ```
       --cable-type string     Filter cables by type (e.g., 'dac', 'cat6', used with --rack-view)
       --columns int           Number of rack columns before wrapping (0=auto, used with --rack-view)
-      --config string         config file (default "/Users/jsalmela/.cani/cani.yml")
+      --config string         config file (default $XDG_CONFIG_HOME/cani/cani.yml)
       --datastore string      datastore type (json, postgres) (default "json")
       --debug                 enable debug mode
   -f, --file string           Load inventory from YAML file (used with --visual)

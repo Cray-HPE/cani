@@ -209,7 +209,7 @@ modelled: import keeps the assignment and names every flag the row sets.
 
 ## Configuration
 
-Provider-specific options in `~/.cani/cani.yml`:
+Provider-specific options in `~/.config/cani/cani.yml`:
 
 ```yaml
 providers:

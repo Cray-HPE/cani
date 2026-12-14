@@ -22,7 +22,7 @@ cani alpha add rack <slug-or-part-number> [flags]
 ```
   -y, --accept                 Automatically accept recommended values.
   -a, --auto                   Automatically recommend values for parent hardware
-      --config string          config file (default "/Users/jsalmela/.cani/cani.yml")
+      --config string          config file (default $XDG_CONFIG_HOME/cani/cani.yml)
       --datastore string       datastore type (json, postgres) (default "json")
       --debug                  enable debug mode
   -L, --list-supported-types   List supported hardware types.

@@ -19,7 +19,7 @@ cani alpha remove module <uuid-or-name> [flags]
 ### Options inherited from parent commands
 
 ```
-      --config string         config file (default "/Users/jsalmela/.cani/cani.yml")
+      --config string         config file (default $XDG_CONFIG_HOME/cani/cani.yml)
       --datastore string      datastore type (json, postgres) (default "json")
       --debug                 enable debug mode
   -f, --force                 Remove items without confirmation.

@@ -346,11 +346,25 @@ The `pkg/provider/example/` directory contains a fully working reference impleme
 
 ### Configuration
 
-CANI stores its configuration and inventory at `~/.cani/`. Configuration values can be set via:
+CANI keeps its config in `~/.config/cani/cani.yml` and its inventory in `~/.local/share/cani/canidb.json`, following the XDG Base Directory Specification. Configuration values can be set via:
 
-- Config file (`~/.cani/config.yaml`)
-- Environment variables (prefix `CANI_`, e.g., `CANI_DATASTORE`)
+- Config file (`~/.config/cani/cani.yml`)
+- Environment variables (prefix `CANI_`, e.g., `CANI_DEBUG`)
 - CLI flags (`--config`, `--datastore`, `--types-dirs`, etc.)
+
+The files can live elsewhere:
+
+| To change | Use, first match wins |
+|-----------|-----------------------|
+| The config file | `--config`, `CANI_CONFIG_HOME`, `CANI_HOME`, `XDG_CONFIG_HOME` |
+| The datastore | `--datastore-path`, `datastore:` in the config file, `CANI_DATA_HOME`, `CANI_HOME`, `XDG_DATA_HOME` |
+| Cloned type repositories | `CANI_DATA_HOME`, `CANI_HOME`, `XDG_DATA_HOME` |
+
+`CANI_HOME` keeps everything in one directory. A `CANI_*` variable names the directory itself and must be an absolute path; `cani` is appended to an `XDG_*` value. The `datastore:` key is optional and must be an absolute path when set; a `~` is not expanded. Without `HOME`, as in a container or a systemd unit, set `CANI_HOME`, or both `XDG_CONFIG_HOME` and `XDG_DATA_HOME`: cani resolves both directories on every run, also when `--config` names the config file.
+
+Releases up to 0.6 kept everything in `~/.cani`. A command that finds a config there, and none in the new location, stops and prints the `mv` commands to run. To keep the old single directory instead, set `CANI_HOME=~/.cani`.
+
+The `datastore:` line of the old config is handled as follows. A full path is kept: the datastore stays where it is, and the printed commands leave it there. `.cani/canidb.json` and `~/.cani/canidb.json`, the values those releases wrote and documented, still mean `canidb.json` next to the config file: cani replaces the value with that file's full path, or removes the line when no such file exists, so that the default location applies. Any other relative path is an error; write the path in full.
 
 ### Building from Source
 

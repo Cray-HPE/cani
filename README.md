@@ -131,7 +131,7 @@ cani alpha add rack hpe-48u-800mmx1200mm-g2-enterprise-shock-rack
 
 # Resolve orphans (devices without a parent rack)
 cani alpha update orphans --dry-run
-cani alpha update orphans --apply-plan ~/.cani/resolve-plan.json
+cani alpha update orphans --apply-plan ~/.local/share/cani/resolve-plan_<timestamp>.json
 
 # Export to Nautobot
 cani alpha export nautobot --url http://localhost:8081 --token $NAUTOBOT_TOKEN
@@ -263,7 +263,7 @@ If you used the previous version of `cani` (session-based workflow), here is wha
 - **Generic hardware nouns** — Hardware-specific commands (`add blade`, `add cabinet`, `add node`) are replaced by generic types (`add device`, `add rack`, `add location`, `add module`, `add cable`).
 - **New providers** — Nautobot, Redfish, Ochami, and Example providers are now available alongside CSM and HPCM.
 - **Auto-classification** — The `classify` command can automatically resolve untyped devices.
-- **Same config location** — Config remains at `~/.cani/cani.yml` and the datastore at `~/.cani/canidb.json`.
+- **New file locations** — The config is in `~/.config/cani/cani.yml` and the datastore in `~/.local/share/cani/canidb.json`. See [Configuration](#configuration) for moving from `~/.cani`.
 
 ---
 
@@ -316,10 +316,15 @@ make bin    # build the binary to ./bin/cani
 
 # Configuration
 
-Config file: `~/.cani/cani.yml`
+cani keeps its files in the XDG base directories:
+
+| File | Default location |
+|------|------------------|
+| Config | `~/.config/cani/cani.yml` |
+| Datastore | `~/.local/share/cani/canidb.json` |
+| Cloned type repositories | `~/.local/share/cani/types-cache/` |
 
 ```yaml
-datastore: ~/.cani/canidb.json
 debug: false
 strict: false
 providers:
@@ -334,6 +339,29 @@ providers:
 **Precedence:** CLI flags > environment variables (`CANI_*`) > config file > defaults
 
 Provider-specific options are auto-populated in the config file when a provider is first used.
+
+## Choosing other locations
+
+| To change | Use, first match wins |
+|-----------|-----------------------|
+| The config file | `--config`, `CANI_CONFIG_HOME`, `CANI_HOME`, `XDG_CONFIG_HOME` |
+| The datastore | `--datastore-path`, `datastore:` in the config file, `CANI_DATA_HOME`, `CANI_HOME`, `XDG_DATA_HOME` |
+| Cloned type repositories | `CANI_DATA_HOME`, `CANI_HOME`, `XDG_DATA_HOME` |
+
+- `CANI_HOME` keeps everything in one directory.
+- A `CANI_*` variable names the directory itself and must be an absolute path. `cani` is appended to an `XDG_*` value.
+- `datastore:` is optional. When set, it must be an absolute path. A `~` is not expanded.
+- Without `HOME`, as in a container or a systemd unit, set `CANI_HOME`, or both `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. cani resolves both directories on every run, also when `--config` names the config file.
+
+## Moving from `~/.cani`
+
+Releases up to 0.6 kept everything in `~/.cani`. A command that finds a config there, and none in the new location, stops and prints the `mv` commands to run. To keep the old single directory instead, set `CANI_HOME=~/.cani`.
+
+The `datastore:` line of the old config is handled as follows:
+
+- A full path is kept. The datastore stays where it is, and the printed commands leave it there.
+- `.cani/canidb.json` and `~/.cani/canidb.json`, the values those releases wrote and documented, still mean `canidb.json` next to the config file. cani replaces the value with that file's full path. When no such file exists, it removes the line, and the default location applies.
+- Any other relative path is an error. Write the path in full.
 
 # License
 

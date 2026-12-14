@@ -38,7 +38,7 @@ See [Classifying Devices](../getting_started/classify.md) for more detail.
 
 ## Configuration
 
-Provider-specific options in `~/.cani/cani.yml`:
+Provider-specific options in `~/.config/cani/cani.yml`:
 
 ```yaml
 providers:

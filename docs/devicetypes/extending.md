@@ -10,7 +10,7 @@ Types registered first win. If a slug already exists from a higher-priority sour
 
 ## Configuration
 
-All type sources are configured in `~/.cani/cani.yml`:
+All type sources are configured in `~/.config/cani/cani.yml`:
 
 ```yaml
 # Local directories containing device type YAML files.
@@ -59,7 +59,7 @@ types_repos:
   - https://github.com/my-org/custom-device-types.git
 ```
 
-Repos are cloned into `~/.cani/types/<sanitized-repo-name>/` on first use. Set `types_repo_pull: true` to pull updates on each run.
+Repos are cloned into `~/.local/share/cani/types-cache/<sanitized-repo-name>/` on first use. Set `types_repo_pull: true` to pull updates on each run.
 
 ## Listing Loaded Types
 
