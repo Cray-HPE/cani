@@ -288,48 +288,27 @@ func hasUUID(values []uuid.UUID, want uuid.UUID) bool {
 	return false
 }
 
-// TestNewJSONStoreHappyPath verifies relative datastore paths are resolved next
-// to the loaded config file.
+// TestNewJSONStoreHappyPath verifies the store uses the settled datastore path
+// exactly as given.
 //
-// Why it matters: commands depend on the JSON store using the same datastore
-// path the user configured instead of the process working directory.
-// Inputs: a config path under /tmp/cani-test and a relative inventory file.
-// Outputs: a JSONStore whose Path points beside the config file.
-// Data choice: the relative filename is the common cani config shape.
+// Why it matters: the command layer decides the datastore path, and it is
+// absolute by the time a store is built. Resolving it again here used to move a
+// relative path next to the config file under its base name.
+// Inputs: a config file in one directory and a datastore in another. Outputs: a
+// JSONStore whose Path is the datastore path, untouched.
+// Data choice: the two directories differ, so any use of the config file's
+// directory shows up in the result.
 func TestNewJSONStoreHappyPath(t *testing.T) {
 	original := config.Cfg
 	config.Cfg = &config.Config{
-		Path:      "/tmp/cani-test/config.yaml",
-		Datastore: "inventory.json",
+		Path:      "/etc/cani/cani.yml",
+		Datastore: "/srv/site-a/canidb.json",
 	}
 	defer func() { config.Cfg = original }()
 
 	store := NewJSONStore()
 
-	expected := filepath.Join("/tmp/cani-test", "inventory.json")
-	if store.Path != expected {
-		t.Errorf("expected path %q, got %q", expected, store.Path)
-	}
-}
-
-// TestNewJSONStoreAbsolutePath verifies absolute datastore paths are preserved.
-//
-// Why it matters: callers can intentionally keep the datastore outside the
-// config directory, and path resolution must not rewrite that choice.
-// Inputs: a config path and an absolute datastore path. Outputs: a JSONStore
-// with the same absolute datastore path.
-// Data choice: /tmp/override/test.json makes the absolute path branch explicit.
-func TestNewJSONStoreAbsolutePath(t *testing.T) {
-	original := config.Cfg
-	config.Cfg = &config.Config{
-		Path:      "/tmp/cani-test/config.yaml",
-		Datastore: "/tmp/override/test.json",
-	}
-	defer func() { config.Cfg = original }()
-
-	store := NewJSONStore()
-
-	expected := "/tmp/override/test.json"
+	expected := "/srv/site-a/canidb.json"
 	if store.Path != expected {
 		t.Errorf("expected path %q, got %q", expected, store.Path)
 	}

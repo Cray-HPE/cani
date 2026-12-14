@@ -47,7 +47,7 @@ func TestSetDeviceStoreJSON(t *testing.T) {
 	original := config.Cfg
 	config.Cfg = &config.Config{
 		Path:      "/tmp/cani-test/config.yaml",
-		Datastore: "inventory.json",
+		Datastore: "/tmp/cani-test/inventory.json",
 	}
 	defer func() {
 		config.Cfg = original

@@ -30,7 +30,6 @@ relative_datastore_summary() {
   setup_test_env
   _rel_dir="$CANI_DIR/relative-config"
   _rel_conf="$_rel_dir/cani.yml"
-  _rel_ds="$_rel_dir/relative-canidb.json"
   mkdir -p "$_rel_dir"
   REL_CONF="$_rel_conf" FIXTURE_CONF="$FIXTURES/cani/configs/test_config.yml" python3 - <<'PY'
 import os
@@ -39,29 +38,21 @@ from pathlib import Path
 fixture = Path(os.environ["FIXTURE_CONF"])
 target = Path(os.environ["REL_CONF"])
 text = fixture.read_text()
-text = text.replace("datastore: .cani/canidb.json", "datastore: relative-canidb.json")
+text = text.replace("datastore: /tmp/.cani/canidb.json", "datastore: relative-canidb.json")
 target.write_text(text)
 PY
 
-  bin/cani --config "$_rel_conf" alpha add metadata tag RelativeStore >/dev/null 2>&1 || return $?
-
-  REL_DS="$_rel_ds" DEFAULT_DS="$CANI_DS" python3 - <<'PY'
-import json
-import os
-from pathlib import Path
-
-rel = Path(os.environ["REL_DS"])
-default = Path(os.environ["DEFAULT_DS"])
-print("relative_exists=" + str(rel.exists()))
-print("default_exists=" + str(default.exists()))
-if rel.exists():
-    with rel.open(encoding="utf-8") as f:
-        inv = json.load(f)
-    tags = [entry.get("name", "") for entry in inv.get("metadata", {}).get("tags", [])]
-    mode = oct(rel.stat().st_mode & 0o777)
-    print("relative_tags=" + ",".join(tags))
-    print("relative_mode=" + mode)
-PY
+  if bin/cani --config "$_rel_conf" alpha add metadata tag RelativeStore >/dev/null 2>"$_rel_dir/stderr"; then
+    printf 'refused=False\n'
+  else
+    printf 'refused=True\n'
+  fi
+  if grep -q 'absolute' "$_rel_dir/stderr"; then
+    printf 'error_names_absolute=True\n'
+  else
+    printf 'error_names_absolute=False\n'
+  fi
+  printf 'datastores_written=%s\n' "$(find "$CANI_DIR" -name '*canidb.json' | wc -l | tr -d ' ')"
 }
 
 #shellcheck disable=SC2317
@@ -162,13 +153,12 @@ future_schema_rejection_summary() {
 
 Describe 'INTEGRATION: datastores ShellSpec parity'
 
-  It 'stores relative datastore paths next to the config file'
+  It 'refuses a relative datastore path instead of guessing a directory for it'
     When call relative_datastore_summary
     The status should equal 0
-    The output should include 'relative_exists=True'
-    The output should include 'default_exists=False'
-    The output should include 'relative_tags=RelativeStore'
-    The output should include 'relative_mode=0o600'
+    The output should include 'refused=True'
+    The output should include 'error_names_absolute=True'
+    The output should include 'datastores_written=0'
   End
 
   It 'uses datastore-path override without persisting it to config'

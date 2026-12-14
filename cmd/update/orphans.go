@@ -263,7 +263,7 @@ func printOrphanSummary(cmd *cli.Command, plan *devicetypes.ResolvePlan) {
 
 // orphanPlanPath returns a timestamped plan file path next to the inventory.
 func orphanPlanPath() string {
-	dir := filepath.Dir(config.Cfg.Path)
+	dir := filepath.Dir(config.Cfg.Datastore)
 	ts := time.Now().Format("2006-01-02_150405")
 	return filepath.Join(dir, fmt.Sprintf("resolve-plan_%s.json", ts))
 }

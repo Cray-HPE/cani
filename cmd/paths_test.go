@@ -27,6 +27,8 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Cray-HPE/cani/internal/xdg"
@@ -55,11 +57,39 @@ func TestDatastorePathPrefersFlagThenConfigThenDefault(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := datastorePath(tc.flag, tc.configured, paths)
+			got, err := datastorePath(tc.flag, tc.configured, paths)
 
+			if err != nil {
+				t.Fatalf("datastorePath: %v", err)
+			}
 			if got != tc.want {
 				t.Errorf("datastorePath(%q, %q) = %q, want %q", tc.flag, tc.configured, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestDatastorePathTakesARelativeFlagFromTheWorkingDirectory verifies a
+// relative --datastore-path names a file under the directory the command runs
+// in.
+//
+// Why it matters: the datastore layer no longer resolves paths. A relative
+// flag used to land next to the config file under its base name, whichever
+// directory it named.
+// Data choice: a config value is passed as well, to show the flag still wins.
+func TestDatastorePathTakesARelativeFlagFromTheWorkingDirectory(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd: %v", err)
+	}
+
+	got, err := datastorePath("site-a/canidb.json", "/srv/site-b/canidb.json", xdg.Paths{})
+
+	if err != nil {
+		t.Fatalf("datastorePath: %v", err)
+	}
+	if want := filepath.Join(cwd, "site-a", "canidb.json"); got != want {
+		t.Errorf("datastorePath = %q, want %q", got, want)
 	}
 }

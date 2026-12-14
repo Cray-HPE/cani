@@ -26,18 +26,26 @@
 
 package cmd
 
-import "github.com/Cray-HPE/cani/internal/xdg"
+import (
+	"path/filepath"
+
+	"github.com/Cray-HPE/cani/internal/xdg"
+)
 
 // datastorePath returns the datastore a run uses: the --datastore-path flag
 // when given, else the path the config file names, else the default in the
-// data directory. The result is kept in memory only. Writing the default to
-// the config file would pin one machine's home directory into it.
-func datastorePath(flagValue, configured string, paths xdg.Paths) string {
+// data directory. The result is absolute and is kept in memory only. Writing
+// the default to the config file would pin one machine's home directory into
+// it.
+//
+// A relative flag value is taken from the working directory, as for any path
+// given on a command line. The config file's value is already absolute.
+func datastorePath(flagValue, configured string, paths xdg.Paths) (string, error) {
 	if flagValue != "" {
-		return flagValue
+		return filepath.Abs(flagValue)
 	}
 	if configured != "" {
-		return configured
+		return configured, nil
 	}
-	return paths.Datastore()
+	return paths.Datastore(), nil
 }

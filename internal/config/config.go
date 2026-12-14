@@ -162,25 +162,24 @@ func Load(path string) error {
 	// Step 1.5: Migrate legacy config formats (0.1.x–0.5.x) to 0.6.x
 	if isLegacyFormat(&root) {
 		f.Close() // release before rename
-		if err := backupConfig(path); err != nil {
-			return fmt.Errorf("backing up legacy config: %w", err)
-		}
 		newRoot, err := migrateConfig(&root)
 		if err != nil {
 			return fmt.Errorf("migrating legacy config: %w", err)
 		}
-		Cfg.RootNode = newRoot
-		if err := newRoot.Decode(Cfg); err != nil {
+		if err := decodeConfig(newRoot, path); err != nil {
 			return err
+		}
+		// Back up only once the migrated config is known to be usable, so a
+		// config that is refused stays where the user can correct it.
+		if err := backupConfig(path); err != nil {
+			return fmt.Errorf("backing up legacy config: %w", err)
 		}
 		log.Printf("Migrated legacy config; backup saved to %s.canisave", path)
 		return Save(path)
 	}
 
-	Cfg.RootNode = &root
-
 	// Step 2: Also decode into the Config struct for convenient programmatic access
-	if err := root.Decode(Cfg); err != nil {
+	if err := decodeConfig(&root, path); err != nil {
 		return err
 	}
 
@@ -188,4 +187,14 @@ func Load(path string) error {
 		log.Printf("Loaded config: %s", Cfg.Path)
 	}
 	return nil
+}
+
+// decodeConfig keeps root as the node tree to save back, decodes it into Cfg,
+// and checks the datastore path it names.
+func decodeConfig(root *yaml.Node, path string) error {
+	Cfg.RootNode = root
+	if err := root.Decode(Cfg); err != nil {
+		return err
+	}
+	return settleDatastore(path)
 }
