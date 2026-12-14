@@ -24,7 +24,7 @@ Preview the assignments without modifying the inventory:
 cani alpha update orphans --dry-run
 ```
 
-The plan file is saved to `~/.cani/resolve-plan.json` and can be reviewed or edited before applying.
+The plan file is saved next to the datastore, as `~/.local/share/cani/resolve-plan_<timestamp>.json` by default. The command prints its path, and the file can be reviewed or edited before applying.
 
 ## Apply A Plan
 
@@ -32,7 +32,7 @@ Apply a previously saved plan file:
 
 ```shell
 # Apply the plan without prompting
-cani alpha update orphans --apply-plan ~/.cani/resolve-plan.json
+cani alpha update orphans --apply-plan ~/.local/share/cani/resolve-plan_<timestamp>.json
 ```
 
 ## Typical Workflow

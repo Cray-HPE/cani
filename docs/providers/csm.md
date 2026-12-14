@@ -30,7 +30,7 @@ cani alpha export csm \
 
 ## Configuration
 
-Provider-specific options in `~/.cani/cani.yml`:
+Provider-specific options in `~/.config/cani/cani.yml`:
 
 ```yaml
 providers:

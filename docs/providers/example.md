@@ -29,7 +29,7 @@ The Example provider is primarily intended as:
 
 ## Configuration
 
-Provider-specific options in `~/.cani/cani.yml`:
+Provider-specific options in `~/.config/cani/cani.yml`:
 
 ```yaml
 providers:

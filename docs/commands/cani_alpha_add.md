@@ -30,7 +30,7 @@ cani alpha add [slug-or-part-number] [flags]
 ### Options inherited from parent commands
 
 ```
-      --config string         config file (default "/Users/jsalmela/.cani/cani.yml")
+      --config string         config file (default $XDG_CONFIG_HOME/cani/cani.yml)
       --datastore string      datastore type (json, postgres) (default "json")
       --debug                 enable debug mode
       --strict                require a resolved device type (slug) for all devices (default true)
