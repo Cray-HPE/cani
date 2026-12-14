@@ -29,6 +29,7 @@ package cmd
 import (
 	"path/filepath"
 
+	"github.com/Cray-HPE/cani/internal/config"
 	"github.com/Cray-HPE/cani/internal/core"
 	"github.com/Cray-HPE/cani/internal/xdg"
 )
@@ -39,12 +40,17 @@ import (
 const defaultConfigHint = "$XDG_CONFIG_HOME/" + core.App + "/" + core.CfgFile
 
 // configFile returns the config file a run uses: the --config flag when given,
-// else the default in the config directory.
-func configFile(flagValue string, paths xdg.Paths) string {
+// else the default in the config directory. Before it settles on the default
+// it makes sure a config from an earlier release is not about to be left
+// behind.
+func configFile(flagValue string, paths xdg.Paths, getenv func(string) string) (string, error) {
 	if flagValue != "" {
-		return flagValue
+		return flagValue, nil
 	}
-	return paths.ConfigFile()
+	if err := xdg.CheckLegacy(paths, getenv, config.DatastoreNamedIn); err != nil {
+		return "", err
+	}
+	return paths.ConfigFile(), nil
 }
 
 // datastorePath returns the datastore a run uses: the --datastore-path flag

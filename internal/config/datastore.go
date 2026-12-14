@@ -32,6 +32,7 @@ import (
 	"path/filepath"
 
 	"github.com/Cray-HPE/cani/internal/core"
+	"gopkg.in/yaml.v3"
 )
 
 // datastoreKey is the top-level config key that names the datastore file.
@@ -78,6 +79,34 @@ func settleDatastore(configPath string) error {
 	replaceDatastoreKey(beside)
 	Cfg.Datastore = beside
 	return nil
+}
+
+// DatastoreNamedIn returns the datastore path the config file at path names,
+// or "" when it names none or cannot be read. It reads the current format and
+// the legacy ones, and changes nothing. It is for telling a user what a config
+// they have not moved yet points at.
+func DatastoreNamedIn(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	doc := &yaml.Node{}
+	if err := yaml.Unmarshal(data, doc); err != nil {
+		return ""
+	}
+	if isLegacyFormat(doc) {
+		if doc, err = migrateConfig(doc); err != nil {
+			return ""
+		}
+	}
+	if len(doc.Content) == 0 {
+		return ""
+	}
+	node, _ := findNodeByKey(doc.Content[0], datastoreKey)
+	if node == nil {
+		return ""
+	}
+	return node.Value
 }
 
 // replaceDatastoreKey sets the datastore key in the node tree to path, or

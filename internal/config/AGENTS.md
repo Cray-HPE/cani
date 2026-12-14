@@ -10,7 +10,7 @@ Configuration management for CANI with YAML comment and key ordering preservatio
 |------|---------|
 | `config.go` | Core load/save logic with YAML node tree preservation |
 | `comments.go` | Comment metadata registry using struct tag reflection |
-| `datastore.go` | Requires the `datastore` key to be absolute; rewrites the relative paths releases up to 0.6 wrote or documented |
+| `datastore.go` | Requires the `datastore` key to be absolute; rewrites the relative paths releases up to 0.6 wrote or documented; reports the datastore a config file names |
 | `migrate_test.go` | Tests for migrating deprecated config formats |
 
 ## Key Types
