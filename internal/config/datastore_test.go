@@ -32,10 +32,13 @@ import (
 	"testing"
 )
 
-// writeDatastoreConfig writes a small config that names datastore and returns
-// its path.
+// writeDatastoreConfig writes a small config that names datastore into dir,
+// creating dir when needed, and returns the config's path.
 func writeDatastoreConfig(t *testing.T, dir, datastore string) string {
 	t.Helper()
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatalf("creating %s: %v", dir, err)
+	}
 	path := filepath.Join(dir, "cani.yml")
 	body := "providers: {}\ndatastore: " + datastore + " # Path to the datastore file\ndebug: false\n"
 	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
@@ -203,5 +206,38 @@ func TestLoadDoesNotExpandATilde(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "absolute") || !strings.Contains(err.Error(), "~/inventories/site-a.json") {
 		t.Errorf("error %q does not say the path must be absolute", err)
+	}
+}
+
+// TestDatastoreNamedInReadsEveryConfigFormat verifies the datastore a config
+// names can be read from the current format and from both legacy formats, and
+// that a config which names none, or cannot be read, gives "".
+//
+// Why it matters: the message for a config left in ~/.cani must know whether
+// that config names its datastore in full before it tells anyone to move the
+// datastore. Such configs are as often in a legacy format as in the current
+// one.
+// Data choice: the 0.3.x fixture names a datastore under session.domain_options
+// and the 0.4.x fixture, under session.domains, names none.
+func TestDatastoreNamedInReadsEveryConfigFormat(t *testing.T) {
+	dir := t.TempDir()
+	cases := []struct {
+		name string
+		path string
+		want string
+	}{
+		{"current format, full path", writeDatastoreConfig(t, filepath.Join(dir, "a"), "/srv/site-a/canidb.json"), "/srv/site-a/canidb.json"},
+		{"current format, the path earlier releases wrote", writeDatastoreConfig(t, filepath.Join(dir, "b"), ".cani/canidb.json"), ".cani/canidb.json"},
+		{"0.3.x format", filepath.Join(fixtureDir, "cani_0.3.x.yml"), "/tmp/.cani/canidb.json"},
+		{"0.4.x format names none", filepath.Join(fixtureDir, "cani_0.4.x.yml"), ""},
+		{"no such file", filepath.Join(dir, "missing.yml"), ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := DatastoreNamedIn(tc.path); got != tc.want {
+				t.Errorf("DatastoreNamedIn = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

@@ -112,7 +112,10 @@ func setupDomain(cmd *cli.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	cfgPath := configFile(cfgFile, paths)
+	cfgPath, err := configFile(cfgFile, paths, os.Getenv)
+	if err != nil {
+		return err
+	}
 
 	// 1) load or create the config first so file values are available for
 	// precedence resolution below.

@@ -286,6 +286,7 @@ Providers implement `NewProviderCmd()` to decorate commands. Registered via blan
 | File | Purpose |
 |------|---------|
 | `root.go` | Root command (`newRootCommand`), config wiring, `--config`/`--debug` flags |
+| `paths.go` | Which config file and datastore a run uses: flag, then config file, then the directories `internal/xdg` resolves; stops on a config left in `~/.cani` |
 | `init.go` | Assembles command tree, integrates providers |
 | `import.go` | ETL pipeline (Extract → Transform → Load) |
 | `add/validate_noun.go` | Slug/part-number validation and `--list-supported-types` |

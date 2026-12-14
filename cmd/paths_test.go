@@ -34,6 +34,16 @@ import (
 	"github.com/Cray-HPE/cani/internal/xdg"
 )
 
+// homeEnv returns a getenv that sees only the given home directory.
+func homeEnv(home string) func(string) string {
+	return func(name string) string {
+		if name == "HOME" {
+			return home
+		}
+		return ""
+	}
+}
+
 // TestConfigFilePrefersTheFlagOverTheDefault verifies the config file a run
 // uses is the --config flag when given, else cani.yml in the config directory.
 //
@@ -41,13 +51,52 @@ import (
 // the flag is defined, so --help and the generated docs no longer carry the
 // home directory of whoever built them.
 func TestConfigFilePrefersTheFlagOverTheDefault(t *testing.T) {
-	paths := xdg.Paths{Config: "/home/ada/.config/cani", Data: "/home/ada/.local/share/cani"}
-
-	if got, want := configFile("/srv/site-a/cani.yml", paths), "/srv/site-a/cani.yml"; got != want {
-		t.Errorf("configFile with a flag = %q, want %q", got, want)
+	getenv := homeEnv(t.TempDir())
+	paths, err := xdg.Resolve(getenv)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
 	}
-	if got, want := configFile("", paths), "/home/ada/.config/cani/cani.yml"; got != want {
-		t.Errorf("configFile without a flag = %q, want %q", got, want)
+
+	withFlag, flagErr := configFile("/srv/site-a/cani.yml", paths, getenv)
+	withoutFlag, defaultErr := configFile("", paths, getenv)
+
+	if flagErr != nil || withFlag != "/srv/site-a/cani.yml" {
+		t.Errorf("configFile with a flag = %q, %v, want /srv/site-a/cani.yml", withFlag, flagErr)
+	}
+	if defaultErr != nil || withoutFlag != paths.ConfigFile() {
+		t.Errorf("configFile without a flag = %q, %v, want %q", withoutFlag, defaultErr, paths.ConfigFile())
+	}
+}
+
+// TestConfigFileStopsOnALeftoverConfigUnlessOneIsNamed verifies the default
+// config is refused while a config from an earlier release sits in ~/.cani,
+// and that naming a config with --config is never refused.
+//
+// Why it matters: a new default config would silently replace the old one,
+// with its provider settings and the inventory beside it. Someone who names a
+// config has already said which one to use.
+func TestConfigFileStopsOnALeftoverConfigUnlessOneIsNamed(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(home, ".cani"), 0700); err != nil {
+		t.Fatalf("creating ~/.cani: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".cani", "cani.yml"), []byte("providers: {}\n"), 0600); err != nil {
+		t.Fatalf("writing the old config: %v", err)
+	}
+	getenv := homeEnv(home)
+	paths, err := xdg.Resolve(getenv)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	_, defaultErr := configFile("", paths, getenv)
+	named, namedErr := configFile("/srv/site-a/cani.yml", paths, getenv)
+
+	if defaultErr == nil {
+		t.Error("configFile settled on a new default although an old config would be left behind")
+	}
+	if namedErr != nil || named != "/srv/site-a/cani.yml" {
+		t.Errorf("configFile with --config = %q, %v, want /srv/site-a/cani.yml", named, namedErr)
 	}
 }
 
