@@ -89,7 +89,7 @@ func (e *Exporter) interfaceCurrent(existing *CachedItem, spec interfaceSpec) bo
 // Active, an empty MAC leaves the remote one alone, label and description
 // are written as they are, and an empty role clears the remote role.
 func (e *Exporter) desiredInterfaceState(spec interfaceSpec, remoteMac string) (interfaceState, error) {
-	statusID, err := e.statusRef(string(devicetypes.StatusActive))
+	statusID, err := e.statusRef(string(devicetypes.StatusActive), contentTypeInterface)
 	if err != nil {
 		return interfaceState{}, err
 	}

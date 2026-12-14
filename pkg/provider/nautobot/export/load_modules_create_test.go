@@ -129,7 +129,7 @@ func TestCreateModuleFromCani_CreatesOn201(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeModule)
 
 	module, inv, createdDeviceIDs := newModuleFixture("compute-001")
 
@@ -190,7 +190,7 @@ func TestCreateModuleFromCani_DryRunSkipsCreate(t *testing.T) {
 	cfg, modPostCalls := defaultModuleCfg(http.StatusCreated)
 	e, cleanup := newExporterWithServer(t, moduleCreateServer(cfg, modPostCalls))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeModule)
 	e.Options.DryRun = true
 
 	module, inv, createdDeviceIDs := newModuleFixture("compute-001")

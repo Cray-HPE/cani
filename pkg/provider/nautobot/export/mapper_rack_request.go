@@ -46,7 +46,7 @@ func (m *DeviceMapper) MapToWritableRackRequest(device *devicetypes.CaniDeviceTy
 	}
 
 	// Resolve status
-	status, err := m.resolveStatus(device)
+	status, err := m.resolveStatus(device, contentTypeRack)
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve status for rack %s: %w", device.Name, err)
 	}

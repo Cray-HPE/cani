@@ -98,7 +98,7 @@ func TestResolveStatusNoDefaultNoCreate(t *testing.T) {
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultStatus: ""})
 	dev := &devicetypes.CaniDeviceType{}
 
-	_, err := mapper.resolveStatus(dev)
+	_, err := mapper.resolveStatus(dev, contentTypeDevice)
 	if err == nil {
 		t.Fatal("expected error when no status and no default")
 	}
@@ -175,12 +175,12 @@ func TestResolveStatusAutoCreateActive(t *testing.T) {
 	cache.SetCreateStatuses(true)
 	// Pre-populate cache with "Active" so the lookup succeeds
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
 	dev := &devicetypes.CaniDeviceType{} // no status set
-	item, err := mapper.resolveStatus(dev)
+	item, err := mapper.resolveStatus(dev, contentTypeDevice)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -203,7 +203,7 @@ func TestResolveStatusNoAutoCreateFails(t *testing.T) {
 	// createStatuses is false by default
 	mapper := NewDeviceMapper(cache, &MapperOpts{})
 	dev := &devicetypes.CaniDeviceType{} // no status set, no default
-	_, err := mapper.resolveStatus(dev)
+	_, err := mapper.resolveStatus(dev, contentTypeDevice)
 	if err == nil {
 		t.Fatal("expected error when no status and no auto-create")
 	}

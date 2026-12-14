@@ -119,7 +119,7 @@ func (e *Exporter) createLocationFromCani(
 	if statusName == "" {
 		statusName = "Active"
 	}
-	status, err := e.Cache.GetStatus(statusName)
+	status, err := e.Cache.GetStatusFor(statusName, contentTypeLocation)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("failed to resolve status %q: %w", statusName, err)
 	}

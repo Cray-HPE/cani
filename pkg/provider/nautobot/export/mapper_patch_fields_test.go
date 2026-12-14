@@ -56,7 +56,7 @@ func TestMapToPatchRequestSerial(t *testing.T) {
 	cache.locations["DC-PS"] = &CachedItem{ID: locID, Name: "DC-PS"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -105,7 +105,7 @@ func TestMapToPatchRequestAssetTag(t *testing.T) {
 	cache.locations["DC-AT"] = &CachedItem{ID: locID, Name: "DC-AT"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -211,7 +211,7 @@ func TestMapToPatchRequestSerialAssetComments(t *testing.T) {
 	cache.locations["DC-01"] = &CachedItem{ID: locID, Name: "DC-01"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}

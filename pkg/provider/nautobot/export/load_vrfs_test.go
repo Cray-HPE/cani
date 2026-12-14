@@ -246,3 +246,39 @@ func TestEnsureVRFDeviceAssignment_SkipsWhenPresent(t *testing.T) {
 		t.Fatalf("ensureVRFDeviceAssignment() error = %v", err)
 	}
 }
+
+// TestVRFRequest_LeavesOffAStatusVRFsMayNotUse verifies that a VRF whose
+// status does not list VRFs is built without the status, and that a warning
+// names both, when create_statuses is off.
+//
+// Why it matters: a status reference Nautobot refuses takes the VRF with it,
+// and a status dropped in silence leaves a VRF that differs from the
+// inventory with nothing to say why.
+// Inputs: a VRF with the status Reserved, which the fake Nautobot lists for
+// dcim.rack alone, with create_statuses off.
+// Outputs: a request with no status, and a warning naming the VRF, the
+// status and ipam.vrf.
+// Data choice: the status exists, so only its content types keep it off.
+func TestVRFRequest_LeavesOffAStatusVRFsMayNotUse(t *testing.T) {
+	// Arrange.
+	e, _, cleanup := statusExporter(t, "Reserved", contentTypeRack)
+	defer cleanup()
+	logged := captureClog(t)
+	vrf := &devicetypes.CaniVRF{Name: "blue", ObjectMeta: devicetypes.ObjectMeta{Status: "Reserved"}}
+
+	// Act.
+	req, err := e.vrfRequest(vrf, uuid.New())
+
+	// Assert.
+	if err != nil {
+		t.Fatalf("vrfRequest() error = %v", err)
+	}
+	if req.Status != nil {
+		t.Errorf("request status = %+v, want none", req.Status)
+	}
+	for _, want := range []string{`VRF blue: status "Reserved" not sent`, contentTypeVRF} {
+		if !strings.Contains(logged.String(), want) {
+			t.Errorf("log = %q, want it to contain %q", logged.String(), want)
+		}
+	}
+}

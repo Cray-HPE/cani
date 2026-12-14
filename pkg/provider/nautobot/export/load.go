@@ -664,9 +664,9 @@ func (e *Exporter) createRackFromCaniRack(ctx context.Context, rack *devicetypes
 	if statusName == "" {
 		statusName = "Active"
 	}
-	status, err := e.Cache.GetStatus(statusName)
-	if err != nil || status == nil {
-		return uuid.Nil, fmt.Errorf("status '%s' not found", statusName)
+	status, err := e.Cache.GetStatusFor(statusName, contentTypeRack)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("failed to resolve status %q: %w", statusName, err)
 	}
 
 	// Build the request

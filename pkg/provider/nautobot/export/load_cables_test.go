@@ -117,7 +117,7 @@ func cableServer(existStatus, createStatus int, postCalls *int) http.HandlerFunc
 // resolves its status reference without HTTP.
 func seedConnectedStatus(e *Exporter) uuid.UUID {
 	id := uuid.New()
-	e.Cache.statuses["Connected"] = &CachedItem{ID: id, Name: "Connected"}
+	e.Cache.statuses["Connected"] = &CachedItem{ID: id, Name: "Connected", ContentTypes: []string{contentTypeCable}}
 	return id
 }
 

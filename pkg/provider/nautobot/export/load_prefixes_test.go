@@ -58,12 +58,20 @@ type wireIDRef struct {
 }
 
 // seedActiveStatus pre-populates the "Active" status in the cache so the
-// create paths resolve it without an extra HTTP round-trip. Returns the
-// Nautobot status ID the exporter is expected to reference.
-func seedActiveStatus(t *testing.T, e *Exporter) uuid.UUID {
+// create paths resolve it without an extra HTTP round-trip. The status lists
+// contentTypes or, when none are given, the content type of every kind of
+// object the exporter makes Active. Returns the Nautobot status ID the
+// exporter is expected to reference.
+func seedActiveStatus(t *testing.T, e *Exporter, contentTypes ...string) uuid.UUID {
 	t.Helper()
+	if len(contentTypes) == 0 {
+		contentTypes = []string{
+			contentTypeLocation, contentTypeRack, contentTypeDevice, contentTypeModule, contentTypeInterface,
+			contentTypeVRF, contentTypeVLAN, contentTypePrefix, contentTypeIPAddress,
+		}
+	}
 	id := uuid.New()
-	e.Cache.statuses["Active"] = &CachedItem{ID: id, Name: "Active"}
+	e.Cache.statuses["Active"] = &CachedItem{ID: id, Name: "Active", ContentTypes: contentTypes}
 	return id
 }
 
@@ -133,7 +141,7 @@ func TestLoadPrefixes_SendsCorrectPayloadAndResolvesParent(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	statusID := seedActiveStatus(t, e)
+	statusID := seedActiveStatus(t, e, contentTypePrefix)
 	nsID := uuid.New()
 	seedGlobalNamespace(e, nsID)
 

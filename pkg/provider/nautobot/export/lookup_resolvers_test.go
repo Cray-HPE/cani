@@ -117,8 +117,8 @@ func TestGetDeviceType_NotFoundWithoutCreateReturnsError(t *testing.T) {
 // caching the resolved status avoids repeated lookups across a single export.
 // Inputs: name "Active" with the server returning one match and create flags off.
 // Outputs: a *CachedItem carrying the status UUID, with "Active" present in the
-// statuses cache. Data choice: createStatuses is off so the content-type
-// reconciliation branch is skipped, isolating the plain resolve-and-cache path.
+// statuses cache. Data choice: a single matching result is the plain
+// resolve-and-cache path.
 func TestGetStatus_FetchesAndCaches(t *testing.T) {
 	stID := uuid.New()
 	var calls int
@@ -313,56 +313,6 @@ func TestGetDeviceByName_NotFoundReturnsNilNil(t *testing.T) {
 	}
 	if item != nil {
 		t.Errorf("expected nil item for a missing device, got %+v", item)
-	}
-}
-
-// reconcileServer answers a resolver lookup when auto-create reconciliation is
-// enabled: the GET list returns one matching item carrying no content_types (so
-// every required type is "missing" and a PATCH is forced), and the PATCH returns
-// the updated item. patchCalls counts only the PATCH requests.
-func reconcileServer(id uuid.UUID, name string, patchCalls *int) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.Method == http.MethodPatch {
-			*patchCalls++
-			w.WriteHeader(http.StatusOK)
-			_, _ = fmt.Fprint(w, patchedRefJSON(id, name))
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-		_, _ = fmt.Fprintf(w, `{"count":1,"results":[%s]}`, refObjectJSON(id, name))
-	}
-}
-
-// TestGetStatus_ReconcilesMissingContentTypes verifies that, with createStatuses
-// enabled, GetStatus patches an existing status to add the content types it is
-// missing and returns the reconciled item.
-//
-// Why it matters: a shared status like "Active" must cover every object type the
-// export touches (devices, modules, racks, prefixes, IPs, VLANs); if GetStatus
-// skipped the reconciliation it would resolve a status that some objects could
-// not legally reference, failing the export downstream.
-// Inputs: name "Active" with createStatuses=true, a server returning the status
-// with no content types (forcing all required types to be missing) and accepting
-// the PATCH. Outputs: a reconciled *CachedItem and exactly one PATCH. Data
-// choice: an empty content_types list is the strongest trigger because it makes
-// every required type missing, guaranteeing the update branch runs.
-func TestGetStatus_ReconcilesMissingContentTypes(t *testing.T) {
-	stID := uuid.New()
-	var patchCalls int
-	e, cleanup := newExporterWithServer(t, reconcileServer(stID, "Active", &patchCalls))
-	defer cleanup()
-	e.Cache.createStatuses = true
-
-	item, err := e.Cache.GetStatus("Active")
-	if err != nil {
-		t.Fatalf("GetStatus() error = %v", err)
-	}
-	if item == nil || item.ID != stID {
-		t.Fatalf("expected reconciled status %s, got %+v", stID, item)
-	}
-	if patchCalls != 1 {
-		t.Errorf("expected exactly one PATCH to add missing content types, got %d", patchCalls)
 	}
 }
 

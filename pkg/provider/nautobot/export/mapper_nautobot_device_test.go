@@ -63,7 +63,7 @@ func TestMapToNautobotDeviceFull(t *testing.T) {
 	cache.locationsMu.Unlock()
 
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	cache.rolesMu.Lock()
@@ -132,7 +132,7 @@ func TestMapToNautobotDeviceWithCustomFields(t *testing.T) {
 	cache.locations["DC-CF"] = &CachedItem{ID: locID, Name: "DC-CF"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -198,7 +198,7 @@ func TestMapToNautobotDeviceComments(t *testing.T) {
 	cache.locations["DC-C"] = &CachedItem{ID: locID, Name: "DC-C"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -250,7 +250,7 @@ func TestMapToNautobotDeviceSerialAndAssetTag(t *testing.T) {
 	cache.locations["DC-SA"] = &CachedItem{ID: locID, Name: "DC-SA"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}

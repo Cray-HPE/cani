@@ -130,7 +130,7 @@ func TestCreateLocation_CreatesAndCaches(t *testing.T) {
 	locID := uuid.New()
 	e, cleanup := newExporterWithServer(t, locationServer(locTypeID, locID))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeLocation)
 
 	item, err := e.Cache.CreateLocation("DC1")
 	if err != nil {

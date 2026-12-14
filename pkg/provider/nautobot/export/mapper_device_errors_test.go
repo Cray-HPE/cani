@@ -100,7 +100,7 @@ func TestMapToNautobotDeviceNoDeviceType(t *testing.T) {
 	cache.locations["DC"] = &CachedItem{ID: locID, Name: "DC"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -224,7 +224,7 @@ func TestMapToNautobotDeviceNoRole(t *testing.T) {
 	cache.locations["DC-R"] = &CachedItem{ID: locID, Name: "DC-R"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	// No role cached, no default → error
@@ -351,7 +351,7 @@ func TestMapToWritableDeviceRequestNoRole(t *testing.T) {
 	cache.locations["DC-WR2"] = &CachedItem{ID: locID, Name: "DC-WR2"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

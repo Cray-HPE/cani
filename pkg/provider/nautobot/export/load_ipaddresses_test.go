@@ -120,7 +120,7 @@ func TestLoadIPAddresses_CreatesAddressAndAssignsToInterface(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	statusID := seedActiveStatus(t, e)
+	statusID := seedActiveStatus(t, e, contentTypeIPAddress)
 	nsID := uuid.New()
 	seedGlobalNamespace(e, nsID)
 	// Pre-cache the resolved interface so assignment skips its own lookup.

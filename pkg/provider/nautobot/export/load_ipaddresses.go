@@ -131,7 +131,7 @@ func (e *Exporter) createIPAddress(
 	if statusName == "" {
 		statusName = "Active"
 	}
-	statusItem, err := e.Cache.GetStatus(statusName)
+	statusItem, err := e.Cache.GetStatusFor(statusName, contentTypeIPAddress)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("failed to resolve status %q: %w", statusName, err)
 	}

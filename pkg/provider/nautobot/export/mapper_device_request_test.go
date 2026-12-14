@@ -63,7 +63,7 @@ func TestMapToWritableDeviceRequestFull(t *testing.T) {
 	cache.locationsMu.Unlock()
 
 	cache.statusesMu.Lock()
-	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned"}
+	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	cache.rolesMu.Lock()
@@ -136,7 +136,7 @@ func TestMapToWritableDeviceRequestWithRack(t *testing.T) {
 	cache.locationsMu.Unlock()
 
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	cache.rolesMu.Lock()
@@ -202,7 +202,7 @@ func TestMapToWritableDeviceRequestCustomFields(t *testing.T) {
 	cache.locations["DC-WR"] = &CachedItem{ID: locID, Name: "DC-WR"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -263,7 +263,7 @@ func TestMapToWritableDeviceRequestSerial(t *testing.T) {
 	cache.locations["DC-WS2"] = &CachedItem{ID: locID, Name: "DC-WS2"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -324,7 +324,7 @@ func TestMapToWritableDeviceRequestNoParentNoRack(t *testing.T) {
 	cache.locations["DC-Rack"] = &CachedItem{ID: locID, Name: "DC-Rack"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}

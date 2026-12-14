@@ -84,7 +84,7 @@ Locations are **exported as first-class objects** in Phase 0. `loadLocations()` 
 | `Racks` | `[]uuid.UUID` | — | Cani-Internal | Rebuilt from `CaniRackType.Location` |
 | `Nestable` | `bool` | — | Cani-Internal | Location-type definition hint; export resolves the registered definition by `LocationType` |
 | `ContentTypes` | `[]string` | — | Cani-Internal | Controls placement resolution for racks, devices, and modules |
-| `Status` | `string` | `Location.Status` (FK) | **Mapped** | Falls back to provider default |
+| `Status` | `string` | `Location.Status` (FK) | **Mapped** | Falls back to provider default. Resolved for `dcim.location` (§5, Statuses) |
 | `Role` | `string` | — | Cani-Internal | Nautobot 3.x Location has no role field |
 | `Facility` | `string` | `Location.Facility` | **Mapped** | Mapped when non-empty |
 | `Description` | `string` | `Location.Description` | **Mapped** | Mapped when non-empty |
@@ -136,7 +136,7 @@ Nautobot does **not** have a separate `RackType` model — it uses an enum on th
 | `TopZoneHeight` | `int` | — | Cani-Internal | CANI rack-layout metadata |
 | `BottomZoneHeight` | `int` | — | Cani-Internal | CANI rack-layout metadata |
 | `Location` | `uuid.UUID` | `Rack.Location` (FK) | **Mapped** | Resolves the inventory location; descends to a child type that supports racks, then falls back to provider default |
-| `Status` | `string` | `Rack.Status` (FK) | **Mapped** | Falls back to provider default |
+| `Status` | `string` | `Rack.Status` (FK) | **Mapped** | Falls back to provider default. Resolved for `dcim.rack` (§5, Statuses) |
 | `Role` | `string` | `Rack.Role` (FK) | **Mapped** | Sent on create, resolved by name (`setRackRole()` in `export/rack_role.go`). A role must list `dcim.rack` before a rack may use it; the content type is added when `create_roles` is set (`GetRoleFor()`), and otherwise a role without it is named in a warning, left off the rack and counted (`RackRolesSkipped`) so the rack and its devices are still created. Import resolves the role name. An existing rack is not updated, so its role is not reconciled |
 | `RackType` | `string` | `Rack.Type` | **Mapped** | Nautobot enum: `2-post-frame`, `4-post-cabinet`, etc. |
 | `Serial` | `string` | `Rack.Serial` | **Mapped** | Mapped when non-empty |
@@ -173,7 +173,7 @@ This type conflates **template fields** (from the YAML library, used to auto-cre
 | `Slug` | `string` | — | **Mapped** (indirectly) | Resolves `Device.DeviceType` FK via cache lookup |
 | `Serial` | `string` | `Device.Serial` | **Mapped** | |
 | `AssetTag` | `string` | `Device.AssetTag` | **Mapped** | |
-| `Status` | `string` | `Device.Status` (FK) | **Mapped** | Falls back to provider default, then "Active" |
+| `Status` | `string` | `Device.Status` (FK) | **Mapped** | Falls back to provider default, then "Active". Resolved for `dcim.device` (§5, Statuses) |
 | `Role` | `string` | `Device.Role` (FK) | **Mapped** | The `Role` field is the only source; without one the provider default applies, then `Generic` when roles are created. A role held in `ProviderMetadata` is not read. Resolved for `dcim.device` (§5, Roles) |
 | `Parent` | `uuid.UUID` | `Device.Rack` (FK) or `Device.ParentBay` | **Mapped** | Overloaded: mapper checks Racks first, then Devices. A device parent is exported by installing the child in the parent's bay (Phase 2b) |
 | `ParentBay` | `string` | `Device.parent_bay` (read) / `DeviceBay.Name`, `DeviceBay.InstalledDevice` (write) | **Mapped** | Bay occupied in the parent device. Export: Phase 2b sets the named bay's `installed_device`. Import: `ApplyDeviceBays()` sets `Parent` + `ParentBay` from each occupied bay |
@@ -244,7 +244,7 @@ Exported in Phase 4 by `loadModules()` in `export/load_modules.go`, spares first
 | `Location` | `uuid.UUID` | `Module.location` (FK) | **Mapped** | Sent only for a spare (no parent). An installed module inherits its parent's location; an authored location that differs from the parent's is stale and is reported as a warning, since the parent's location governs and refusing the write would leave an inventory whose device moved with no repair. A spare's location must exist and admit modules; export descends to a descendant whose type holds modules (then the default location) as it does for devices, and `RemoveLocation` refuses a location that stores spares, as Nautobot's `PROTECT` does |
 | `Serial` | `string` | `Module.Serial` | **Mapped** | Mapped when non-empty |
 | `AssetTag` | `string` | `Module.AssetTag` | **Mapped** | Mapped when non-empty |
-| `Status` | `string` | `Module.Status` (FK) | **Mapped** | Falls back to provider default |
+| `Status` | `string` | `Module.Status` (FK) | **Mapped** | Falls back to provider default. Resolved for `dcim.module` (§5, Statuses) |
 | `Role` | `string` | `Module.Role` (FK) | **Mapped** | Resolved by name when non-empty, for `dcim.module` (§5, Roles) |
 | `Tenant` | `string` | `Module.Tenant` (FK) | Not Mapped | |
 | `Tags` | `[]string` | `Module.Tags` | Not Mapped | |
@@ -279,7 +279,7 @@ Cables use a library mechanism identical to devices: a slug/part-number resolves
 | `LengthUnit` | `string` | `Cable.LengthUnit` | **Mapped** | m, cm, ft, in |
 | `Weight` / `WeightUnit` | `float64` / `string` | — | Cani-Internal | No Nautobot equivalent |
 | `Color` | `string` | `Cable.Color` | **Mapped** | RGB hex string, mapped when non-empty |
-| `Status` | `string` | `Cable.Status` (FK) | **Mapped** | "connected"→"Connected", "planned"→"Planned" |
+| `Status` | `string` | `Cable.Status` (FK) | **Mapped** | "connected"→"Connected", "planned"→"Planned". Resolved for `dcim.cable` (§5, Statuses) |
 | `TerminationA` | `uuid.UUID` | `Cable.TerminationAId` (FK) | **Mapped** | Resolved through device→interface chain; the interface's recorded owner (`CaniInterface.ModuleID`) decides whether export looks the port up on a module or on the device |
 | `TerminationAType` | `string` | `Cable.TerminationAType` | Partial | Hardcoded to `"dcim.interface"` |
 | `TerminationB` | `uuid.UUID` | `Cable.TerminationBId` (FK) | **Mapped** | Same chain |
@@ -551,7 +551,7 @@ namespace, which is resolved first).
 | `Namespace` | `string` | `VRF.namespace` (FK) | **Mapped** | Scope of the VRF's identity; empty means `Global` and the v1alpha7 migration stamps it. Import resolves the reference by name and leaves out a VRF whose namespace is unknown, reporting it in `TransformResult.Warnings`, rather than filing it under `Global`. Export resolves the namespace before the VRF lookup, creating a missing one on a real run and planning it on a dry run, and a namespace lookup failure fails the VRF rather than defaulting it |
 | `Description` | `string` | `VRF.description` | **Mapped** | Mapped when non-empty |
 | `Devices` | `[]uuid.UUID` | `VRFDeviceAssignment` (M2M) | **Mapped** | Exported via `ensureVRFDeviceAssignment()` in `load_vrfs.go`; imported via `FetchVRFDeviceAssignments()` + `MapVRFs()` |
-| `Status` | `string` | `VRF.status` (FK) | **Mapped** | Resolved by name |
+| `Status` | `string` | `VRF.status` (FK) | **Mapped** | Resolved by name when non-empty, for `ipam.vrf` (§5, Statuses); a status VRFs may not use is left off, which a warning names |
 | `Tags` | `[]string` | `VRF.tags` | **Mapped** | Import resolves tag names (`LinkTags`); export sends them via the shared tag resolver |
 | `CustomFields` | `map[string]any` | `VRF.custom_fields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
 | `ExternalIDs` | `map[string]uuid.UUID` | — | Cani-Internal | Tracks the source Nautobot UUID |
@@ -571,7 +571,7 @@ location).
 | `Name` | `string` | `VLAN.name` | **Mapped** | |
 | `Description` | `string` | `VLAN.description` | **Mapped** | Mapped when non-empty |
 | `Location` | `uuid.UUID` | `VLANLocationAssignment.location` | **Mapped** | Import resolves the first valid assignment; export sends `VLANRequest.location`, which creates the assignment, and retries unscoped on rejection |
-| `Status` | `string` | `VLAN.status` (FK) | **Mapped** | Resolved by name; falls back to provider default then `"Active"` |
+| `Status` | `string` | `VLAN.status` (FK) | **Mapped** | Resolved by name, for `ipam.vlan` (§5, Statuses); falls back to provider default then `"Active"` |
 | `Role` | `string` | `VLAN.role` (FK) | **Mapped** | Resolved by name when non-empty, for `ipam.vlan` (§5, Roles) |
 | `Tags` | `[]string` | `VLAN.tags` | Partial | Import resolves tag names (`LinkTags`); export does not send them |
 | `CustomFields` | `map[string]any` | `VLAN.custom_fields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
@@ -605,7 +605,7 @@ Its VRF memberships become `VRFPrefixAssignment` records
 | `VRF` | `string` | — | Legacy | Pre-v1alpha7 single VRF name. The migration folds it into `VRFs` when exactly one VRF of that name exists in the namespace; otherwise it is retained and reported as an unresolved conflict rather than guessed, by validation and again by export. `add prefix --vrf` no longer writes it |
 | `VRFs` | `[]uuid.UUID` | `VRFPrefixAssignment` (M2M) | **Mapped** | Canonical VRF memberships, validated to exist in the prefix's namespace; written by `add prefix --vrf` and `update prefix --vrf`/`--remove-vrf`. Import reads them from the `VRFPrefixAssignment` records, skipping a VRF that was not imported, and is authoritative: a re-import replaces the list, so a membership added locally and not yet exported is removed. Export creates the records idempotently (find-or-create per VRF/prefix pair, for new and existing prefixes) |
 | `Parent` | `uuid.UUID` | `Prefix.parent` (FK) | **Mapped** | Import preserves the Nautobot parent (none when that parent was not imported); derivation fills only a missing parent, stays inside the namespace and tie-breaks equal lengths on UUID; exported parent-first |
-| `Status` | `string` | `Prefix.status` (FK) | **Mapped** | Resolved by name; falls back to provider default then `"Active"` |
+| `Status` | `string` | `Prefix.status` (FK) | **Mapped** | Resolved by name, for `ipam.prefix` (§5, Statuses); falls back to provider default then `"Active"` |
 | `Role` | `string` | `Prefix.role` (FK) | **Mapped** | Resolved by name when non-empty, for `ipam.prefix` (§5, Roles) |
 | `Tenant` | `string` | `Prefix.tenant` (FK) | Not Mapped | |
 | `Tags` | `[]string` | `Prefix.tags` | Partial | Import resolves tag names (`LinkTags`); export does not send them |
@@ -641,7 +641,7 @@ intended namespace, and the parent is remapped to its canonical inventory UUID.
 | `Parent` | `uuid.UUID` | `IPAddress.parent` (FK) | **Mapped** | Preserved from Nautobot on import; otherwise derived inside the intended namespace; resolved on export and required for it |
 | `Interfaces` | `[]uuid.UUID` | `IPAddressToInterface` rows (`ipam/ip-address-to-interface`) | **Mapped** | Import fetches the join table (`FetchIPAddressToInterfaces`) and links each address to the ports the result placed, device-owned or module-owned, after every port exists (`LinkIPAssignments`); many-to-many (one address on several ports) is kept. On merge the IDs follow a device or module merged onto an existing record to the same-named ports it kept (`ReferenceRemaps.Interfaces`, which cable terminations follow too); the incoming address replaces the local one, assignments included, and an assignment to a port the kept record has no port of that name for is dropped and listed as unresolved rather than refusing the import. Export reads the rows an existing address already has and creates only the missing ones (`IPAssignmentsCreated` / `IPAssignmentsSkipped`); a row on a VM interface is reported and skipped, and the rows' `is_source`/`is_destination`/`is_default`/`is_preferred`/`is_primary`/`is_secondary`/`is_standby` flags are not modelled: import keeps the assignment and names every flag the row sets in `TransformResult.Warnings` |
 | `NATInside` | `uuid.UUID` | `IPAddress.nat_inside` | Not Mapped | Remapped when supplied by another provider, but Nautobot import/export does not populate it |
-| `Status` | `string` | `IPAddress.status` (FK) | **Mapped** | Resolved by name |
+| `Status` | `string` | `IPAddress.status` (FK) | **Mapped** | Resolved by name, for `ipam.ipaddress` (§5, Statuses) |
 | `Tags` | `[]string` | `IPAddress.tags` | Partial | Import resolves tag names (`LinkTags`); export does not send them |
 | `CustomFields` | `map[string]any` | `IPAddress.custom_fields` | **Mapped** | One projection for every write (`customFieldProjection`): the object's custom fields as they are, plus any provider-metadata key `export.provider_metadata_fields` lists; `false`, `0` and `""` are sent; keys the response does not echo are counted as lossy |
 | `ExternalIDs` | `map[string]uuid.UUID` | — | Cani-Internal | Tracks the source Nautobot UUID |
@@ -855,6 +855,19 @@ given a content type no exported object uses. Without the option no role is
 changed: a device or an interface whose role does not list its content type
 fails, and a rack, module, VLAN, prefix or IP address is created without the
 role, which a warning names.
+
+**Statuses.** Every phase that sends a status resolves it with
+`GetStatusFor(name, contentType)` in `export/lookup_status.go`, for the content
+type of the object that carries it: `dcim.location`, `dcim.rack`,
+`dcim.device`, `dcim.module`, `dcim.interface`, `dcim.cable`, `ipam.vrf`,
+`ipam.vlan`, `ipam.prefix` or `ipam.ipaddress`. With `create_statuses` set, a
+status Nautobot lacks is created for that content type alone, and a status
+that does not list it gains it; the update is built from a fresh read of the
+status, so no content type is dropped, and a status is never given a content
+type no exported object uses. Without the option no status is changed: an
+object whose status does not list its content type fails with an error that
+names both, and a VRF is created without the status, which a warning names.
+The pre-flight looks a status up by name alone, with `GetStatus`.
 
 ### Phase 0a: Custom Fields
 

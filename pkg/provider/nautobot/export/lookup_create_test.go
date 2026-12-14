@@ -73,7 +73,7 @@ func TestCreateStatus_CachesCreatedStatus(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	item, err := e.Cache.CreateStatus("Burned-In")
+	item, err := e.Cache.CreateStatus("Burned-In", contentTypeDevice)
 	if err != nil {
 		t.Fatalf("CreateStatus() error = %v", err)
 	}
@@ -104,7 +104,7 @@ func TestCreateStatus_ReturnsErrorOnNon201(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, handler)
 	defer cleanup()
 
-	if _, err := e.Cache.CreateStatus("Burned-In"); err == nil {
+	if _, err := e.Cache.CreateStatus("Burned-In", contentTypeDevice); err == nil {
 		t.Fatal("expected an error when the create responds with 400")
 	}
 }

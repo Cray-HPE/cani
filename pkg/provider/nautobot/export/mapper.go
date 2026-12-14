@@ -119,7 +119,7 @@ func (m *DeviceMapper) MapToNautobotDevice(device *devicetypes.CaniDeviceType) (
 		return nil, fmt.Errorf("failed to resolve location for %s: %w", device.Name, err)
 	}
 
-	status, err := m.resolveStatus(device)
+	status, err := m.resolveStatus(device, contentTypeDevice)
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve status for %s: %w", device.Name, err)
 	}
@@ -178,7 +178,7 @@ func (m *DeviceMapper) MapToWritableDeviceRequest(device *devicetypes.CaniDevice
 		return nil, fmt.Errorf("failed to resolve location for %s: %w", device.Name, err)
 	}
 
-	status, err := m.resolveStatus(device)
+	status, err := m.resolveStatus(device, contentTypeDevice)
 	if err != nil {
 		return nil, fmt.Errorf("failed to resolve status for %s: %w", device.Name, err)
 	}
@@ -274,7 +274,7 @@ func (m *DeviceMapper) MapToPatchRequest(device *devicetypes.CaniDeviceType, exi
 	}
 
 	// Resolve and set status
-	if status, err := m.resolveStatus(device); err == nil {
+	if status, err := m.resolveStatus(device, contentTypeDevice); err == nil {
 		if err := setRefID(&req.Status, status.ID); err != nil {
 			return nil, fmt.Errorf("set status reference for %s: %w", device.Name, err)
 		}
@@ -387,9 +387,10 @@ func (m *DeviceMapper) resolveLocation(device *devicetypes.CaniDeviceType) (*Cac
 	return m.cache.GetLocation(name)
 }
 
-// resolveStatus gets the status ID, using default if device doesn't specify one
+// resolveStatus gets the status ID for an object of contentType, a device or
+// a rack kept as a device, using the default if the device doesn't specify one.
 // If create_statuses is enabled and no status name is available, uses "Active" as the status name
-func (m *DeviceMapper) resolveStatus(device *devicetypes.CaniDeviceType) (*CachedItem, error) {
+func (m *DeviceMapper) resolveStatus(device *devicetypes.CaniDeviceType, contentType string) (*CachedItem, error) {
 	name := device.Status
 	if name == "" {
 		name = m.defaults.DefaultStatus
@@ -403,7 +404,7 @@ func (m *DeviceMapper) resolveStatus(device *devicetypes.CaniDeviceType) (*Cache
 			return nil, fmt.Errorf("status is required (use --default-status)")
 		}
 	}
-	return m.cache.GetStatus(name)
+	return m.cache.GetStatusFor(name, contentType)
 }
 
 // resolveRole gets the role ID, using default if device doesn't specify one.

@@ -186,7 +186,7 @@ func (e *Exporter) vrfRequest(vrf *devicetypes.CaniVRF, namespaceID uuid.UUID) (
 	if err := setRefID(&req.Namespace, namespaceID); err != nil {
 		return req, fmt.Errorf("set VRF namespace reference: %w", err)
 	}
-	if err := e.setVRFStatus(&req, vrf.Status); err != nil {
+	if err := e.setVRFStatus(&req, vrf.Name, vrf.Status); err != nil {
 		return req, err
 	}
 	if err := setRefSlice(&req.Tags, e.Cache.resolveTagRefs(vrf.Tags)); err != nil {
@@ -196,14 +196,16 @@ func (e *Exporter) vrfRequest(vrf *devicetypes.CaniVRF, namespaceID uuid.UUID) (
 	return req, nil
 }
 
-// setVRFStatus references the named status when it resolves; an unknown
-// status is left unset.
-func (e *Exporter) setVRFStatus(req *nautobotapi.VRFRequest, status string) error {
+// setVRFStatus references the named status when VRFs may use it. A status
+// that cannot be resolved is named in a warning and left off, so the VRF is
+// still created.
+func (e *Exporter) setVRFStatus(req *nautobotapi.VRFRequest, vrf, status string) error {
 	if status == "" {
 		return nil
 	}
-	statusItem, err := e.Cache.GetStatus(status)
-	if err != nil || statusItem == nil {
+	statusItem, err := e.Cache.GetStatusFor(status, contentTypeVRF)
+	if err != nil {
+		clog.Warn("VRF %s: status %q not sent: %v", vrf, status, err)
 		return nil
 	}
 	if err := setRefID(&req.Status, statusItem.ID); err != nil {

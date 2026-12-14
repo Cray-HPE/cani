@@ -73,7 +73,7 @@ func (e *Exporter) createCaniCableType(ctx context.Context, cableID uuid.UUID, c
 		result.CablesCreated++
 		return nil
 	}
-	statusID, err := e.statusRef(cableStatusName(cable))
+	statusID, err := e.statusRef(cableStatusName(cable), contentTypeCable)
 	if err != nil {
 		return err
 	}

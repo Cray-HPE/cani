@@ -228,11 +228,11 @@ func TestStatusRef_BuildsReferenceFromCachedStatus(t *testing.T) {
 	cache := NewLookupCache(nil)
 	statusID := uuid.New()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeInterface}}
 	cache.statusesMu.Unlock()
 
 	e := &Exporter{Cache: cache}
-	got, err := e.statusRef("Active")
+	got, err := e.statusRef("Active", contentTypeInterface)
 	if err != nil {
 		t.Fatalf("statusRef() error = %v", err)
 	}
@@ -258,7 +258,7 @@ func TestStatusRef_ReturnsErrorWhenStatusUnresolvable(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{"count":0,"results":[]}`))
 	defer cleanup()
 
-	if _, err := e.statusRef("Nonexistent"); err == nil {
+	if _, err := e.statusRef("Nonexistent", contentTypeInterface); err == nil {
 		t.Fatal("expected an error when the status cannot be resolved")
 	}
 }

@@ -110,7 +110,7 @@ func TestCreateInterfacesBulk_CreatesWholeBatchAndCaches(t *testing.T) {
 	var postCalls int
 	e, cleanup := newExporterWithServer(t, bulkArrayServer(&postCalls, http.StatusCreated, created))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeInterface)
 
 	result := &LoadResult{}
 	if err := e.createInterfacesBulk(context.Background(), items, result); err != nil {

@@ -178,6 +178,20 @@ the kinds of object that use it:
   not list its kind is not exported. A rack, a module, a VLAN, a prefix or an
   IP address is exported without the role, and a warning names it.
 
+### Statuses
+
+A Nautobot status lists the kinds of object that may use it, as a role does,
+and Nautobot refuses an object whose status does not list its kind. Export
+gives a status only the kinds of object that use it:
+
+- With `create_statuses`, the default, a status Nautobot lacks is created for
+  the kind of the first object that uses it, and a status gains a kind only
+  when an object of that kind uses it. A status that already lists the kind is
+  left as it is, and a kind is never taken away from a status.
+- Without it, export changes no status. An object whose status does not list
+  its kind is not exported, and the error names the status and the kind. A VRF
+  is exported without the status, and a warning names it.
+
 ### IP address assignments and primary IPs
 
 Import reads the `ipam/ip-address-to-interface` join table (a Nautobot
