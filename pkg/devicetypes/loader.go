@@ -10,42 +10,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// LoadAll loads hardware types from all configured sources in priority order:
-//  1. Built-in (embedded) types — always loaded first.
-//  2. Local directory types — loaded from each entry in typesDirs.
-//  3. Remote git repo types — cloned/pulled then loaded from each entry in typesRepos.
-//
-// When typesRepoPull is false each repo is cloned on first use but never pulled.
-// Types registered first win; duplicates by slug are skipped.
-func LoadAll(typesDirs, typesRepos []string, typesRepoClone, typesRepoPull bool) error {
-	// 1. Built-in types are always available
-	if err := LoadEmbedded(); err != nil {
-		return fmt.Errorf("loading embedded types: %w", err)
-	}
-
-	// 2. Optional local directories
-	for _, dir := range typesDirs {
-		if dir == "" {
-			continue
-		}
-		if err := LoadFromDir(dir, "local:"+dir); err != nil {
-			return fmt.Errorf("loading types from dir %s: %w", dir, err)
-		}
-	}
-
-	// 3. Optional remote git repositories
-	for _, repo := range typesRepos {
-		if repo == "" {
-			continue
-		}
-		if err := LoadFromGitRepo(repo, typesRepoClone, typesRepoPull); err != nil {
-			return fmt.Errorf("loading types from git %s: %w", repo, err)
-		}
-	}
-
-	return nil
-}
-
 // librarySubDirs are the subdirectories of a type library that LoadFromDir
 // reads, each with its loader. A git clone of a library checks out only these
 // directories (gitClone), so a directory added here is also what a clone

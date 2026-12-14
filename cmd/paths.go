@@ -27,6 +27,7 @@
 package cmd
 
 import (
+	"os"
 	"path/filepath"
 
 	"github.com/Cray-HPE/cani/internal/core"
@@ -63,4 +64,14 @@ func datastorePath(flagValue, configured string, paths xdg.Paths) (string, error
 		return configured, nil
 	}
 	return paths.Datastore(), nil
+}
+
+// legacyTypesDir returns the directory type repositories have been cloned into
+// so far, or "" when the home directory is unknown.
+func legacyTypesDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, core.CfgDir, "types-cache")
 }

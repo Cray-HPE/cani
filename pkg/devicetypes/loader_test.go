@@ -362,9 +362,9 @@ func TestLoadFromDirNonexistentRoot(t *testing.T) {
 // ---------- LoadAll ----------
 
 func TestLoadAllHappyPath(t *testing.T) {
-	// Embedded types were loaded by init(); LoadAll(nil,nil,false,false) should succeed
+	// Embedded types were loaded by init(); LoadAll with no options should succeed
 	// with no extra sources and leave embedded types intact.
-	err := LoadAll(nil, nil, false, false)
+	err := LoadAll(LoadOptions{})
 	if err != nil {
 		t.Fatalf("LoadAll returned error: %v", err)
 	}
@@ -386,7 +386,7 @@ func TestLoadAllFailsOnBadDir(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(devDir, 0o755) })
 
-	err := LoadAll([]string{tmp}, nil, false, false)
+	err := LoadAll(LoadOptions{TypesDirs: []string{tmp}})
 	if err == nil {
 		t.Error("expected error when device-types dir is unreadable, got nil")
 	}
@@ -412,7 +412,7 @@ func TestLoadAllWithDirsAndEmptyEntries(t *testing.T) {
 	writeYAML(t, filepath.Join(root, "device-types", "d.yaml"),
 		"slug: loadall-dev\nmanufacturer: Test\n")
 
-	err := LoadAll([]string{"", root}, []string{""}, false, false)
+	err := LoadAll(LoadOptions{TypesDirs: []string{"", root}, TypesRepos: []string{""}})
 	if err != nil {
 		t.Fatalf("LoadAll returned error: %v", err)
 	}

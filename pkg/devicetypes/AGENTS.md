@@ -53,6 +53,7 @@ The devicetypes package is a **foundational piece** of CANI. It defines the data
 | `loader.go` | Loads embedded YAML definitions at init |
 | `embed.go` | `embed.FS` directives for YAML directories |
 | `gitloader.go` | Loads definitions from a git repository |
+| `load_options.go` | `LoadOptions` and `LoadAll`: the sources hardware types are loaded from. The caller passes the directory for cloned repositories; this package imports nothing from `internal/` |
 
 ## Embedded YAML Directories
 
