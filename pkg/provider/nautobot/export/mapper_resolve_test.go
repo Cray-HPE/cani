@@ -125,13 +125,13 @@ func TestResolveStatusCacheHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	statusID := uuid.New()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultStatus: "Active"})
 	dev := &devicetypes.CaniDeviceType{}
 
-	item, err := mapper.resolveStatus(dev)
+	item, err := mapper.resolveStatus(dev, contentTypeDevice)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -153,13 +153,13 @@ func TestResolveStatusExplicit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	statusID := uuid.New()
 	cache.statusesMu.Lock()
-	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned"}
+	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultStatus: "Active"})
 	dev := &devicetypes.CaniDeviceType{ObjectMeta: devicetypes.ObjectMeta{Status: "Planned"}}
 
-	item, err := mapper.resolveStatus(dev)
+	item, err := mapper.resolveStatus(dev, contentTypeDevice)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -413,7 +413,7 @@ func TestResolveLocalStatusHit(t *testing.T) {
 	cache := NewLookupCache(nil)
 	statusID := uuid.New()
 	cache.statusesMu.Lock()
-	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned"}
+	cache.statuses["Planned"] = &CachedItem{ID: statusID, Name: "Planned", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{DefaultStatus: "Planned"})

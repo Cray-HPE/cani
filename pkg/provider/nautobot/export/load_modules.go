@@ -171,7 +171,7 @@ func (e *Exporter) previewModuleCreate(ctx context.Context, module *devicetypes.
 	default:
 		clog.DryRun("Would create module type: %s (manufacturer: %s)", model, module.Manufacturer)
 	}
-	if _, err := e.Cache.GetStatus(e.moduleStatusName(module)); err != nil {
+	if _, err := e.Cache.GetStatusFor(e.moduleStatusName(module), contentTypeModule); err != nil {
 		return fmt.Errorf("status resolution: %w", err)
 	}
 	clog.DryRun("Would create module: %s (%s)", module.Label(), placement.describe())
@@ -201,7 +201,7 @@ func (e *Exporter) buildModuleRequest(
 	if err != nil {
 		return req, fmt.Errorf("module type resolution: %w", err)
 	}
-	status, err := e.Cache.GetStatus(e.moduleStatusName(module))
+	status, err := e.Cache.GetStatusFor(e.moduleStatusName(module), contentTypeModule)
 	if err != nil {
 		return req, fmt.Errorf("status resolution: %w", err)
 	}

@@ -81,7 +81,7 @@ func TestCreateVLAN_CreatesWithStatusFallback(t *testing.T) {
 	var captured []byte
 	e, cleanup := newExporterWithServer(t, vlanCreateServer(http.StatusCreated, vlanNID, &captured))
 	defer cleanup()
-	seedActiveStatus(t, e) // empty vlan.Status must fall back to "Active"
+	seedActiveStatus(t, e, contentTypeVLAN) // empty vlan.Status must fall back to "Active"
 
 	// No Status set on the VLAN or in the exporter options: the default applies.
 	vlan := &devicetypes.CaniVLAN{VID: 100, Name: "vlan100"}

@@ -137,7 +137,7 @@ func (e *Exporter) createPrefix(
 	if statusName == "" {
 		statusName = "Active"
 	}
-	statusItem, err := e.Cache.GetStatus(statusName)
+	statusItem, err := e.Cache.GetStatusFor(statusName, contentTypePrefix)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("failed to resolve status %q: %w", statusName, err)
 	}

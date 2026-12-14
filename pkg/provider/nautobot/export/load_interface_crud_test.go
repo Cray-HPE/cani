@@ -91,7 +91,7 @@ func TestCreateInterface_CreatesAndCaches(t *testing.T) {
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusCreated,
 		fmt.Sprintf(`{"id":%q,"name":"eth0","display":"eth0"}`, ifaceID.String())))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeInterface)
 
 	result := &LoadResult{}
 	iface := interfaceSpec{Name: "eth0", Type: "1000base-t", MgmtOnly: true}
@@ -225,7 +225,7 @@ func TestUpdateInterface_UpdatesOn200(t *testing.T) {
 	var calls int
 	e, cleanup := newExporterWithServer(t, jsonHandler(&calls, http.StatusOK, `{"id":"`+uuid.NewString()+`"}`))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeInterface)
 
 	result := &LoadResult{}
 	iface := interfaceSpec{Name: "eth0", Type: "1000base-t", Mac: "00:11:22:33:44:55"}

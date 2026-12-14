@@ -32,16 +32,17 @@ import (
 	nautobotapi "github.com/Cray-HPE/cani/pkg/nautobot"
 )
 
-// CreateStatus creates a new status in Nautobot for use with devices, racks, modules, and IPAM objects.
-func (c *LookupCache) CreateStatus(name string) (*CachedItem, error) {
+// CreateStatus creates a status in Nautobot for one content type, that of
+// the object that first uses it; GetStatusFor adds another when an object of
+// another kind uses the status too.
+func (c *LookupCache) CreateStatus(name, contentType string) (*CachedItem, error) {
 	if c.dryRun {
 		c.statuses[name] = plannedCreate("status", name)
 		return c.statuses[name], nil
 	}
-	clog.Detail("[nautobot] Creating status: %s", name)
+	clog.Detail("[nautobot] Creating status: %s (content type %s)", name, contentType)
 
-	// Status requires content_types to specify what objects it applies to.
-	contentTypes := []string{contentTypeDevice, contentTypeRack, contentTypeModule, contentTypePrefix, contentTypeIPAddress, contentTypeVLAN}
+	contentTypes := []string{contentType}
 
 	createResp, err := c.client.ExtrasStatusesCreateWithResponse(c.ctx,
 		&nautobotapi.ExtrasStatusesCreateParams{},
@@ -60,9 +61,10 @@ func (c *LookupCache) CreateStatus(name string) (*CachedItem, error) {
 
 	if createResp.JSON201 != nil {
 		item := &CachedItem{
-			ID:      toUUID(createResp.JSON201.Id),
-			Name:    createResp.JSON201.Name,
-			Display: *createResp.JSON201.Display,
+			ID:           toUUID(createResp.JSON201.Id),
+			Name:         createResp.JSON201.Name,
+			Display:      *createResp.JSON201.Display,
+			ContentTypes: contentTypes,
 		}
 		c.statuses[name] = item
 		clog.Created("[nautobot] Created status: %s (ID: %s)", name, item.ID)
@@ -136,7 +138,7 @@ func (c *LookupCache) CreateLocation(name string) (*CachedItem, error) {
 	}
 
 	// Resolve a status for the location.
-	status, err := c.GetStatus("Active")
+	status, err := c.GetStatusFor("Active", contentTypeLocation)
 	if err != nil {
 		return nil, fmt.Errorf("cannot create location %q: failed to resolve status: %w", name, err)
 	}

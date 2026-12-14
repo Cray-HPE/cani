@@ -94,9 +94,10 @@ func (c *LookupCache) ListStatuses() ([]*CachedItem, error) {
 	if resp.JSON200 != nil && resp.JSON200.Results != nil {
 		for _, st := range resp.JSON200.Results {
 			item := &CachedItem{
-				ID:      toUUID(st.Id),
-				Name:    st.Name,
-				Display: *st.Display,
+				ID:           toUUID(st.Id),
+				Name:         st.Name,
+				Display:      *st.Display,
+				ContentTypes: st.ContentTypes,
 			}
 			c.statuses[st.Name] = item
 			items = append(items, item)

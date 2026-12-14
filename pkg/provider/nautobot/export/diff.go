@@ -159,7 +159,7 @@ func resolveLocalLocation(device *devicetypes.CaniDeviceType, mapper *DeviceMapp
 
 // resolveLocalStatus resolves the status from the mapper, ignoring errors.
 func resolveLocalStatus(device *devicetypes.CaniDeviceType, mapper *DeviceMapper) *CachedItem {
-	item, err := mapper.resolveStatus(device)
+	item, err := mapper.resolveStatus(device, contentTypeDevice)
 	if err != nil {
 		return nil
 	}

@@ -37,12 +37,15 @@ import (
 const (
 	contentTypeDevice        = "dcim.device"
 	contentTypeRack          = "dcim.rack"
+	contentTypeLocation      = "dcim.location"
 	contentTypeModule        = "dcim.module"
 	contentTypeInterface     = "dcim.interface"
 	contentTypeInventoryItem = "dcim.inventoryitem"
+	contentTypeCable         = "dcim.cable"
 	contentTypePrefix        = "ipam.prefix"
 	contentTypeIPAddress     = "ipam.ipaddress"
 	contentTypeVLAN          = "ipam.vlan"
+	contentTypeVRF           = "ipam.vrf"
 )
 
 // taggableContentTypes lists the Nautobot object types cani attaches tags to:
@@ -78,8 +81,8 @@ type CachedItem struct {
 	CableID uuid.UUID       // For interfaces: the ID of the attached cable (if any)
 	Iface   *interfaceState // For interfaces: the fields --merge compares before a PATCH
 	Planned bool            // Set when a dry run stands in for an object it would create
-	// For roles: the content types Nautobot listed when the role was last
-	// read or written; nil when the role was cached without them.
+	// For roles and statuses: the content types Nautobot listed when the
+	// object was last read or written; nil when it was cached without them.
 	ContentTypes []string
 }
 

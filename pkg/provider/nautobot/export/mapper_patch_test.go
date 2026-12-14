@@ -77,7 +77,7 @@ func TestMapToPatchRequestBasic(t *testing.T) {
 	cache.locations["Site-X"] = &CachedItem{ID: locID, Name: "Site-X"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -150,7 +150,7 @@ func TestMapToPatchRequestNoSlug(t *testing.T) {
 	cache.locations["Site-Y"] = &CachedItem{ID: locID, Name: "Site-Y"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -195,7 +195,7 @@ func TestMapToPatchRequestWithCustomFields(t *testing.T) {
 	cache.locations["DC"] = &CachedItem{ID: locID, Name: "DC"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Generic"] = &CachedItem{ID: roleID, Name: "Generic", ContentTypes: []string{contentTypeDevice}}
@@ -255,7 +255,7 @@ func TestMapToPatchRequestWithRackPositionNoParent(t *testing.T) {
 	cache.locations["DC-RP"] = &CachedItem{ID: locID, Name: "DC-RP"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: roleID, Name: "Server", ContentTypes: []string{contentTypeDevice}}

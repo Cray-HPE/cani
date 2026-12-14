@@ -116,7 +116,7 @@ cani alpha add metadata role ComputeNode --content-types dcim.rack
 Role "ComputeNode" is now registered for dcim.device, dcim.rack
 ```
 
-- Every way in follows this rule: the command and a `role` or `status` row of a [DCIM sheet](../getting_started/dcim_sheet.md#roles-and-statuses). An import from Nautobot registers no role or status; it brings the role and the status each object carries. An export to Nautobot gives each role there only the kinds of object that use it; see [Roles](../providers/nautobot.md#roles) in the Nautobot provider.
+- Every way in follows this rule: the command and a `role` or `status` row of a [DCIM sheet](../getting_started/dcim_sheet.md#roles-and-statuses). An import from Nautobot registers no role or status; it brings the role and the status each object carries. An export to Nautobot gives each role and each status there only the kinds of object that use it; see [Roles](../providers/nautobot.md#roles) and [Statuses](../providers/nautobot.md#statuses) in the Nautobot provider.
 - A name is never registered for less. Registering a name for fewer content types than its entry lists leaves the entry as it is.
 - Registering a name the catalog holds without content types changes nothing. The command answers that the name already exists, and a `role` row that states the name alone leaves the entry as it is, so a sheet that lists its roles by name does not widen them.
 - The colour and the description of an entry are set when it is first added. The command refuses `--color` and `--description` for a name the catalog already holds, and an import does not change them.

@@ -97,7 +97,7 @@ func TestCreateLocationFromCani_CreatesOn201(t *testing.T) {
 	var locPosts int
 	e, cleanup := newExporterWithServer(t, locationCreateHandler(locTypeID, createdLocID, http.StatusCreated, emptyListJSON, &locPosts))
 	defer cleanup()
-	seedActiveStatus(t, e)
+	seedActiveStatus(t, e, contentTypeLocation)
 
 	loc := newCaniLocation("DC1", "Section")
 	// Exercise the optional-field branches.

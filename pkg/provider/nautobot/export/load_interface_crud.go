@@ -36,9 +36,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// statusRef resolves the named Nautobot status to its UUID.
-func (e *Exporter) statusRef(name string) (uuid.UUID, error) {
-	statusItem, err := e.Cache.GetStatus(name)
+// statusRef resolves the named Nautobot status to its UUID, for an object of
+// contentType.
+func (e *Exporter) statusRef(name, contentType string) (uuid.UUID, error) {
+	statusItem, err := e.Cache.GetStatusFor(name, contentType)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("failed to get %s status: %w", name, err)
 	}
@@ -82,7 +83,7 @@ func (e *Exporter) createInterfaceOn(ctx context.Context, owner interfaceOwnerRe
 	}
 
 	// Build status reference - get "Active" status
-	statusID, err := e.statusRef("Active")
+	statusID, err := e.statusRef("Active", contentTypeInterface)
 	if err != nil {
 		return err
 	}
@@ -150,7 +151,7 @@ func (e *Exporter) updateInterface(ctx context.Context, interfaceID uuid.UUID, d
 	}
 
 	// Build status reference - get "Active" status
-	statusID, err := e.statusRef("Active")
+	statusID, err := e.statusRef("Active", contentTypeInterface)
 	if err != nil {
 		return err
 	}

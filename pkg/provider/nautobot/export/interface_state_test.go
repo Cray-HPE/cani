@@ -49,7 +49,7 @@ import (
 func TestInterfaceCurrentSkipsMatchingInterface(t *testing.T) {
 	statusID := uuid.New()
 	cache := NewLookupCache(nil)
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeInterface}}
 	e := &Exporter{Cache: cache}
 	existing := &CachedItem{ID: uuid.New(), Name: "eth0", Iface: &interfaceState{
 		Type: "1000base-t", Mac: "AA:BB:CC:DD:EE:FF", Description: "uplink", StatusID: statusID,
@@ -120,7 +120,7 @@ func TestRemoteInterfaceStateReadsGeneratedShape(t *testing.T) {
 func TestInterfaceCurrentPreservesMACAndClearsRole(t *testing.T) {
 	statusID, roleID := uuid.New(), uuid.New()
 	cache := NewLookupCache(nil)
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeInterface}}
 	cache.roles["management"] = &CachedItem{ID: roleID, Name: "management", ContentTypes: []string{contentTypeInterface}}
 	exporter := &Exporter{Cache: cache}
 	var remote nautobotapi.Interface

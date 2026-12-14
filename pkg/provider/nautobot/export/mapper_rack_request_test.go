@@ -67,7 +67,7 @@ func TestMapToWritableRackRequestBasic(t *testing.T) {
 	cache.locations["Floor-1"] = &CachedItem{ID: locID, Name: "Floor-1"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeRack}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -112,7 +112,7 @@ func TestMapToWritableRackRequestCustomHeight(t *testing.T) {
 	cache.locations["Room-C"] = &CachedItem{ID: locID, Name: "Room-C"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeRack}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -212,7 +212,7 @@ func TestMapToWritableRackRequestCustomFields(t *testing.T) {
 	cache.locations["Room-CF"] = &CachedItem{ID: locID, Name: "Room-CF"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeRack}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -275,7 +275,7 @@ func TestMapToWritableRackRequestDefaultHeight(t *testing.T) {
 	cache.locations["Room-DH"] = &CachedItem{ID: locID, Name: "Room-DH"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: statusID, Name: "Active", ContentTypes: []string{contentTypeRack}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{

@@ -145,7 +145,7 @@ func (e *Exporter) collectNewInterfaces(
 // createInterfacesBulk sends collected interfaces to Nautobot in batches
 // of interfaceBatchSize using POST /dcim/interfaces/ with a JSON array body.
 func (e *Exporter) createInterfacesBulk(ctx context.Context, items []bulkInterfaceItem, result *LoadResult) error {
-	statusItem, err := e.Cache.GetStatus("Active")
+	statusItem, err := e.Cache.GetStatusFor("Active", contentTypeInterface)
 	if err != nil {
 		return fmt.Errorf("failed to get Active status: %w", err)
 	}

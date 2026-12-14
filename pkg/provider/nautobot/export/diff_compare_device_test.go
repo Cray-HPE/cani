@@ -199,7 +199,7 @@ func TestCompareDeviceFieldsTypeDiff(t *testing.T) {
 	cache.locations["Site"] = &CachedItem{ID: uuid.New(), Name: "Site"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -252,7 +252,7 @@ func TestCompareDeviceFieldsStatusDiff(t *testing.T) {
 	remoteStatusID := uuid.New()
 
 	cache.statusesMu.Lock()
-	cache.statuses["Planned"] = &CachedItem{ID: localStatusID, Name: "Planned"}
+	cache.statuses["Planned"] = &CachedItem{ID: localStatusID, Name: "Planned", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.locationsMu.Lock()
 	cache.locations["DC"] = &CachedItem{ID: uuid.New(), Name: "DC"}
@@ -314,7 +314,7 @@ func TestCompareDeviceFieldsRoleDiff(t *testing.T) {
 	cache.locations["DC"] = &CachedItem{ID: uuid.New(), Name: "DC"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 
 	mapper := NewDeviceMapper(cache, &MapperOpts{
@@ -365,7 +365,7 @@ func TestCompareDeviceFieldsLocationDiff(t *testing.T) {
 	cache.locations["Room-Z"] = &CachedItem{ID: localLocID, Name: "Room-Z"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: uuid.New(), Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: uuid.New(), Name: "Server", ContentTypes: []string{contentTypeDevice}}
@@ -422,7 +422,7 @@ func TestCompareDeviceFieldsNoTypeDiffWhenMatching(t *testing.T) {
 	cache.locations["DC"] = &CachedItem{ID: sharedID, Name: "DC"}
 	cache.locationsMu.Unlock()
 	cache.statusesMu.Lock()
-	cache.statuses["Active"] = &CachedItem{ID: sharedID, Name: "Active"}
+	cache.statuses["Active"] = &CachedItem{ID: sharedID, Name: "Active", ContentTypes: []string{contentTypeDevice}}
 	cache.statusesMu.Unlock()
 	cache.rolesMu.Lock()
 	cache.roles["Server"] = &CachedItem{ID: sharedID, Name: "Server", ContentTypes: []string{contentTypeDevice}}

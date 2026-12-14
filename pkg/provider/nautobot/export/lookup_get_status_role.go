@@ -33,8 +33,13 @@ import (
 	nautobotapi "github.com/Cray-HPE/cani/pkg/nautobot"
 )
 
-// GetStatus looks up a status by name and returns its ID
-// If createStatuses is enabled and the status is not found, it will create it.
+// errStatusNotFound is wrapped by GetStatus when Nautobot holds no status of
+// the name.
+var errStatusNotFound = errors.New("status not found")
+
+// GetStatus looks up a status by name and returns its ID and the content
+// types Nautobot lists for it. It neither creates the status nor changes it:
+// GetStatusFor does both, for the kind of object that uses the status.
 func (c *LookupCache) GetStatus(name string) (*CachedItem, error) {
 	c.statusesMu.RLock()
 	if item, ok := c.statuses[name]; ok {
@@ -62,63 +67,19 @@ func (c *LookupCache) GetStatus(name string) (*CachedItem, error) {
 	if resp.StatusCode() != http.StatusOK {
 		return nil, fmt.Errorf("failed to lookup status %s: status %d", name, resp.StatusCode())
 	}
-
-	if resp.JSON200 != nil && resp.JSON200.Results != nil && len(resp.JSON200.Results) > 0 {
-		st := (resp.JSON200.Results)[0]
-
-		// Ensure the status covers all content types the exporter may
-		// need (DCIM + IPAM); patch if any are missing.
-		if c.createStatuses {
-			required := []string{contentTypeDevice, contentTypeModule, contentTypeRack, contentTypePrefix, contentTypeIPAddress, contentTypeVLAN}
-			var missing []string
-			for _, req := range required {
-				found := false
-				for _, ct := range st.ContentTypes {
-					if ct == req {
-						found = true
-						break
-					}
-				}
-				if !found {
-					missing = append(missing, req)
-				}
-			}
-			if len(missing) > 0 {
-				clog.Detail("[nautobot] Status '%s' missing content types %v, updating...", name, missing)
-				updated := append(st.ContentTypes, missing...)
-				c.statusesMu.Unlock()
-				updatedItem, err := c.UpdateStatusContentTypes(toUUID(st.Id), name, updated)
-				c.statusesMu.Lock()
-				if err != nil {
-					clog.Warn("[nautobot] WARNING: Failed to update status '%s' content types: %v", name, err)
-				} else {
-					c.statuses[name] = updatedItem
-					return updatedItem, nil
-				}
-			}
-		}
-
-		item := &CachedItem{
-			ID:      toUUID(st.Id),
-			Name:    st.Name,
-			Display: *st.Display,
-		}
-		c.statuses[name] = item
-		return item, nil
+	if resp.JSON200 == nil || len(resp.JSON200.Results) == 0 {
+		return nil, fmt.Errorf("%w: %s", errStatusNotFound, name)
 	}
 
-	// Status not found - try to create if enabled
-	if c.createStatuses {
-		c.statusesMu.Unlock()
-		item, err := c.CreateStatus(name)
-		c.statusesMu.Lock() // Re-acquire for deferred unlock
-		if err != nil {
-			return nil, fmt.Errorf("failed to create status %s: %w", name, err)
-		}
-		return item, nil
+	st := resp.JSON200.Results[0]
+	item := &CachedItem{
+		ID:           toUUID(st.Id),
+		Name:         st.Name,
+		Display:      *st.Display,
+		ContentTypes: st.ContentTypes,
 	}
-
-	return nil, fmt.Errorf("status not found: %s", name)
+	c.statuses[name] = item
+	return item, nil
 }
 
 // errRoleNotFound is wrapped by GetRole when Nautobot holds no role of the
